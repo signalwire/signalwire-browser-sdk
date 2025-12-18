@@ -1,1 +1,142 @@
-# signalwire-typescript
+# SignalWire Typescript
+
+**!important - Work in process**
+
+A TypeScript-based WebRTC communication SDK using RxJS observables for reactive state management. This monorepo implements the Verto signaling protocol for real-time communication with SignalWire's infrastructure.
+
+## Packages
+
+| Package                                               | Description                               |
+| ----------------------------------------------------- | ----------------------------------------- |
+| [`@signalwire/client-side`](packages/client-side)     | Core WebRTC library with RxJS observables |
+| [`@signalwire/ui-components`](packages/ui-components) | Lit-based web components for call UI      |
+| [`@signalwire/full-demo`](packages/full-demo)         | Demo application                          |
+
+## Quick Start
+
+### Installation
+
+```bash
+npm install
+```
+
+### Development
+
+```bash
+# Start all packages in development mode
+npm run dev
+
+# Or start individual packages
+npm run dev:verto-webrtc       # Core library
+npm run dev:ui-components      # UI components
+npm run dev:full-demo          # Demo app
+```
+
+### Building
+
+```bash
+npm run build                  # Build all packages
+```
+
+## Usage
+
+### Basic Example
+
+```typescript
+import { SubscriberClient } from '@signalwire/client-side';
+
+// Initialize client with a Subscriber Access Token (SAT)
+const client = new SubscriberClient({ token: 'your-sat-token' });
+
+// Subscribe to connection state
+client.isConnected$.subscribe((connected) => {
+  console.log('Connected:', connected);
+});
+
+// Make an outbound call
+const call = await client.dial('sip:destination@example.com');
+
+// Subscribe to call state changes
+call.status$.subscribe((status) => {
+  console.log('Call status:', status);
+});
+
+// Access media streams
+call.localStream$.subscribe((stream) => {
+  videoElement.srcObject = stream;
+});
+
+// Hang up
+await call.hangup();
+```
+
+### Using UI Components
+
+```html
+<script type="module">
+  import '@signalwire/ui-components';
+</script>
+
+<!-- Display remote video -->
+<sw-call-media></sw-call-media>
+
+<!-- Display local video (self) -->
+<sw-self-media></sw-self-media>
+
+<!-- Display participant list -->
+<sw-participants></sw-participants>
+```
+
+## Architecture
+
+The library follows a reactive architecture with RxJS observables:
+
+```
+SubscriberClient
+├── TransportManager (WebSocket)
+├── ClientSessionManager (Auth & RPC)
+│   └── VertoManager (Signaling)
+│       └── RTCPeerConnectionController (WebRTC)
+└── DeviceController (Media devices)
+```
+
+### Key Features
+
+- **Observable-First API**: All state exposed as RxJS observables
+- **Automatic Cleanup**: `Destroyable` base class manages subscriptions
+- **Verto Protocol**: Full implementation for SignalWire communication
+- **WebRTC Management**: ICE, SDP negotiation, media stream handling
+- **Device Management**: Audio/video input enumeration and selection
+- **Reconnection**: Automatic WebSocket reconnection with call reattachment
+
+## Testing
+
+```bash
+npm test                       # Run unit tests
+npm run test:ui                # Run tests with UI
+npm run test:coverage          # Run with coverage
+npm run test:integration       # Playwright integration tests
+```
+
+## Scripts
+
+| Command              | Description                  |
+| -------------------- | ---------------------------- |
+| `npm run build`      | Build all packages           |
+| `npm run dev`        | Start development mode       |
+| `npm test`           | Run unit tests               |
+| `npm run lint`       | Run ESLint                   |
+| `npm run lint:fix`   | Auto-fix lint issues         |
+| `npm run format`     | Format with Prettier         |
+| `npm run type-check` | TypeScript type checking     |
+| `npm run clean`      | Remove dist and node_modules |
+
+## Requirements
+
+- Node.js 18+
+- npm 9+
+- RxJS 7.8+ (peer dependency)
+
+## License
+
+MIT

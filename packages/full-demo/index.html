@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SignalWire Outbound Calling Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script
+      type="text/javascript"
+      src="https://webrtc.github.io/adapter/adapter-latest.js"
+    ></script>
+  </head>
+
+  <body class="bg-gray-50">
+    <!-- Incoming Call Modal -->
+    <div
+      id="incomingCallModal"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-black bg-opacity-50"
+    >
+      <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4 animate-pulse">
+        <div class="text-center">
+          <!-- Caller Avatar -->
+          <div
+            class="w-24 h-24 mx-auto mb-4 rounded-full bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center"
+          >
+            <span id="incomingCallInitials" class="text-3xl text-white font-bold">?</span>
+          </div>
+
+          <!-- Incoming Call Label -->
+          <p class="text-sm text-gray-500 uppercase tracking-wide mb-2">Incoming Call</p>
+
+          <!-- Caller Name -->
+          <h2 id="incomingCallName" class="text-2xl font-bold text-gray-900 mb-1">Unknown Caller</h2>
+
+          <!-- Caller Number/Address -->
+          <p id="incomingCallAddress" class="text-gray-600 mb-6">...</p>
+
+          <!-- Ringing Animation -->
+          <div class="flex justify-center gap-1 mb-8">
+            <span class="w-2 h-2 bg-green-500 rounded-full animate-bounce" style="animation-delay: 0ms"></span>
+            <span class="w-2 h-2 bg-green-500 rounded-full animate-bounce" style="animation-delay: 150ms"></span>
+            <span class="w-2 h-2 bg-green-500 rounded-full animate-bounce" style="animation-delay: 300ms"></span>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex justify-center gap-6">
+            <!-- Reject Button -->
+            <button
+              id="rejectCallButton"
+              class="w-16 h-16 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition transform hover:scale-110 shadow-lg"
+              title="Reject Call"
+            >
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+            </button>
+
+            <!-- Accept Button -->
+            <button
+              id="acceptCallButton"
+              class="w-16 h-16 rounded-full bg-green-500 hover:bg-green-600 text-white flex items-center justify-center transition transform hover:scale-110 shadow-lg"
+              title="Accept Call"
+            >
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Call Status Card -->
+    <div
+      id="floatingCallStatus"
+      class="fixed top-4 left-4 z-50 bg-white rounded-lg shadow-lg border border-gray-200 p-4 min-w-[200px] hidden"
+    >
+      <div class="flex items-center gap-3">
+        <div id="statusIndicator" class="w-3 h-3 rounded-full bg-gray-400 animate-pulse"></div>
+        <div>
+          <p class="text-xs text-gray-500 uppercase tracking-wide">Call Status</p>
+          <p id="floatingCallStatusText" class="text-lg font-semibold text-gray-900">-</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="app" class="container mx-auto px-4 py-8">
+      <!-- Header -->
+      <div class="mb-8">
+        <h1 class="text-4xl font-bold text-gray-900 mb-2">SignalWire Outbound Calling Demo</h1>
+        <p class="text-gray-600">Real-time observable states demonstration</p>
+      </div>
+
+      <!-- Videos Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Local Video -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+          <h2 class="text-2xl font-semibold text-gray-800 mb-4">Local Video</h2>
+          <div class="bg-black rounded-lg overflow-hidden aspect-video">
+            <video
+              id="localVideo"
+              autoplay
+              muted
+              playsinline
+              class="w-full h-full object-contain"
+            ></video>
+          </div>
+        </div>
+
+        <!-- Remote Video -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+          <h2 class="text-2xl font-semibold text-gray-800 mb-4">Remote Video</h2>
+          <div class="bg-black rounded-lg overflow-hidden aspect-video">
+            <video
+              id="remoteVideo"
+              autoplay
+              playsinline
+              class="w-full h-full object-contain"
+            ></video>
+          </div>
+        </div>
+
+        <!-- Messages -->
+        <div id="messagesCard" class="bg-white rounded-lg shadow-md p-6 hidden">
+          <h2 class="text-2xl font-semibold text-gray-800 mb-4">Messages</h2>
+          <div class="flex flex-col h-[300px]">
+            <!-- Messages Container with infinite scroll -->
+            <div
+              id="messagesContainer"
+              class="flex-1 overflow-y-auto border border-gray-200 rounded-lg p-3 mb-3 space-y-2"
+            >
+              <p class="text-gray-400 text-center text-sm">No messages yet</p>
+            </div>
+            <!-- Message Input -->
+            <div class="flex gap-2">
+              <input
+                type="text"
+                id="messageInput"
+                placeholder="Type a message..."
+                class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+              />
+              <button
+                id="sendMessageButton"
+                class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed"
+                title="Send message"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connection Status Card -->
+      <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-4">Connection Status</h2>
+        <div class="space-y-2">
+          <p class="text-lg">
+            Status: <span id="status" class="font-semibold">Initializing...</span>
+          </p>
+          <div id="client-info" class="text-sm text-gray-600"></div>
+        </div>
+
+        <!-- Call Controls Card -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+          <h2 class="text-2xl font-semibold text-gray-800 mb-4">Call Controls</h2>
+          <div class="flex flex-col sm:flex-row gap-4">
+            <input
+              type="text"
+              id="toAddress"
+              placeholder="Enter phone number to call"
+              class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+            <button
+              id="callButton"
+              class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed"
+            >
+              Make Call
+            </button>
+            <button
+              id="hangupButton"
+              disabled
+              class="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed"
+            >
+              Hang Up
+            </button>
+          </div>
+        </div>
+
+        <!-- Addresses Section -->
+        <div class="mt-6 pt-6 border-t border-gray-200">
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">Directory Addresses</h3>
+          <div
+            id="addressesContainer"
+            class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
+          >
+            <p class="text-gray-400 col-span-full">Loading addresses...</p>
+          </div>
+          <div id="loadMoreContainer" class="mt-4 flex items-center gap-4">
+            <button
+              id="loadMoreAddressesButton"
+              class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2"
+            >
+              <span id="loadMoreText">Load More</span>
+              <svg
+                id="loadMoreSpinner"
+                class="hidden animate-spin h-4 w-4 text-white"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  class="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  stroke-width="4"
+                ></circle>
+                <path
+                  class="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                ></path>
+              </svg>
+            </button>
+            <span id="addressCount" class="text-sm text-gray-500"></span>
+          </div>
+        </div>
+
+        <!-- Media Devices Section -->
+        <div class="mt-6 pt-6 border-t border-gray-200">
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">Available Media Devices</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Audio Input Devices -->
+            <div class="p-4 bg-gray-50 rounded-lg">
+              <div class="flex items-center gap-2 mb-3">
+                <span class="text-lg">🎤</span>
+                <h4 class="font-medium text-gray-700">Audio Input</h4>
+              </div>
+              <div id="audioInputDevices" class="space-y-2 text-sm">
+                <p class="text-gray-400">Loading...</p>
+              </div>
+            </div>
+
+            <!-- Audio Output Devices -->
+            <div class="p-4 bg-gray-50 rounded-lg">
+              <div class="flex items-center gap-2 mb-3">
+                <span class="text-lg">🔊</span>
+                <h4 class="font-medium text-gray-700">Audio Output</h4>
+              </div>
+              <div id="audioOutputDevices" class="space-y-2 text-sm">
+                <p class="text-gray-400">Loading...</p>
+              </div>
+            </div>
+
+            <!-- Video Input Devices -->
+            <div class="p-4 bg-gray-50 rounded-lg">
+              <div class="flex items-center gap-2 mb-3">
+                <span class="text-lg">📹</span>
+                <h4 class="font-medium text-gray-700">Video Input</h4>
+              </div>
+              <div id="videoInputDevices" class="space-y-2 text-sm">
+                <p class="text-gray-400">Loading...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Self Participant Controls (Hidden until call is active) -->
+      <div id="selfControlsCard" class="bg-white rounded-lg shadow-md p-6 mb-6 hidden">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-6">My Controls</h2>
+
+        <!-- Media Controls -->
+        <div class="mb-6">
+          <h3 class="text-lg font-semibold text-gray-700 mb-3 flex items-center">
+            <span class="w-2 h-2 bg-blue-500 rounded-full mr-2"></span>
+            Media Controls
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <button
+              id="toggleAudioButton"
+              class="px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              <span class="text-lg">🎤</span>
+              <span>Mute Audio</span>
+            </button>
+            <button
+              id="toggleVideoButton"
+              class="px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              <span class="text-lg">📹</span>
+              <span>Stop Video</span>
+            </button>
+            <button
+              id="screenShareButton"
+              disabled
+              class="px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              <span class="text-lg">🖥️</span>
+              <span>Share Screen</span>
+            </button>
+            <button
+              id="toggleDeafButton"
+              class="px-4 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              <span class="text-lg">🔇</span>
+              <span>Toggle Deaf</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Device Selection -->
+        <div class="mb-6">
+          <h3 class="text-lg font-semibold text-gray-700 mb-3 flex items-center">
+            <span class="w-2 h-2 bg-teal-500 rounded-full mr-2"></span>
+            Device Selection
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Audio Input Device Select -->
+            <div class="p-4 bg-gray-50 rounded-lg">
+              <label class="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                <span class="text-lg">🎤</span>
+                Audio Input Device
+              </label>
+              <select
+                id="audioInputDeviceSelect"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent bg-white"
+              >
+                <option value="">Select audio input...</option>
+              </select>
+            </div>
+            <!-- Video Input Device Select -->
+            <div class="p-4 bg-gray-50 rounded-lg">
+              <label class="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                <span class="text-lg">📹</span>
+                Video Input Device
+              </label>
+              <select
+                id="videoInputDeviceSelect"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent bg-white"
+              >
+                <option value="">Select video input...</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hand Raise -->
+        <div class="mb-6">
+          <h3 class="text-lg font-semibold text-gray-700 mb-3 flex items-center">
+            <span class="w-2 h-2 bg-yellow-500 rounded-full mr-2"></span>
+            Interaction
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              id="toggleHandRaiseButton"
+              class="px-4 py-3 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              <span class="text-lg">✋</span>
+              <span>Raise Hand</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Volume Controls -->
+        <div class="mb-6">
+          <h3 class="text-lg font-semibold text-gray-700 mb-3 flex items-center">
+            <span class="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
+            Volume & Sensitivity
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Input Volume -->
+            <div class="p-4 bg-gray-50 rounded-lg">
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                Microphone Volume
+                <span id="inputVolumeValue" class="text-blue-600 ml-1">0</span>
+              </label>
+              <input
+                type="range"
+                id="inputVolumeSlider"
+                min="-50"
+                max="50"
+                value="0"
+                class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+              />
+            </div>
+            <!-- Output Volume -->
+            <div class="p-4 bg-gray-50 rounded-lg">
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                Speaker Volume
+                <span id="outputVolumeValue" class="text-blue-600 ml-1">0</span>
+              </label>
+              <input
+                type="range"
+                id="outputVolumeSlider"
+                min="-50"
+                max="50"
+                value="0"
+                class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+              />
+            </div>
+            <!-- Input Sensitivity -->
+            <div class="p-4 bg-gray-50 rounded-lg">
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                Mic Sensitivity
+                <span id="inputSensitivityValue" class="text-blue-600 ml-1">0</span>
+              </label>
+              <input
+                type="range"
+                id="inputSensitivitySlider"
+                min="0"
+                max="100"
+                value="0"
+                class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Audio Processing -->
+        <div class="mb-6">
+          <h3 class="text-lg font-semibold text-gray-700 mb-3 flex items-center">
+            <span class="w-2 h-2 bg-indigo-500 rounded-full mr-2"></span>
+            Audio Processing
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button
+              id="toggleEchoCancellationButton"
+              class="px-4 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              <span class="text-lg">🔄</span>
+              <span>Echo Cancel: OFF</span>
+            </button>
+            <button
+              id="toggleAutoGainButton"
+              class="px-4 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              <span class="text-lg">📊</span>
+              <span>Auto Gain: OFF</span>
+            </button>
+            <button
+              id="toggleNoiseSuppressionButton"
+              class="px-4 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              <span class="text-lg">🔕</span>
+              <span>Noise Supp.: OFF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Admin Controls -->
+        <div>
+          <h3 class="text-lg font-semibold text-gray-700 mb-3 flex items-center">
+            <span class="w-2 h-2 bg-red-500 rounded-full mr-2"></span>
+            Admin Controls
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              id="removeSelfButton"
+              class="px-4 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              <span class="text-lg">👋</span>
+              <span>Remove Myself</span>
+            </button>
+            <button
+              id="endCallButton"
+              class="px-4 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              <span class="text-lg">⛔</span>
+              <span>End Call</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Call State Card (Hidden until call is active) -->
+      <div id="callStateCard" class="bg-white rounded-lg shadow-md p-6 mb-6 hidden">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-4">Call State</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="p-4 bg-gray-50 rounded-lg">
+            <p class="text-sm text-gray-600 mb-1">Status</p>
+            <p id="callStatus" class="text-lg font-semibold text-gray-900">-</p>
+          </div>
+          <div class="p-4 bg-gray-50 rounded-lg">
+            <p class="text-sm text-gray-600 mb-1">Direction</p>
+            <p id="callDirection" class="text-lg font-semibold text-gray-900">-</p>
+          </div>
+          <div class="p-4 bg-gray-50 rounded-lg">
+            <p class="text-sm text-gray-600 mb-1">Recording</p>
+            <p id="callRecording" class="text-lg font-semibold">-</p>
+          </div>
+          <div class="p-4 bg-gray-50 rounded-lg">
+            <p class="text-sm text-gray-600 mb-1">Streaming</p>
+            <p id="callStreaming" class="text-lg font-semibold">-</p>
+          </div>
+          <div class="p-4 bg-gray-50 rounded-lg">
+            <p class="text-sm text-gray-600 mb-1">Locked</p>
+            <p id="callLocked" class="text-lg font-semibold">-</p>
+          </div>
+          <div class="p-4 bg-gray-50 rounded-lg">
+            <p class="text-sm text-gray-600 mb-1">Raise Hand Priority</p>
+            <p id="callRaiseHandPriority" class="text-lg font-semibold">-</p>
+          </div>
+        </div>
+
+        <!-- Media Directions -->
+        <div class="mt-6">
+          <h3 class="text-lg font-semibold text-gray-800 mb-3">Media Directions</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 bg-gray-50 rounded-lg">
+              <p class="text-sm text-gray-600 mb-1">Audio</p>
+              <p id="mediaAudio" class="text-lg font-semibold text-gray-900">-</p>
+            </div>
+            <div class="p-4 bg-gray-50 rounded-lg">
+              <p class="text-sm text-gray-600 mb-1">Video</p>
+              <p id="mediaVideo" class="text-lg font-semibold text-gray-900">-</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Capabilities -->
+        <div class="mt-6">
+          <h3 class="text-lg font-semibold text-gray-800 mb-3">Capabilities</h3>
+          <div id="callCapabilities" class="flex flex-wrap gap-2">
+            <!-- Capabilities will be dynamically added here -->
+          </div>
+        </div>
+
+        <!-- Meta Data -->
+        <div class="mt-6">
+          <h3 class="text-lg font-semibold text-gray-800 mb-3">Meta Data</h3>
+          <pre id="callMeta" class="p-4 bg-gray-50 rounded-lg text-sm overflow-x-auto">-</pre>
+        </div>
+
+        <!-- Layout -->
+        <div class="mt-6">
+          <h3 class="text-lg font-semibold text-gray-800 mb-3">Current Layout</h3>
+          <div class="p-4 bg-gray-50 rounded-lg">
+            <p id="callLayout" class="text-lg font-semibold text-gray-900">-</p>
+          </div>
+        </div>
+
+        <!-- Available Layouts -->
+        <div class="mt-6">
+          <h3 class="text-lg font-semibold text-gray-800 mb-3">Available Layouts</h3>
+          <div id="callLayouts" class="flex flex-wrap gap-2">
+            <!-- Available layouts will be dynamically added here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Participants Card -->
+      <div id="participantsCard" class="bg-white rounded-lg shadow-md p-6 mb-6 hidden">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-4">Participants</h2>
+        <div id="participantsList" class="space-y-4">
+          <!-- Participants will be dynamically added here -->
+          <!-- Address Card Template -->
+          <template id="addressCardTemplate">
+            <div
+              class="address-card p-4 bg-white border border-gray-200 rounded-lg hover:border-blue-400 hover:shadow-md transition cursor-pointer group"
+            >
+              <div class="flex items-center gap-3">
+                <div
+                  class="address-avatar w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-lg overflow-hidden"
+                >
+                  <span class="address-initials"></span>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <p
+                    class="address-name font-semibold text-gray-900 truncate group-hover:text-blue-600 transition"
+                  ></p>
+                  <p class="address-type text-xs text-gray-500 uppercase tracking-wide"></p>
+                </div>
+                <div class="address-call-icon opacity-0 group-hover:opacity-100 transition">
+                  <span class="text-2xl text-green-500">📞</span>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <!-- Device Item Template -->
+          <template id="deviceItemTemplate">
+            <div
+              class="p-2 bg-white rounded border border-gray-200 hover:border-blue-300 transition"
+            >
+              <p class="device-label font-medium text-gray-800 truncate"></p>
+              <p class="device-id text-xs text-gray-500 truncate"></p>
+            </div>
+          </template>
+
+          <!-- Participant Template -->
+          <template id="participantTemplate">
+            <div class="flex items-start justify-between mb-3">
+              <div>
+                <h3 class="text-lg font-semibold text-gray-900 participant-name">Loading...</h3>
+                <p class="text-sm text-gray-600 participant-type">Type: Loading...</p>
+                <span
+                  class="participant-self-badge inline-block mt-1 px-2 py-1 bg-purple-100 text-purple-800 rounded text-xs font-medium hidden"
+                  >You</span
+                >
+              </div>
+              <div class="flex gap-2">
+                <span
+                  class="participant-talking hidden px-2 py-1 bg-green-100 text-green-800 rounded text-xs font-medium"
+                  >Talking</span
+                >
+                <span
+                  class="participant-handraised hidden px-2 py-1 bg-yellow-100 text-yellow-800 rounded text-xs font-medium"
+                  >Hand Raised</span
+                >
+              </div>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
+              <div class="flex items-center gap-2">
+                <span class="text-gray-600">Audio:</span>
+                <span class="participant-audio font-semibold">-</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-gray-600">Video:</span>
+                <span class="participant-video font-semibold">-</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-gray-600">Visible:</span>
+                <span class="participant-visible font-semibold">-</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-gray-600">Deaf:</span>
+                <span class="participant-deaf font-semibold">-</span>
+              </div>
+            </div>
+            <div class="mt-3 p-3 bg-blue-50 rounded border border-blue-200">
+              <h4 class="text-xs font-semibold text-blue-900 mb-2">Position Info</h4>
+              <div class="grid grid-cols-2 md:grid-cols-3 gap-2 text-xs">
+                <div>
+                  <span class="text-blue-700">Position:</span>
+                  <span class="participant-position font-semibold ml-1">-</span>
+                </div>
+                <div>
+                  <span class="text-blue-700">Layer:</span>
+                  <span class="participant-layer font-semibold ml-1">-</span>
+                </div>
+                <div>
+                  <span class="text-blue-700">Z-Index:</span>
+                  <span class="participant-zindex font-semibold ml-1">-</span>
+                </div>
+                <div>
+                  <span class="text-blue-700">X:</span>
+                  <span class="participant-x font-semibold ml-1">-</span>
+                </div>
+                <div>
+                  <span class="text-blue-700">Y:</span>
+                  <span class="participant-y font-semibold ml-1">-</span>
+                </div>
+                <div>
+                  <span class="text-blue-700">Size:</span>
+                  <span class="participant-size font-semibold ml-1">-</span>
+                </div>
+                <div>
+                  <span class="text-blue-700">Visible:</span>
+                  <span class="participant-position-visible font-semibold ml-1">-</span>
+                </div>
+                <div>
+                  <span class="text-blue-700">Height:</span>
+                  <span class="participant-height font-semibold ml-1">-</span>
+                </div>
+                <div>
+                  <span class="text-blue-700">Width:</span>
+                  <span class="participant-width font-semibold ml-1">-</span>
+                </div>
+                <div>
+                  <span class="text-blue-700">Playing:</span>
+                  <span class="participant-playing font-semibold ml-1">-</span>
+                </div>
+                <div>
+                  <span class="text-blue-700">Reservation:</span>
+                  <span class="participant-reservation font-semibold ml-1">-</span>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

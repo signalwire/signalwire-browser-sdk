@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SignalWire UI Components - Development</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        max-width: 800px;
+        margin: 40px auto;
+        padding: 20px;
+        line-height: 1.6;
+      }
+      h1 {
+        color: #0066cc;
+      }
+      .demo-section {
+        margin: 40px 0;
+        padding: 20px;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+      }
+      .demo-section h2 {
+        margin-top: 0;
+      }
+      .video-container {
+        width: 100%;
+        max-width: 640px;
+        height: 480px;
+        background: #000;
+        margin: 20px 0;
+      }
+      .controls {
+        margin: 20px 0;
+      }
+      .controls button {
+        margin-right: 10px;
+        padding: 8px 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>SignalWire UI Components</h1>
+    <p>Development playground for UI components built with Lit.</p>
+
+    <div class="demo-section">
+      <h2>Call Media Components</h2>
+      <p>Test the call-media web components with mock Call object:</p>
+
+      <div class="controls">
+        <button id="start-mock">Start Mock Call</button>
+        <button id="toggle-mirror">Toggle Mirror</button>
+        <button id="update-layout">Update Layout</button>
+        <button id="toggle-streams">Toggle Streams</button>
+      </div>
+
+      <div class="video-container">
+        <call-media id="call-media-test">
+          <participants>
+            <self-media id="self-media-test" mirror></self-media>
+          </participants>
+        </call-media>
+      </div>
+
+      <p id="call-status" style="color: #666;">
+        Click "Start Mock Call" to initialize...
+      </p>
+    </div>
+
+    <div class="demo-section">
+      <h2>Example Button</h2>
+      <p>A simple button component with custom events:</p>
+
+      <sw-example-button id="demo-button">Click Me!</sw-example-button>
+
+      <p id="click-output" style="margin-top: 20px; color: #666;">
+        Click the button to see events...
+      </p>
+    </div>
+
+    <script type="module">
+      import './src/index.ts';
+      import { BehaviorSubject } from 'rxjs';
+
+      // Example Button Demo
+      const button = document.getElementById('demo-button');
+      const output = document.getElementById('click-output');
+      let clickCount = 0;
+
+      button.addEventListener('sw-click', (e) => {
+        clickCount++;
+        output.textContent = `Button clicked ${clickCount} time${clickCount > 1 ? 's' : ''}!`;
+        console.log('sw-click event:', e.detail);
+      });
+
+      // Call Media Demo
+      const callMediaElement = document.getElementById('call-media-test');
+      const selfMediaElement = document.getElementById('self-media-test');
+      const statusElement = document.getElementById('call-status');
+
+      let mockCall = null;
+      let remoteStreamSubject = null;
+      let localStreamSubject = null;
+      let layoutLayersSubject = null;
+
+      // Mock video stream creation
+      function createMockVideoStream(label = 'mock') {
+        const canvas = document.createElement('canvas');
+        canvas.width = 640;
+        canvas.height = 480;
+        const ctx = canvas.getContext('2d');
+
+        // Draw a colored rectangle
+        const colors = {
+          'remote': '#0066cc',
+          'local': '#cc6600'
+        };
+        ctx.fillStyle = colors[label] || '#00cc66';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Add text
+        ctx.fillStyle = 'white';
+        ctx.font = '48px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(label.toUpperCase() + ' STREAM', canvas.width / 2, canvas.height / 2);
+
+        const stream = canvas.captureStream(30);
+        return stream;
+      }
+
+      // Initialize mock call
+      function initializeMockCall() {
+        const remoteStream = createMockVideoStream('remote');
+        const localStream = createMockVideoStream('local');
+
+        remoteStreamSubject = new BehaviorSubject(remoteStream);
+        localStreamSubject = new BehaviorSubject(localStream);
+        layoutLayersSubject = new BehaviorSubject([
+          {
+            member_id: 'member-1',
+            x: 10,
+            y: 10,
+            width: 30,
+            height: 30,
+            visible: true
+          },
+          {
+            member_id: 'self-123',
+            x: 65,
+            y: 65,
+            width: 30,
+            height: 30,
+            visible: true
+          }
+        ]);
+
+        mockCall = {
+          self: { id: 'self-123' },
+          remoteStream$: remoteStreamSubject.asObservable(),
+          localStream$: localStreamSubject.asObservable(),
+          layoutLayers$: layoutLayersSubject.asObservable()
+        };
+
+        callMediaElement.call = mockCall;
+        statusElement.textContent = 'Mock call initialized with remote and local streams';
+        console.log('Mock call created:', mockCall);
+      }
+
+      // Control handlers
+      document.getElementById('start-mock').addEventListener('click', () => {
+        initializeMockCall();
+      });
+
+      document.getElementById('toggle-mirror').addEventListener('click', () => {
+        selfMediaElement.mirror = !selfMediaElement.mirror;
+        statusElement.textContent = `Mirror ${selfMediaElement.mirror ? 'enabled' : 'disabled'}`;
+      });
+
+      document.getElementById('update-layout').addEventListener('click', () => {
+        if (!layoutLayersSubject) {
+          statusElement.textContent = 'Start mock call first!';
+          return;
+        }
+
+        // Update layout with random positions
+        const newLayout = [
+          {
+            member_id: 'member-1',
+            x: Math.random() * 50,
+            y: Math.random() * 50,
+            width: 25 + Math.random() * 25,
+            height: 25 + Math.random() * 25,
+            visible: true
+          },
+          {
+            member_id: 'self-123',
+            x: 50 + Math.random() * 30,
+            y: 50 + Math.random() * 30,
+            width: 20 + Math.random() * 20,
+            height: 20 + Math.random() * 20,
+            visible: true
+          }
+        ];
+        layoutLayersSubject.next(newLayout);
+        statusElement.textContent = 'Layout updated with random positions';
+      });
+
+      document.getElementById('toggle-streams').addEventListener('click', () => {
+        if (!remoteStreamSubject || !localStreamSubject) {
+          statusElement.textContent = 'Start mock call first!';
+          return;
+        }
+
+        // Toggle between null and actual streams
+        const hasStreams = remoteStreamSubject.value !== null;
+        if (hasStreams) {
+          remoteStreamSubject.next(null);
+          localStreamSubject.next(null);
+          statusElement.textContent = 'Streams removed (null)';
+        } else {
+          remoteStreamSubject.next(createMockVideoStream('remote'));
+          localStreamSubject.next(createMockVideoStream('local'));
+          statusElement.textContent = 'Streams restored';
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,695 @@
+import { filter, firstValueFrom, map, merge, race, take, takeUntil, timeout } from 'rxjs';
+
+import { Destroyable } from '../behaviors/Destroyable';
+import { DependencyContainer } from '../containers/DependencyContainer';
+import { PreferencesContainer } from '../containers/PreferencesContainer';
+import { RTCPeerConnectionController } from '../controllers/RTCPeerConnectionController';
+import { INVITE_VERSION } from '../core/constants';
+import { DependencyError, InvalidParams } from '../core/errors';
+import {
+  VertoAnswer,
+  VertoBye,
+  VertoByeCauseCodes,
+  VertoInvite,
+  VertoModify,
+  VertoPong,
+  WebrtcVerto
+} from '../core/RPCMessages';
+import {
+  isVertoAnswerInnerParams,
+  isVertoByeMessage,
+  isVertoMediaParamsInnerParams,
+  isVertoPingInnerParams
+} from '../core/RPCMessages/guards/verto.guards';
+import { filterAs } from '../operators';
+import { filterNull } from '../operators/filterNull';
+import { getValueFrom } from '../utils/getValueFrom';
+import { getLogger } from '../utils/logger';
+
+import type { MediaOptions } from '../controllers/RTCPeerConnectionController';
+import type { MediaDirections, RTCPeerConnectionPropose, VertoMethod } from '../core/interfaces';
+import type { WebRTCCallSession } from '../core/model/Call';
+import type { VertoRPCMessage } from '../core/RPCMessages';
+import type {
+  ExecuteVertoOptions,
+  ScreenShareStatus,
+  SignalingStatus,
+  WebRTCVertoManagerOptions
+} from './types/verto-manager.types';
+import type { JSONRPCResponse } from '../core/RPCMessages/types/base';
+import type {
+  VertoAnswerParams,
+  VertoByeCause,
+  VertoByeParams,
+  VertoMediaParamsParams,
+  VertoPingParams
+} from '../core/RPCMessages/types/verto';
+import type { BehaviorSubject, Observable } from 'rxjs';
+
+const logger = getLogger();
+export abstract class VertoManager extends Destroyable {
+  protected callSession?: WebRTCCallSession;
+
+  constructor(callSession?: WebRTCCallSession) {
+    super();
+    this.callSession = callSession;
+  }
+
+  public destroy(): void {
+    this.callSession = undefined;
+    super.destroy();
+  }
+}
+export class WebRTCVertoManager extends VertoManager {
+  public mediaDirections$!: Observable<MediaDirections>;
+  public localStream$!: Observable<MediaStream>;
+  public remoteStream$!: Observable<MediaStream>;
+  private _rtcPeerConnections$ = this.createBehaviorSubject<RTCPeerConnectionController[]>([]);
+
+  private _nodeId$: BehaviorSubject<string | null>;
+  private _selfId$ = this.createBehaviorSubject<string | null>(null);
+  private _signalingStatus$ = this.createBehaviorSubject<SignalingStatus | null>(null);
+  private _screenShareStatus$ = this.createBehaviorSubject<ScreenShareStatus>('none');
+  private _rtcPeerConnectionsMap = new Map<string, RTCPeerConnectionController>();
+  private _screenShareId?: string;
+  private _screenShareTimeoutMs = 50000;
+
+  constructor(
+    protected webRtcCallSession: WebRTCCallSession,
+    options: WebRTCVertoManagerOptions = {}
+  ) {
+    super(webRtcCallSession);
+    this._nodeId$ = this.createBehaviorSubject<string | null>(options.nodeId ?? null);
+    this.initSubscriptions();
+    this.initMainPeerConnection();
+  }
+
+  public get mediaDirections(): MediaDirections {
+    return this.mainPeerConnection.mediaDirections;
+  }
+
+  public get rtcPeerConnections$(): Observable<RTCPeerConnectionController[]> {
+    return this._rtcPeerConnections$.asObservable();
+  }
+
+  public get rtcPeerConnections(): RTCPeerConnectionController[] {
+    return this._rtcPeerConnections$.value;
+  }
+
+  public get nodeId$(): Observable<string | null> {
+    return this._nodeId$.asObservable();
+  }
+
+  public get selfId$(): Observable<string | null> {
+    return this._selfId$.asObservable();
+  }
+
+  public get localStream(): MediaStream | null {
+    return this._rtcPeerConnectionsMap.get(this.webRtcCallSession.id)?.localStream ?? null;
+  }
+
+  public get remoteStream(): MediaStream | null {
+    return this._rtcPeerConnectionsMap.get(this.webRtcCallSession.id)?.remoteStream ?? null;
+  }
+
+  public get nodeId(): string | null {
+    return this._nodeId$.value;
+  }
+
+  public get screenShareStatus(): ScreenShareStatus {
+    return this._screenShareStatus$.value;
+  }
+
+  public get screenShareStatus$(): Observable<ScreenShareStatus> {
+    return this._screenShareStatus$.asObservable();
+  }
+
+  public get mainPeerConnection(): RTCPeerConnectionController {
+    const rtcPeerConnection = this._rtcPeerConnectionsMap.get(this.webRtcCallSession.id);
+    if (!rtcPeerConnection) {
+      throw new DependencyError('Main peer connection not found');
+    }
+    return rtcPeerConnection;
+  }
+
+  public get signalingStatus$(): Observable<SignalingStatus> {
+    return merge(
+      this._signalingStatus$.pipe(filterNull()),
+      this.mainPeerConnection.connectionState$.pipe(
+        filter((connectionState) =>
+          ['connected', 'disconnected', 'failed'].includes(connectionState)
+        )
+      ) as Observable<SignalingStatus>
+    );
+  }
+
+  private initSubscriptions() {
+    this.subscribeTo(this.vertoAnswer$, (event: VertoAnswerParams) => {
+      logger.debug('[WebRTCManager] Received Verto answer event:', event);
+      const { sdp } = event;
+      const rtcPeerConnController = this._rtcPeerConnectionsMap.get(event.callID);
+      void rtcPeerConnController?.updateAnswerStatus({
+        status: 'received',
+        sdp: sdp
+      });
+    });
+
+    this.subscribeTo(this.vertoMediaParams$, (event: VertoMediaParamsParams) => {
+      logger.debug('[WebRTCManager] Received Verto mediaParams event:', event);
+
+      const { mediaParams, callID } = event;
+      const rtcPeerConnController = this._rtcPeerConnectionsMap.get(callID);
+      const { audio, video } = mediaParams;
+      if (audio) {
+        void rtcPeerConnController?.updateSendersConstraints('audio', audio);
+      }
+      if (video) {
+        void rtcPeerConnController?.updateSendersConstraints('video', video);
+      }
+    });
+
+    this.subscribeTo(this.vertoPing$, (vertoPing: VertoPingParams) => {
+      void DependencyContainer.instance.attachManager.attach(this.webRtcCallSession);
+      void this.sendVertoPong(vertoPing);
+    });
+  }
+
+  private async sendVertoPong(vertoPing: VertoPingParams) {
+    try {
+      const vertoPongMessage = VertoPong({
+        ...vertoPing
+      });
+      await this.executeVerto(vertoPongMessage);
+    } catch (error) {
+      logger.warn('[WebRTCManager] Call might disconnect, error sending Verto pong:', error);
+    }
+  }
+
+  public async updadeMediaConstraints(
+    options: {
+      audio?: MediaTrackConstraints;
+      video?: MediaTrackConstraints;
+    } = {}
+  ): Promise<void> {
+    const { audio, video } = options;
+    try {
+      if (audio) {
+        await this.mainPeerConnection.updateSendersConstraints('audio', audio);
+      }
+      if (video) {
+        await this.mainPeerConnection.updateSendersConstraints('video', video);
+      }
+    } catch (error) {
+      logger.warn('[WebRTCManager] Error updating media constraints:', error);
+      throw error;
+    }
+  }
+
+  public get selfId(): string | null {
+    return this._selfId$.value;
+  }
+
+  private get vertoAnswer$() {
+    return this.webRtcCallSession.webrtcMessages$.pipe(
+      filterAs(isVertoAnswerInnerParams, 'params'),
+      takeUntil(this.destroyed$)
+    );
+  }
+
+  private get vertoMediaParams$() {
+    return this.webRtcCallSession.webrtcMessages$.pipe(
+      filterAs(isVertoMediaParamsInnerParams, 'params'),
+      takeUntil(this.destroyed$)
+    );
+  }
+
+  private get vertoBye$() {
+    return this.webRtcCallSession.webrtcMessages$.pipe(
+      filterAs(isVertoByeMessage, 'params'),
+      takeUntil(this.destroyed$)
+    );
+  }
+
+  private get vertoPing$() {
+    return this.webRtcCallSession.webrtcMessages$.pipe(
+      filterAs(isVertoPingInnerParams, 'params'),
+      takeUntil(this.destroyed$)
+    );
+  }
+
+  private async executeVerto(message: VertoRPCMessage, optionals: ExecuteVertoOptions = {}) {
+    const params = {
+      callID: optionals.callID ?? this.webRtcCallSession.id,
+
+      node_id: optionals.node_id ?? this._nodeId$.value ?? '',
+      message,
+      subscribe: optionals.subscribe
+    };
+    const webrtcVertoMessage = WebrtcVerto(params);
+
+    return this.webRtcCallSession.execute(webrtcVertoMessage);
+  }
+
+  private async sendLocalDescription(
+    message: VertoRPCMessage,
+    rtcPeerConnController: RTCPeerConnectionController
+  ): Promise<void> {
+    const vertoMethod: VertoMethod = message.method;
+
+    const optionalsParams = this.getSendLocalSDPOptionalParams(rtcPeerConnController);
+
+    const response = await this.executeVerto(message, optionalsParams);
+
+    switch (vertoMethod) {
+      case 'verto.invite':
+        this.processInviteResponse(response, rtcPeerConnController);
+        break;
+      case 'verto.modify':
+        await this.processModifyResponse(response, rtcPeerConnController);
+        break;
+      default:
+    }
+  }
+  private async processModifyResponse(
+    response: JSONRPCResponse<unknown>,
+    rtcPeerConnController: RTCPeerConnectionController
+  ) {
+    if (!response.error) {
+      const action = getValueFrom<string>(response, 'result.result.result.action');
+      const sdp = getValueFrom<string>(response, 'result.result.result.sdp');
+      if (action === 'updateMedia' && !!sdp) {
+        try {
+          await rtcPeerConnController.updateAnswerStatus({
+            status: 'received',
+            sdp
+          });
+        } catch (error) {
+          logger.warn('[WebRTCManager] Error processing modify response:', error);
+        }
+      }
+    }
+  }
+
+  private processInviteResponse(
+    response: JSONRPCResponse<unknown>,
+    rtcPeerConnController: RTCPeerConnectionController
+  ) {
+    if (
+      !response.error &&
+      getValueFrom(response, 'result.result.result.message') === 'CALL CREATED'
+    ) {
+      this._nodeId$.next(getValueFrom<string>(response, 'result.node_id') ?? null);
+      const memberId = getValueFrom<string>(response, 'result.result.result.memberID') ?? null;
+      const callId = getValueFrom<string>(response, 'result.result.result.callID') ?? null;
+      logger.debug('[WebRTCManager] Verto invite response:', { callId, memberId, response });
+
+      this._selfId$.next(memberId);
+      rtcPeerConnController.setMemberId(memberId);
+      if (callId) {
+        this.webRtcCallSession.addCallId(callId);
+      }
+      this._signalingStatus$.next('ringing');
+      void DependencyContainer.instance.attachManager.attach(this.webRtcCallSession);
+      logger.info('[WebRTCManager] Verto invite successful');
+      logger.debug(
+        `[WebRTCManager] nodeid: ${this._nodeId$.value}, selfId: ${this._selfId$.value}`
+      );
+    } else {
+      logger.error('[WebRTCManager] Verto invite failed:', response);
+      // TODO Handle invite error
+    }
+  }
+
+  private initMainPeerConnection() {
+    //if (this.webRtcCallSession.direction === 'outbound') {
+    const { options } = this.webRtcCallSession;
+    const rtcPeerConnController = new RTCPeerConnectionController(
+      {
+        propose: 'main',
+        callId: this.webRtcCallSession.id,
+        audio: options.audio,
+        video: options.video,
+        inputAudioDeviceConstraints: options.inputAudioDeviceConstraints,
+        inputVideoDeviceConstraints: options.inputVideoDeviceConstraints,
+        inputAudioStream: options.inputAudioStream,
+        inputVideoStream: options.inputVideoStream,
+        receiveAudio: options.receiveAudio,
+        receiveVideo: options.receiveVideo,
+        iceServers:
+          this.webRtcCallSession.clientSession.iceServers ??
+          PreferencesContainer.instance.iceServers
+      },
+      options.initOffer
+    );
+    this.setupLocalDescriptionHandler(rtcPeerConnController);
+    this.setupVertoByeHandler();
+    this.initObservables(rtcPeerConnController);
+    this._rtcPeerConnectionsMap.set(rtcPeerConnController.id, rtcPeerConnController);
+    this._rtcPeerConnections$.next(Array.from(this._rtcPeerConnectionsMap.values()));
+    //}
+  }
+  initObservables(rtcPeerConnController: RTCPeerConnectionController): void {
+    this.mediaDirections$ = rtcPeerConnController.connectionState$.pipe(
+      filter((state) => state === 'connected'),
+      takeUntil(this.destroyed$),
+      map(() => rtcPeerConnController.mediaDirections)
+    );
+    this.localStream$ = rtcPeerConnController.localStream$.pipe(
+      filterNull(),
+      takeUntil(this.destroyed$)
+    );
+    this.remoteStream$ = rtcPeerConnController.remoteStream$.pipe(
+      filterNull(),
+      takeUntil(this.destroyed$)
+    );
+  }
+  private setupLocalDescriptionHandler(rtcPeerConnController: RTCPeerConnectionController): void {
+    this.subscribeTo(
+      // watch for local description from the RTCPeerConnection and send it to remote peer
+      rtcPeerConnController.localDescription$.pipe(
+        // Filter out null descriptions
+        filter((description): description is RTCSessionDescription => description !== null),
+        takeUntil(this.destroyed$)
+      ),
+      (description) => {
+        const { type, sdp } = description;
+        const dialogParams = this.dialogParams(rtcPeerConnController);
+        const initial = !rtcPeerConnController.firstSDPExchangeCompleted;
+        if (type === 'answer') {
+          {
+            const vertoMessageRequest = VertoAnswer({
+              dialogParams,
+              sdp: sdp
+            });
+            void this.sendLocalDescriptionOnceAccepted(vertoMessageRequest, rtcPeerConnController);
+          }
+        } else if (initial) {
+          this._signalingStatus$.next('trying');
+          const vertoMessageRequest = VertoInvite({
+            dialogParams,
+            sdp
+          });
+          void this.sendLocalDescription(vertoMessageRequest, rtcPeerConnController);
+        } else {
+          const vertoMessageRequest = VertoModify({
+            dialogParams,
+            sdp,
+            action: 'updateMedia'
+          });
+          void this.sendLocalDescription(vertoMessageRequest, rtcPeerConnController);
+        }
+      }
+    );
+  }
+
+  private setupVertoByeHandler() {
+    this.subscribeTo(this.vertoBye$, () => {
+      void DependencyContainer.instance.attachManager.dettach(this.webRtcCallSession);
+      this.callSession?.destroy();
+    });
+  }
+
+  private getSendLocalSDPOptionalParams(
+    rtcPeerConnController: RTCPeerConnectionController
+  ): ExecuteVertoOptions {
+    let subscribe = undefined;
+    const initial = !rtcPeerConnController.firstSDPExchangeCompleted;
+    if (initial) {
+      subscribe = [];
+      if (rtcPeerConnController.isMainDevice) {
+        subscribe.push(...PreferencesContainer.instance.inviteSubscribeMainDevice);
+      } else if (rtcPeerConnController.isAdditionalDevice) {
+        subscribe.push(...PreferencesContainer.instance.inviteSubscribeAdditionalDevice);
+      } else if (rtcPeerConnController.isScreenShare) {
+        subscribe.push(...PreferencesContainer.instance.inviteSubscribeScreenshare);
+      }
+    }
+    const optionalsParams = {
+      callID: rtcPeerConnController.id,
+
+      node_id: this._nodeId$.value ?? '',
+      subscribe
+    };
+    return optionalsParams;
+  }
+
+  async sendLocalDescriptionOnceAccepted(
+    vertoMessageRequest: VertoRPCMessage,
+    rtcPeerConnectionController: RTCPeerConnectionController
+  ): Promise<void> {
+    logger.debug('[WebRTCManager] Waiting for call to be accepted or ended before sending answer');
+    const vertoByeOrAccepted: boolean | VertoByeParams = await firstValueFrom(
+      race(this.vertoBye$, this.webRtcCallSession.accepted$)
+    );
+
+    if (isVertoByeMessage(vertoByeOrAccepted)) {
+      logger.info('[WebRTCManager] Call ended before answer was sent.');
+      this.callSession?.destroy();
+    } else if (!vertoByeOrAccepted) {
+      logger.info('[WebRTCManager] Call was not accepted, sending verto.bye.');
+      await this.bye('USER_BUSY');
+    } else {
+      logger.debug('[WebRTCManager] Call accepted, sending answer');
+      try {
+        this._signalingStatus$.next('connecting');
+        await this.sendLocalDescription(vertoMessageRequest, rtcPeerConnectionController);
+        await rtcPeerConnectionController.updateAnswerStatus({
+          status: 'sent'
+        });
+        await DependencyContainer.instance.attachManager.attach(this.webRtcCallSession);
+      } catch (error) {
+        logger.error('[WebRTCManager] Error sending Verto answer:', error);
+        await rtcPeerConnectionController.updateAnswerStatus({
+          status: 'failed'
+        });
+      }
+    }
+  }
+
+  dialogParams(rtcPeerConnectionController: RTCPeerConnectionController): Record<string, unknown> {
+    const memberId = rtcPeerConnectionController.memberId ?? this._selfId$.value ?? undefined;
+    const attach =
+      rtcPeerConnectionController.propose === 'main' &&
+      !rtcPeerConnectionController.firstSDPExchangeCompleted &&
+      this.webRtcCallSession.options.reattach;
+
+    return {
+      id: rtcPeerConnectionController.isMainDevice
+        ? this.webRtcCallSession.id
+        : rtcPeerConnectionController.id,
+      destinationNumber:
+        this.webRtcCallSession.destinationURI ??
+        // TODO resolve context
+        `/{context}/${this.webRtcCallSession.callerIdNumber}`,
+      attach,
+      reattaching: attach,
+      callerName: this.webRtcCallSession.callerIdName,
+      callerNumber: this.webRtcCallSession.callerIdNumber,
+      remoteCallerName: this.webRtcCallSession.calleeIdName,
+      remoteCallerNumber: this.webRtcCallSession.calleeIdNumber,
+      userVariables: {
+        memberCallId: this.webRtcCallSession.id,
+        memberId,
+        ...this.webRtcCallSession.options.userVariables,
+        ...PreferencesContainer.instance.userVariables
+      },
+      screenShare: rtcPeerConnectionController.isScreenShare,
+      additionalDevice: rtcPeerConnectionController.isAdditionalDevice,
+      pingSupported: true,
+      version: INVITE_VERSION
+    };
+  }
+
+  public muteMainAudioInputDevice(): void {
+    return this.mainPeerConnection.stopTrackSender('audio');
+  }
+
+  public muteMainVideoInputDevice(): void {
+    return this.mainPeerConnection.stopTrackSender('video');
+  }
+
+  public async unmuteMainAudioInputDevice(): Promise<void> {
+    return this.mainPeerConnection.restoreTrackSender('audio');
+  }
+
+  public async unmuteMainVideoInputDevice(): Promise<void> {
+    return this.mainPeerConnection.restoreTrackSender('video');
+  }
+
+  public async addInputDevice(
+    options: MediaOptions = { audio: false, video: true }
+  ): Promise<string | undefined> {
+    return this.initAdditionalPeerConnection('additional-device', options);
+  }
+
+  /**
+   * Add a new input device to the main peer connection,
+   * only if a device of the same kind is not present alreay.
+   *
+   * @see selectAudioInputDevice
+   * @see selectVideoInputDevice
+   * @param options
+   */
+  public async addMainInputDevices(options: MediaOptions = { audio: true }): Promise<void> {
+    let deviceKind: 'audio' | 'video' | 'both' | undefined = undefined;
+
+    const { mediaDirections } = this.mainPeerConnection;
+
+    if (
+      options.audio ??
+      options.inputAudioDeviceConstraints ??
+      (options.inputAudioStream && mediaDirections.audio.startsWith('send'))
+    ) {
+      deviceKind = 'audio';
+    }
+    if (
+      options.video ??
+      options.inputVideoDeviceConstraints ??
+      (options.inputVideoStream && !mediaDirections.video.startsWith('send'))
+    ) {
+      deviceKind = deviceKind === 'audio' ? 'both' : 'video';
+    }
+    if (deviceKind) {
+      this.mainPeerConnection.updateMediaDevicesOptions(options);
+      await this.mainPeerConnection.restoreTrackSender(deviceKind);
+    } else {
+      throw new InvalidParams('No valid device to be added');
+    }
+  }
+
+  public async addScreenMedia(options: MediaOptions = { audio: false }): Promise<void> {
+    await this.initAdditionalPeerConnection('screenshare', options);
+  }
+
+  private async initAdditionalPeerConnection(
+    propose: RTCPeerConnectionPropose,
+    options: MediaOptions
+  ): Promise<string | undefined> {
+    let rtcPeerConnController: RTCPeerConnectionController | null = null;
+    try {
+      this._screenShareStatus$.next('starting');
+      rtcPeerConnController = new RTCPeerConnectionController(options);
+      this.setupLocalDescriptionHandler(rtcPeerConnController);
+      if (propose === 'screenshare') {
+        this._screenShareId = rtcPeerConnController.id;
+      }
+      // TODO handle additional devices ids
+      this._rtcPeerConnectionsMap.set(rtcPeerConnController.id, rtcPeerConnController);
+      this._rtcPeerConnections$.next(Array.from(this._rtcPeerConnectionsMap.values()));
+      await firstValueFrom(
+        rtcPeerConnController.connectionState$.pipe(
+          filter((state) => state === 'connected'),
+          take(1),
+          timeout(this._screenShareTimeoutMs)
+        )
+      );
+      this._screenShareStatus$.next('started');
+      logger.info('[WebRTCManager] Screen share started successfully.');
+      return rtcPeerConnController.id;
+    } catch (error) {
+      logger.warn('[WebRTCManager] Error initializing additional peer connection:', error);
+      if (rtcPeerConnController) {
+        rtcPeerConnController.destroy();
+      }
+      this._screenShareStatus$.next('none');
+    }
+  }
+
+  public async removeInputDevices(id: string): Promise<void> {
+    return this.removeAdditionalPeerConnection(id);
+  }
+
+  public removeMainInputDevice(options = { removeAudio: false, removeVideo: true }): void {
+    let removeTrack: 'audio' | 'video' | 'both' | undefined = undefined;
+    if (options.removeAudio) {
+      removeTrack = 'audio';
+    }
+    if (options.removeVideo) {
+      removeTrack = removeTrack === 'audio' ? 'both' : 'video';
+    }
+
+    if (removeTrack) {
+      return this.mainPeerConnection.stopTrackSender(removeTrack, {
+        updateTransceiverDirection: true
+      });
+    }
+  }
+
+  public async removeScreenMedia(): Promise<void> {
+    if (!['starting', 'started'].includes(this._screenShareStatus$.value)) {
+      logger.warn('[WebRTCManager] No active screen share to stop.');
+    }
+    if (!this._screenShareId) {
+      logger.debug('[WebRTCManager] No screen share peer connection found.');
+      return;
+    }
+    this._screenShareStatus$.next('stopping');
+    await this.removeAdditionalPeerConnection(this._screenShareId);
+    this._screenShareId = undefined;
+    this._screenShareStatus$.next('none');
+  }
+
+  public async removeAdditionalPeerConnection(id: string): Promise<void> {
+    const rtcPeerConnController = this._rtcPeerConnectionsMap.get(id);
+    try {
+      if (rtcPeerConnController) {
+        await this.executeVertoBye(rtcPeerConnController);
+      }
+    } finally {
+      rtcPeerConnController?.destroy();
+      this._rtcPeerConnectionsMap.delete(id);
+      this._rtcPeerConnections$.next(Array.from(this._rtcPeerConnectionsMap.values()));
+    }
+  }
+
+  private async executeVertoBye(
+    rtcPeerConnController: RTCPeerConnectionController,
+    cause?: VertoByeCause
+  ): Promise<void> {
+    try {
+      const causeParams = cause
+        ? {
+            cause: cause,
+
+            cause_code: VertoByeCauseCodes[cause]
+          }
+        : {};
+
+      await this.executeVerto(
+        VertoBye({
+          ...causeParams,
+          dialogParams: this.dialogParams(rtcPeerConnController)
+        })
+      );
+      this.callSession?.destroy();
+    } catch (error) {
+      logger.warn(
+        '[WebRTCManager] Call might already be disconnected, error sending Verto bye:',
+        error
+      );
+      throw error;
+    }
+  }
+  public async bye(cause?: VertoByeCause): Promise<void> {
+    void DependencyContainer.instance.attachManager.dettach(this.webRtcCallSession);
+    const rtcPeerConnController = this._rtcPeerConnectionsMap.get(this.webRtcCallSession.id);
+    try {
+      if (rtcPeerConnController) {
+        await this.executeVertoBye(rtcPeerConnController, cause);
+      }
+    } finally {
+      this.callSession?.destroy();
+    }
+  }
+
+  public destroy(): void {
+    this._rtcPeerConnectionsMap.forEach((rtcPeerConnController) => {
+      rtcPeerConnController.destroy();
+    });
+    this._rtcPeerConnectionsMap.clear();
+    this._rtcPeerConnections$.complete();
+    super.destroy();
+  }
+}
+
+export class RelayVertoManager extends VertoManager {}

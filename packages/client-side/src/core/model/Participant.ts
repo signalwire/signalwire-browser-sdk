@@ -1,0 +1,569 @@
+import { distinctUntilChanged, map } from 'rxjs/operators';
+
+import { Destroyable } from '../../behaviors/Destroyable';
+import { PreferencesContainer } from '../../browser-entry';
+import { DependencyContainer } from '../../containers/DependencyContainer';
+import { filterNull } from '../../operators/filterNull';
+import { getLogger } from '../../utils/logger';
+import { UnimplementedError } from '../errors';
+import {
+  toggleDeafMethod,
+  toggleHandraiseMethod,
+  toggleInputMethod,
+  toggleInputParams
+} from '../RPCMessages/utils';
+
+import type { MediaOptions } from '../../controllers/RTCPeerConnectionController';
+import type { ScreenShareStatus } from '../../managers/types/verto-manager.types';
+import type { WebRTCVertoManager } from '../../managers/VertoManager';
+import type { VideoPosition } from '../interfaces';
+import type { WebRTCCallSession } from './Call';
+import type { SelectDeviceOptions } from './types/participant.types';
+import type { JSONRPCResponse } from '../RPCMessages/types/base';
+import type { Member, LayoutLayer } from '../RPCMessages/types/common';
+import type { Observable } from 'rxjs';
+
+const logger = getLogger();
+export class Capabilities extends Destroyable {
+  // Define capabilities properties and methods here
+}
+
+type ParticipantState = Member & { position: LayoutLayer };
+
+const initialState: Partial<ParticipantState> = {};
+
+export class Participant extends Destroyable {
+  public readonly id!: string;
+  public capabilities!: Capabilities;
+  private _state$ = this.createBehaviorSubject<Partial<ParticipantState>>(initialState);
+  constructor(
+    id: string,
+    protected call: WebRTCCallSession
+  ) {
+    super();
+    this.id = id;
+  }
+  /** @internal */
+  upnext(data: Partial<ParticipantState>): void {
+    this._state$.next({ ...this._state$.value, ...data });
+  }
+
+  public get name$(): Observable<string> {
+    return this._state$.pipe(
+      map((state) => state.name),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get type$(): Observable<string> {
+    return this._state$.pipe(
+      map((state) => state.type),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get handraised$(): Observable<boolean> {
+    return this._state$.pipe(
+      map((state) => state.handraised),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get visible$(): Observable<boolean> {
+    return this._state$.pipe(
+      map((state) => state.visible),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get audioMuted$(): Observable<boolean> {
+    return this._state$.pipe(
+      map((state) => state.audio_muted),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get videoMuted$(): Observable<boolean> {
+    return this._state$.pipe(
+      map((state) => state.video_muted),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get deaf$(): Observable<boolean> {
+    return this._state$.pipe(
+      map((state) => state.deaf),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get inputVolume$(): Observable<number> {
+    return this._state$.pipe(
+      map((state) => state.input_volume),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get outputVolume$(): Observable<number> {
+    return this._state$.pipe(
+      map((state) => state.output_volume),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get inputSensitivity$(): Observable<number> {
+    return this._state$.pipe(
+      map((state) => state.input_sensitivity),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get echoCancellation$(): Observable<boolean> {
+    return this._state$.pipe(
+      map((state) => state.echo_cancellation),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get autoGain$(): Observable<boolean> {
+    return this._state$.pipe(
+      map((state) => state.auto_gain),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get noiseSuppression$(): Observable<boolean> {
+    return this._state$.pipe(
+      map((state) => state.noise_suppression),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get lowbitrate$(): Observable<boolean> {
+    return this._state$.pipe(
+      map((state) => state.lowbitrate),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get denoise$(): Observable<boolean> {
+    return this._state$.pipe(
+      map((state) => state.denoise),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get meta$(): Observable<Record<string, unknown>> {
+    return this._state$.pipe(
+      map((state) => state.meta),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get subscriberId$(): Observable<string> {
+    return this._state$.pipe(
+      map((state) => state.subscriber_id),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get addressId$(): Observable<string> {
+    return this._state$.pipe(
+      map((state) => state.address_id),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get nodeId$(): Observable<string> {
+    return this._state$.pipe(
+      map((state) => state.node_id),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get isTalking$(): Observable<boolean> {
+    return this._state$.pipe(
+      map((state) => state.talking),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get isTalking(): boolean {
+    return this._state$.value.talking ?? false;
+  }
+
+  public get position$(): Observable<LayoutLayer | undefined> {
+    return this._state$.pipe(
+      map((state) => state.position),
+      distinctUntilChanged(),
+      filterNull()
+    );
+  }
+
+  public get position(): LayoutLayer | undefined {
+    return this._state$.value.position;
+  }
+
+  public get isAudience(): boolean {
+    return this._state$.value.isAudience ?? false;
+  }
+
+  public get name(): string | undefined {
+    return this._state$.value.name;
+  }
+
+  public get type(): string | undefined {
+    return this._state$.value.type;
+  }
+
+  public get handraised(): boolean {
+    return this._state$.value.handraised ?? false;
+  }
+
+  public get visible(): boolean {
+    return this._state$.value.visible ?? false;
+  }
+
+  public get audioMuted(): boolean {
+    return this._state$.value.audio_muted ?? false;
+  }
+
+  public get videoMuted(): boolean {
+    return this._state$.value.video_muted ?? false;
+  }
+
+  public get deaf(): boolean {
+    return this._state$.value.deaf ?? false;
+  }
+
+  public get inputVolume(): number | undefined {
+    return this._state$.value.input_volume;
+  }
+
+  public get outputVolume(): number | undefined {
+    return this._state$.value.output_volume;
+  }
+
+  public get inputSensitivity(): number | undefined {
+    return this._state$.value.input_sensitivity;
+  }
+
+  public get echoCancellation(): boolean {
+    return this._state$.value.echo_cancellation ?? false;
+  }
+
+  public get autoGain(): boolean {
+    return this._state$.value.auto_gain ?? false;
+  }
+
+  public get noiseSuppression(): boolean {
+    return this._state$.value.noise_suppression ?? false;
+  }
+
+  public get lowbitrate(): boolean {
+    return this._state$.value.lowbitrate ?? false;
+  }
+
+  public get denoise(): boolean {
+    return this._state$.value.denoise ?? false;
+  }
+
+  public get meta(): Record<string, unknown> | undefined {
+    return this._state$.value.meta;
+  }
+
+  public get subscriberId(): string | undefined {
+    return this._state$.value.subscriber_id;
+  }
+
+  public get addressId(): string | undefined {
+    return this._state$.value.address_id;
+  }
+
+  public get nodeId(): string | undefined {
+    return this._state$.value.node_id;
+  }
+
+  /** @internal */
+  public get value(): Partial<Member> {
+    return this._state$.value;
+  }
+
+  public async toggleDeaf(): Promise<JSONRPCResponse> {
+    const method = toggleDeafMethod(this.deaf);
+    const params = {};
+    return this.call.executeMethod(this.id, method, params);
+  }
+  public async toggleHandraise(): Promise<JSONRPCResponse> {
+    return this.call.executeMethod(this.id, toggleHandraiseMethod(this.handraised), {});
+  }
+
+  public async toggleAudioInput(): Promise<JSONRPCResponse | void> {
+    const method = toggleInputMethod(this.audioMuted);
+    const params = toggleInputParams('audio');
+    return this.call.executeMethod(this.id, method, params);
+  }
+
+  public async toggleVideoInput(): Promise<JSONRPCResponse | void> {
+    const method = toggleInputMethod(this.videoMuted);
+    const params = toggleInputParams('video');
+    return this.call.executeMethod(this.id, method, params);
+  }
+
+  public async toggleEchoCancellation(): Promise<JSONRPCResponse> {
+    return this.call.executeMethod(this.id, 'call.audioflags.set', {
+      echo_cancellation: !this.echoCancellation,
+      auto_gain: this.autoGain,
+      noise_suppression: this.noiseSuppression
+    });
+  }
+
+  public async toggleAudioInputAutoGain(): Promise<JSONRPCResponse> {
+    return this.call.executeMethod(this.id, 'call.audioflags.set', {
+      echo_cancellation: this.echoCancellation,
+      auto_gain: !this.autoGain,
+      noise_suppression: this.noiseSuppression
+    });
+  }
+
+  public async toggleNoiseSuppression(): Promise<void> {
+    await this.call.executeMethod(this.id, 'call.audioflags.set', {
+      echo_cancellation: this.echoCancellation,
+      auto_gain: this.autoGain,
+      noise_suppression: !this.noiseSuppression
+    });
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await
+  public async toggleLowbitrate(): Promise<void> {
+    // NEEDS check backend implementation
+    throw new UnimplementedError();
+  }
+
+  public async setAudioInputSensitivity(value: number): Promise<void> {
+    await this.call.executeMethod(this.id, 'call.microphone.sensitivity.set', {
+      sensitivity: value
+    });
+  }
+
+  public async setAudioInputVolume(value: number): Promise<void> {
+    await this.call.executeMethod(this.id, 'call.microphone.volume.set', {
+      volume: value
+    });
+  }
+
+  public async setAudioOutputVolume(value: number): Promise<void> {
+    await this.call.executeMethod(this.id, 'call.speaker.volume.set', {
+      volume: value
+    });
+  }
+
+  public async setPosition(value: VideoPosition): Promise<void> {
+    await this.call.executeMethod(this.id, 'call.member.position.set', {
+      position: value
+    });
+  }
+
+  public async remove(): Promise<void> {
+    await this.call.executeMethod(this.id, 'call.member.remove', {});
+  }
+
+  public async end(): Promise<void> {
+    await this.call.executeMethod(this.id, 'call.end', {});
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async setMeta(_meta: Record<string, unknown>): Promise<void> {
+    // NEEDS backend implementation
+    throw new UnimplementedError();
+  }
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async updateMeta(_meta: Record<string, unknown>): Promise<void> {
+    // NEEDS backend implementation
+    throw new UnimplementedError();
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async transfer(_options: Record<string, unknown>): Promise<void> {
+    // NEEDS backend implementation
+    throw new UnimplementedError();
+  }
+
+  public destroy(): void {
+    //@ts-expect-error -- avoiding circular references
+    this.call = undefined;
+    super.destroy();
+  }
+}
+
+export class SelfParticipant extends Participant {
+  constructor(
+    id: string,
+    protected call: WebRTCCallSession,
+    protected vertoManager: WebRTCVertoManager
+  ) {
+    super(id, call);
+  }
+
+  public async startScreenShare(): Promise<void> {
+    try {
+      await this.vertoManager.addScreenMedia();
+    } catch (error) {
+      logger.error('[Participant.startScreenShare] Screen share error:', error);
+    }
+  }
+
+  public get screenShareStatus$(): Observable<ScreenShareStatus> {
+    return this.vertoManager.screenShareStatus$;
+  }
+
+  public get screenShareStatus(): ScreenShareStatus {
+    return this.vertoManager.screenShareStatus;
+  }
+
+  public async stopScreenShare(): Promise<void> {
+    return this.vertoManager.removeScreenMedia();
+  }
+
+  public async addAditionalDevice(options: MediaOptions): Promise<void> {
+    try {
+      await this.vertoManager.addInputDevice(options);
+    } catch (error) {
+      logger.error('[Participant.startScreenShare] Screen share error:', error);
+    }
+  }
+
+  public async removeAdditionalDevice(id: string): Promise<void> {
+    return this.vertoManager.removeInputDevices(id);
+  }
+
+  public async addAudioInputDevice({
+    constraints,
+    stream
+  }: {
+    constraints?: MediaTrackConstraints;
+    stream?: MediaStream;
+  } = {}): Promise<void> {
+    const audio = (constraints ?? stream) ? undefined : true;
+    return this.vertoManager.addMainInputDevices({
+      audio,
+      inputAudioDeviceConstraints: constraints,
+      inputAudioStream: stream
+    });
+  }
+
+  public async addVideoInputDevice({
+    constraints,
+    stream
+  }: {
+    constraints?: MediaTrackConstraints;
+    stream?: MediaStream;
+  } = {}): Promise<void> {
+    const video = (constraints ?? stream) ? undefined : true;
+    return this.vertoManager.addMainInputDevices({
+      video,
+      inputVideoDeviceConstraints: constraints,
+      inputVideoStream: stream
+    });
+  }
+
+  public async addInputDevices(options: MediaOptions = {}): Promise<void> {
+    await this.vertoManager.addMainInputDevices(options);
+  }
+
+  public selectAudioInputDevice(device: MediaDeviceInfo, options: SelectDeviceOptions = {}): void {
+    DependencyContainer.instance.deviceController.setSelectedAudioInputDevice(device);
+    if (options.savePreference) {
+      PreferencesContainer.instance.preferredAudioInput = device;
+    }
+  }
+
+  public async setAudioInputDeviceConstraints(constraints: MediaTrackConstraints): Promise<void> {
+    await this.vertoManager.updadeMediaConstraints({ audio: constraints });
+  }
+
+  public async setInputDevicesConstraints(constraints: {
+    audio: MediaTrackConstraints;
+    video: MediaTrackConstraints;
+  }): Promise<void> {
+    await this.vertoManager.updadeMediaConstraints(constraints);
+  }
+
+  public selectVideoInputDevice(device: MediaDeviceInfo, options: SelectDeviceOptions = {}): void {
+    DependencyContainer.instance.deviceController.setSelectedVideoInputDevice(device);
+    if (options.savePreference) {
+      PreferencesContainer.instance.preferredVideoInput = device;
+    }
+  }
+
+  public async setVideoInputDeviceConstraints(constraints: MediaTrackConstraints): Promise<void> {
+    await this.vertoManager.updadeMediaConstraints({ video: constraints });
+  }
+
+  public selectAudioOutputDevice(device: MediaDeviceInfo, options: SelectDeviceOptions = {}): void {
+    DependencyContainer.instance.deviceController.setSelectedAudioOutputDevice(device);
+    if (options.savePreference) {
+      PreferencesContainer.instance.preferredAudioOutput = device;
+    }
+  }
+
+  public async toggleAudioInput(): Promise<JSONRPCResponse | void> {
+    const isMuted = this.audioMuted;
+    try {
+      return await super.toggleAudioInput();
+    } catch (error) {
+      logger.warn(
+        '[Participant.toggleAudioInput] Server Error while toggling audio input, proceeding with local toggle anyway',
+        error
+      );
+    } finally {
+      if (isMuted) {
+        await this.vertoManager.unmuteMainAudioInputDevice();
+      } else {
+        this.vertoManager.muteMainAudioInputDevice();
+      }
+    }
+  }
+
+  public async toggleVideoInput(): Promise<JSONRPCResponse | void> {
+    const isMuted = this.videoMuted;
+    try {
+      return await super.toggleVideoInput();
+    } catch (error) {
+      logger.warn(
+        '[Participant.toggleAudioInput] Server Error while toggling audio input, proceeding with local toggle anyway',
+        error
+      );
+    } finally {
+      if (isMuted) {
+        await this.vertoManager.unmuteMainVideoInputDevice();
+      } else {
+        this.vertoManager.muteMainVideoInputDevice();
+      }
+    }
+  }
+}
+
+export const isSelfParticipant = (participant: Participant): participant is SelfParticipant => {
+  return participant instanceof SelfParticipant;
+};

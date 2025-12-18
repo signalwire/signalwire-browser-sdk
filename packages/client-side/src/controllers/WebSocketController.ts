@@ -1,0 +1,276 @@
+import { Destroyable } from '../behaviors/Destroyable';
+import { getLogger } from '../utils/logger';
+
+import type {
+  NodeSocketAdapter,
+  NodeSocketClient,
+  WebSocketAdapter,
+  WebSocketClient
+} from '../core/interfaces';
+import type { Subject } from 'rxjs';
+
+const logger = getLogger();
+
+export type WebSocketConnectionStatus =
+  | 'disconnected'
+  | 'disconnecting'
+  | 'reconnecting'
+  | 'connected'
+  | 'connecting';
+
+export interface WebSocketControllerOptions {
+  reconnectDelayMin?: number;
+  reconnectDelayMax?: number;
+  connectionTimeout?: number;
+}
+
+export class WebSocketController extends Destroyable {
+  // Default configuration values
+
+  private static readonly DEFAULT_RECONNECT_DELAY_MIN_MS = 1000;
+
+  private static readonly DEFAULT_RECONNECT_DELAY_MAX_MS = 30000;
+
+  private static readonly DEFAULT_CONNECTION_TIMEOUT_MS = 10000;
+
+  // Observable streams
+  public status$ = this.createBehaviorSubject<WebSocketConnectionStatus>('disconnected');
+  public incomingMessages$ = this.createSubject<MessageEvent>();
+  public errors$ = this.createSubject<Error>();
+
+  // Private state
+  private socket?: WebSocketClient | NodeSocketClient;
+  private messageQueue: (string | ArrayBuffer | Blob)[] = [];
+  private reconnectTimer?: ReturnType<typeof setTimeout>;
+  private connectionTimeoutTimer?: ReturnType<typeof setTimeout>;
+  private currentReconnectDelay: number;
+  private shouldReconnect = false;
+
+  // Configuration
+  private readonly reconnectDelayMin: number;
+  private readonly reconnectDelayMax: number;
+  private readonly connectionTimeout: number;
+
+  constructor(
+    private WebSocketConstructor: WebSocketAdapter | NodeSocketAdapter,
+    private endpoint: string,
+    private outgoingMessages$: Subject<string | ArrayBuffer | Blob>,
+    options: WebSocketControllerOptions = {}
+  ) {
+    super();
+    this.reconnectDelayMin =
+      options.reconnectDelayMin ?? WebSocketController.DEFAULT_RECONNECT_DELAY_MIN_MS;
+    this.reconnectDelayMax =
+      options.reconnectDelayMax ?? WebSocketController.DEFAULT_RECONNECT_DELAY_MAX_MS;
+    this.connectionTimeout =
+      options.connectionTimeout ?? WebSocketController.DEFAULT_CONNECTION_TIMEOUT_MS;
+    this.currentReconnectDelay = this.reconnectDelayMin;
+
+    // Subscribe to send$ to handle message sending
+    this.subscriptions.push(
+      this.outgoingMessages$.subscribe((data) => {
+        this.send(data);
+      })
+    );
+  }
+
+  public connect(): void {
+    if (this.status$.value === 'connecting' || this.status$.value === 'connected') {
+      return;
+    }
+
+    this.shouldReconnect = true;
+    this.status$.next('connecting');
+    this.createWebSocket();
+  }
+
+  public disconnect(): void {
+    this.shouldReconnect = false;
+    this.clearReconnectTimer();
+    this.clearConnectionTimeout();
+
+    const currentStatus = this.status$.value;
+
+    if (
+      currentStatus === 'connected' ||
+      currentStatus === 'connecting' ||
+      currentStatus === 'reconnecting'
+    ) {
+      if (this.socket) {
+        this.status$.next('disconnecting');
+        this.socket.close();
+      } else {
+        this.status$.next('disconnected');
+      }
+    } else {
+      this.status$.next('disconnected');
+    }
+  }
+
+  reconnect(): void {
+    if (this.shouldReconnect) {
+      this.status$.next('reconnecting');
+      this.scheduleReconnection();
+    } else {
+      this.status$.next('disconnected');
+    }
+  }
+
+  public send(data: string | ArrayBuffer | Blob): void {
+    if (
+      this.status$.value === 'connected' &&
+      this.socket?.readyState === 1 // WebSocket.OPEN
+    ) {
+      try {
+        logger.debug(
+          `[WebSocketConnectionManager] Sending message:\n${JSON.stringify(
+            JSON.parse(data as string),
+            null,
+            2
+          )}`
+        );
+      } catch {
+        logger.warn(
+          // eslint-disable-next-line @typescript-eslint/restrict-template-expressions, @typescript-eslint/no-base-to-string
+          `[WebSocketConnectionManager] Sending non-JSON message:\n${data}`
+        );
+      }
+      this.socket.send(data);
+    } else {
+      this.messageQueue.push(data);
+    }
+  }
+
+  private createWebSocket(): void {
+    try {
+      this.socket = new this.WebSocketConstructor(this.endpoint);
+      this.setupWebSocketListeners();
+      this.startConnectionTimeout();
+    } catch (error) {
+      const err = error instanceof Error ? error : new Error('Failed to create WebSocket');
+      this.errors$.next(err);
+      this.handleConnectionError();
+    }
+  }
+
+  private setupWebSocketListeners(): void {
+    if (!this.socket) return;
+
+    const openListener = () => this.handleOpen();
+    const closeListener = (event: CloseEvent) => this.handleClose(event);
+    const errorListener = () => this.handleError();
+    const messageListener = (event: MessageEvent) => this.handleMessage(event);
+
+    this.socket.removeEventListener('open', openListener);
+    // @ts-expect-error -- Ignore ---
+    this.socket.addEventListener('close', closeListener);
+    this.socket.addEventListener('error', errorListener);
+    // @ts-expect-error -- Ignore ---
+    this.socket.addEventListener('message', messageListener);
+
+    this.socket.addEventListener('open', openListener);
+    // @ts-expect-error -- Ignore ---
+    this.socket.addEventListener('close', closeListener);
+    this.socket.addEventListener('error', errorListener);
+    // @ts-expect-error -- Ignore ---
+    this.socket.addEventListener('message', messageListener);
+  }
+
+  private handleOpen(): void {
+    this.clearConnectionTimeout();
+    this.status$.next('connected');
+    this.currentReconnectDelay = this.reconnectDelayMin;
+    this.flushMessageQueue();
+  }
+
+  private handleClose(_event: CloseEvent): void {
+    this.clearConnectionTimeout();
+
+    if (this.shouldReconnect) {
+      this.status$.next('reconnecting');
+      this.scheduleReconnection();
+    } else {
+      this.status$.next('disconnected');
+    }
+  }
+
+  private handleError(): void {
+    const error = new Error('WebSocket connection error');
+    this.errors$.next(error);
+    this.handleConnectionError();
+  }
+
+  private handleMessage(event: MessageEvent): void {
+    try {
+      logger.debug(
+        `[WebSocketConnectionManager] Received message:\n${JSON.stringify(
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+          JSON.parse(event.data),
+          null,
+          2
+        )}`
+      );
+    } catch {
+      logger.warn(`[WebSocketConnectionManager] Received non-JSON message:\n${event.data}`);
+    }
+    this.incomingMessages$.next(event);
+  }
+
+  private handleConnectionError(): void {
+    this.reconnect();
+  }
+
+  private scheduleReconnection(): void {
+    this.clearReconnectTimer();
+
+    this.reconnectTimer = setTimeout(() => {
+      if (this.shouldReconnect) {
+        this.status$.next('connecting');
+        this.createWebSocket();
+        this.increaseReconnectDelay();
+      }
+    }, this.currentReconnectDelay);
+  }
+
+  private increaseReconnectDelay(): void {
+    this.currentReconnectDelay = Math.min(this.currentReconnectDelay * 2, this.reconnectDelayMax);
+  }
+
+  private startConnectionTimeout(): void {
+    this.clearConnectionTimeout();
+
+    this.connectionTimeoutTimer = setTimeout(() => {
+      if (this.status$.value === 'connecting') {
+        const error = new Error('WebSocket connection timeout');
+        this.errors$.next(error);
+
+        if (this.socket) {
+          this.socket.close();
+        }
+      }
+    }, this.connectionTimeout);
+  }
+
+  private clearConnectionTimeout(): void {
+    if (this.connectionTimeoutTimer) {
+      clearTimeout(this.connectionTimeoutTimer);
+      this.connectionTimeoutTimer = undefined;
+    }
+  }
+
+  private clearReconnectTimer(): void {
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = undefined;
+    }
+  }
+
+  private flushMessageQueue(): void {
+    while (this.messageQueue.length > 0 && this.socket?.readyState === 1) {
+      const message = this.messageQueue.shift();
+      if (message !== undefined) {
+        this.socket.send(message);
+      }
+    }
+  }
+}

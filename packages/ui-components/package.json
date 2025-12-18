@@ -1,0 +1,48 @@
+{
+  "name": "@signalwire/ui-components",
+  "version": "0.1.0",
+  "description": "UI components library built with Lit",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --project tsconfig.build.json && vite build",
+    "preview": "vite preview",
+    "type-check": "tsc --noEmit",
+    "lint": "eslint src --ext .ts",
+    "format": "prettier --write \"src/**/*.ts\""
+  },
+  "keywords": [
+    "lit",
+    "web-components",
+    "ui",
+    "components"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "lit": "^3.2.1",
+    "rxjs": "^7.8.2",
+    "@lit/context": "^1.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.24",
+    "typescript": "^5.9.3",
+    "vite": "^6.0.5",
+    "prettier": "^3.6.2",
+    "eslint": "^9.39.1",
+    "@typescript-eslint/eslint-plugin": "^8.46.3"
+  }
+}

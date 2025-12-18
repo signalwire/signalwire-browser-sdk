@@ -1,0 +1,258 @@
+import {
+  EMPTY,
+  catchError,
+  defer,
+  filter,
+  from,
+  map,
+  share,
+  shareReplay,
+  take,
+  takeUntil,
+  tap,
+  timeout
+} from 'rxjs';
+
+import { DependencyContainer } from '../containers/DependencyContainer';
+import { PreferencesContainer } from '../containers/PreferencesContainer';
+import { WebSocketController } from '../controllers/WebSocketController';
+import { RPCEventAckResponse, RPCPingResponse } from '../core/RPCMessages';
+import { isJSONRPCRequest, isJSONRPCResponse } from '../core/RPCMessages/guards/base.guards';
+import { isSignalwireRequest } from '../core/RPCMessages/guards/events.guards';
+import { isSignalwirePingRequest } from '../core/RPCMessages/guards/methods.guards';
+import { Destroyable, PendingRPC } from '../core/utils';
+import { getLogger } from '../utils/logger';
+
+import type { JSONSerializable } from '../core/interfaces';
+import type { JSONRPCRequest, JSONRPCResponse } from '../core/RPCMessages/types/base';
+import type { PendingRPCOptions } from '../core/utils';
+import type { Observable, OperatorFunction } from 'rxjs';
+
+const logger = getLogger();
+
+export class TransportManager extends Destroyable {
+  private initialized$: Observable<boolean>;
+  public protocol$ = this.createReplaySubject<string | undefined>(1);
+
+  private outgoingMessages$ = this.createSubject<string | ArrayBuffer | Blob>();
+
+  // Connection state tracking
+  private isConnecting = false;
+  private isConnected = false;
+  private ackEvent = <T extends JSONRPCRequest | JSONRPCResponse>(): OperatorFunction<T, T> => {
+    return tap((message) => {
+      if (isSignalwireRequest(message)) {
+        try {
+          logger.debug('[Transport] Sending event ack', {
+            eventId: message.id
+          });
+          this.send(RPCEventAckResponse(message.id));
+        } catch (error) {
+          logger.error('[Transport] Failed to send event acknowledgment:', error);
+        }
+      }
+    });
+  };
+  private replySignalwirePing = <T extends JSONRPCRequest | JSONRPCResponse>(): OperatorFunction<
+    T,
+    T
+  > => {
+    return filter((message) => {
+      if (isSignalwirePingRequest(message)) {
+        try {
+          logger.debug('[Transport] Received ping, sending pong', {
+            pingId: message.id
+          });
+          this.send(RPCPingResponse(message.id));
+        } catch (error) {
+          logger.error('[Transport] Failed to send ping response:', error);
+        }
+        return false;
+      }
+      return true;
+    });
+  };
+
+  public _webSocketConnections = new WebSocketController(
+    DependencyContainer.instance.WebSocket,
+    PreferencesContainer.instance.relayHost ?? DependencyContainer.instance.relayHost,
+    this.outgoingMessages$,
+    {
+      connectionTimeout: PreferencesContainer.instance.connectionTimeout,
+      reconnectDelayMin: PreferencesContainer.instance.reconnectDelayMin,
+      reconnectDelayMax: PreferencesContainer.instance.reconnectDelayMax
+    }
+  );
+  constructor() {
+    super();
+    this.initialized$ = defer(() => from(this._init())).pipe(
+      shareReplay(1),
+      takeUntil(this.destroyed$)
+    );
+  }
+
+  private get jsonRPCResponse$() {
+    return this.jsonRPCMessage$.pipe(filter(isJSONRPCResponse));
+  }
+
+  // Shared parsed message stream to avoid duplicate parsing
+  private get jsonRPCMessage$() {
+    return this._webSocketConnections.incomingMessages$.pipe(
+      map((event: MessageEvent) => {
+        try {
+          return JSON.parse(event.data as string) as object;
+        } catch (error) {
+          logger.error('[Transport] Failed to parse incoming message:', error);
+          return null;
+        }
+      }),
+      filter((message) => isJSONRPCResponse(message) || isJSONRPCRequest(message)),
+      catchError((error) => {
+        logger.error('[Transport] Message processing error:', error);
+        return EMPTY;
+      }),
+      share(),
+      takeUntil(this.destroyed$)
+    );
+  }
+
+  public async setProtocol(protocol: string | undefined): Promise<void> {
+    this.protocol$.next(protocol);
+    await this._updateProtocolInStorage(protocol);
+  }
+  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
+  public get incomingEvent$() {
+    return this.jsonRPCMessage$.pipe(
+      this.ackEvent(),
+      this.replySignalwirePing(),
+      filter((message) => !isJSONRPCResponse(message))
+    );
+  }
+  get connectionStatus$(): Observable<string> {
+    return this._webSocketConnections.status$.asObservable();
+  }
+  async connect(): Promise<void> {
+    // Prevent duplicate connections
+    if (this.isConnecting || this.isConnected) {
+      logger.warn('[Transport] Already connecting or connected');
+      return Promise.resolve();
+    }
+
+    return new Promise<void>((resolve, reject) => {
+      this.isConnecting = true;
+
+      this.subscribeTo(this.initialized$, () => {
+        this._webSocketConnections.connect();
+
+        // Wait for actual connection
+        const connectionSub = this._webSocketConnections.status$
+          .pipe(
+            filter((status) => status === 'connected' || status === 'disconnected'),
+            take(1),
+            timeout(10000) // 10 second timeout
+          )
+          .subscribe({
+            next: (status) => {
+              if (status === 'connected') {
+                this.isConnecting = false;
+                this.isConnected = true;
+                logger.debug('[Transport] Connection established');
+                resolve();
+              } else {
+                this.isConnecting = false;
+                const error = new Error('Failed to connect');
+                logger.error('[Transport] Connection failed');
+                reject(error);
+              }
+            },
+            error: (err) => {
+              this.isConnecting = false;
+              logger.error('[Transport] Connection error:', err);
+              reject(err as Error);
+            }
+          });
+
+        this.subscriptions.push(connectionSub);
+
+        // Track disconnection
+        this.subscribeTo(
+          this._webSocketConnections.status$.pipe(filter((status) => status === 'disconnected')),
+          () => {
+            logger.debug('[Transport] Disconnected');
+            this.isConnected = false;
+          }
+        );
+      });
+    });
+  }
+  public async execute<T extends JSONRPCResponse = JSONRPCResponse>(
+    request: JSONRPCRequest,
+    options?: PendingRPCOptions
+  ): Promise<T> {
+    // Send the request through the WebSocket
+    this.send(request as unknown as JSONSerializable);
+
+    // Create and return a PendingRPC promise that will resolve when the matching response arrives
+    return new PendingRPC<T>(request, this.jsonRPCResponse$ as Observable<T>, options).promise;
+  }
+  public send(message: unknown): void {
+    const payload = JSON.stringify(message);
+    this.outgoingMessages$.next(payload);
+  }
+  //   request(request: HTTPRequest): Promise<HTTPResponse> {}
+  public disconnect(): void {
+    logger.debug('[Transport] Disconnecting');
+    this.isConnected = false;
+    this.isConnecting = false;
+
+    // Disconnect WebSocket
+    this._webSocketConnections.disconnect();
+  }
+  public destroy(): void {
+    logger.debug('[Transport] Destroying');
+    this.disconnect();
+    super.destroy();
+    this._webSocketConnections.destroy();
+  }
+  private async _loadProtocolFromStorage(): Promise<void> {
+    const { storage } = DependencyContainer.instance;
+    const { protocolKey } = PreferencesContainer.instance;
+    try {
+      const storedProtocol = await storage.getItem<string>(protocolKey);
+      this.protocol$.next(storedProtocol ?? undefined);
+    } catch (error) {
+      logger.error('Failed to retrieve protocol from storage:', error);
+      throw error;
+    }
+  }
+
+  private async _updateProtocolInStorage(protocol: string | undefined): Promise<void> {
+    const { storage } = DependencyContainer.instance;
+    const { protocolKey } = PreferencesContainer.instance;
+
+    if (!protocol) {
+      try {
+        await storage.removeItem(protocolKey);
+      } catch (error) {
+        logger.error('Failed to remove protocol from storage:', error);
+        throw error;
+      }
+      return;
+    }
+
+    try {
+      const storedProtocol = await storage.getItem<string>(protocolKey);
+      if (!storedProtocol || storedProtocol !== protocol) {
+        await storage.setItem(protocolKey, protocol);
+      }
+    } catch (error) {
+      logger.error('Failed to update protocol in storage:', error);
+      throw error;
+    }
+  }
+
+  private async _init(): Promise<boolean> {
+    await this._loadProtocolFromStorage();
+    return true;
+  }
+}

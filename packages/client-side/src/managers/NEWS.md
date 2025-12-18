@@ -1,0 +1,23 @@
+# SDK IMPROVIMENTS
+
+- Observable states
+- Support for multiple active calls
+- Better Session Storage Management
+  - Allows switch user without having to close the tabs
+  - Support for multiple attached calls
+- Simplified APIs for selecting devices
+- Simplified Outbound Calls APIs
+  - dial create and start the call
+  - allow call.hangup() while is connecting
+- Simplified Inbound Calls API
+  - Defaults to registered
+- Detects device disconnections and switch to another device;
+- Improved Reattach:
+  - configurable reattach timeouts(Defaults to 5 mins)
+  - reattach with the same media direction (no media leak until sync with server)
+  - reattach using the same selected devices
+- Exposes raw WS payloads for testing experimental features
+- Improved WebRTC connection magement
+  - faster invites
+  - faster candidate gathering
+  - hi-level restart connection API
