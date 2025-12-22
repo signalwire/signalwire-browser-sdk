@@ -1,17 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import {
-  createEventRequestGuard,
-  createEventMetadataGuard,
-  isCallJoinedRequest,
-  isCallJoinedMetadata,
-  isCallLeftRequest,
-  isCallLeftMetadata,
-  isMemberUpdatedRequest,
-  CallJoinedRequest,
-  CallLeftRequest,
-  MemberUpdatedRequest,
-  ExtractParams
-} from './interfaces';
+import { CallJoinedRequest, CallLeftRequest, MemberUpdatedRequest } from './types/events';
+import { createEventMetadataGuard, createEventRequestGuard, isCallJoinedMetadata, isCallJoinedRequest, isCallLeftMetadata, isCallLeftRequest, isMemberUpdatedRequest } from './guards/events.guards';
+import { ExtractParams } from './types/base';
+
 
 describe('Type Guard Factory System', () => {
   describe('createEventRequestGuard', () => {

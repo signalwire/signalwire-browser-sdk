@@ -74,8 +74,9 @@ export interface SignalwireConnectRequest extends JSONRPCRequest<SignalwireConne
   params: SignalwireConnectParams;
 }
 
-export interface WebrtcVertoRequest<TVertoMessage = VertoMethodMessage>
-  extends JSONRPCRequest<WebrtcVertoParams<TVertoMessage>> {
+export interface WebrtcVertoRequest<TVertoMessage = VertoMethodMessage> extends JSONRPCRequest<
+  WebrtcVertoParams<TVertoMessage>
+> {
   method: 'webrtc.verto';
   params: WebrtcVertoParams<TVertoMessage>;
 }

@@ -27,7 +27,7 @@ npm install
 npm run dev
 
 # Or start individual packages
-npm run dev:verto-webrtc       # Core library
+npm run dev:client-side       # Core library
 npm run dev:ui-components      # UI components
 npm run dev:full-demo          # Demo app
 ```

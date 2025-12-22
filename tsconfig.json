@@ -1,8 +1,14 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/verto-webrtc" },
-    { "path": "packages/ui-components" },
-    { "path": "packages/full-demo" }
+    {
+      "path": "packages/client-side"
+    },
+    {
+      "path": "packages/ui-components"
+    },
+    {
+      "path": "packages/full-demo"
+    }
   ]
 }

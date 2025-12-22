@@ -14,7 +14,7 @@ import type {
   ResourceType,
   TextMessage
 } from '../interfaces';
-import type { CallState } from './Call';
+import type { CallState } from './types/call.types';
 
 type AddressState = GetAddressResponse;
 export class Address extends Destroyable {

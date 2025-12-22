@@ -38,7 +38,7 @@ export default tseslint.config(
     files: ['**/*.ts', '**/*.tsx'],
     languageOptions: {
       parserOptions: {
-        project: './packages/verto-webrtc/tsconfig.json',
+        project: './packages/client-side/tsconfig.json',
         tsconfigRootDir: import.meta.dirname
       }
     },

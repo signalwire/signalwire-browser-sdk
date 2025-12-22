@@ -64,7 +64,7 @@ describe('Subscriber', () => {
           displayName: 'Test App',
           scopes: ['scope1', 'scope2']
         });
-        expect(subscriber.fabricAddresses).toEqual([mockAddress]);
+        expect(subscriber.addresses).toEqual([mockAddress]);
       });
 
       it('should populate required fields only', () => {
@@ -80,7 +80,7 @@ describe('Subscriber', () => {
         expect(subscriber.id).toBe('sub-456');
         expect(subscriber.email).toBe('minimal@example.com');
         expect(subscriber.pushNotificationKey).toBe('push-key-456');
-        expect(subscriber.fabricAddresses).toEqual([]);
+        expect(subscriber.addresses).toEqual([]);
         expect(subscriber.firstName).toBeUndefined();
         expect(subscriber.lastName).toBeUndefined();
         expect(subscriber.displayName).toBeUndefined();
@@ -289,8 +289,8 @@ describe('Subscriber', () => {
 
         subscriber['populateInstance'](data);
 
-        expect(subscriber.fabricAddresses).toEqual(addresses);
-        expect(subscriber.fabricAddresses).toHaveLength(2);
+        expect(subscriber.addresses).toEqual(addresses);
+        expect(subscriber.addresses).toHaveLength(2);
       });
 
       it('should handle empty fabric addresses array', () => {
@@ -303,8 +303,8 @@ describe('Subscriber', () => {
 
         subscriber['populateInstance'](data);
 
-        expect(subscriber.fabricAddresses).toEqual([]);
-        expect(subscriber.fabricAddresses).toHaveLength(0);
+        expect(subscriber.addresses).toEqual([]);
+        expect(subscriber.addresses).toHaveLength(0);
       });
     });
 
@@ -441,7 +441,7 @@ describe('Subscriber', () => {
         const pushKey: string = subscriber.pushNotificationKey;
         const appSettings: { displayName: string; scopes: string[] } | undefined =
           subscriber.appSettings;
-        const addresses: GetAddressResponse[] = subscriber.fabricAddresses;
+        const addresses: GetAddressResponse[] = subscriber.addresses;
 
         expect(typeof id).toBe('string');
         expect(typeof email).toBe('string');

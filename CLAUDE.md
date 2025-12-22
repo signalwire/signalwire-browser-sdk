@@ -9,22 +9,25 @@ This is a **SignalWire TypeScript Monorepo** - a TypeScript-based WebRTC communi
 ## Commands
 
 ### Development
+
 ```bash
 npm install                    # Install all workspace dependencies
-npm run dev:verto-webrtc       # Dev mode for client-side library
+npm run dev:client-side       # Dev mode for client-side library
 npm run dev:ui-components      # Dev mode for UI components
 npm run dev:full-demo          # Dev mode for demo application
 ```
 
 ### Building
+
 ```bash
 npm run build                  # Build all packages
-npm run build:verto-webrtc     # Build client-side library only
+npm run build:client-side     # Build client-side library only
 npm run build:ui-components    # Build UI components only
 npm run build:full-demo        # Build demo application only
 ```
 
 ### Testing
+
 ```bash
 npm test                       # Run unit tests (vitest)
 npm run test:ui                # Run tests with vitest UI
@@ -32,12 +35,13 @@ npm run test:coverage          # Run tests with coverage report
 npm run test:integration       # Build and run Playwright integration tests
 
 # Run a single test file
-npx vitest packages/verto-webrtc/src/controllers/WebSocketController.test.ts
+npx vitest packages/client-side/src/controllers/WebSocketController.test.ts
 ```
 
 ### Code Quality
+
 ```bash
-npm run lint                   # ESLint on verto-webrtc/src
+npm run lint                   # ESLint on client-side/src
 npm run lint:fix               # Auto-fix lint issues
 npm run format                 # Prettier formatting
 npm run type-check             # TypeScript type checking
@@ -86,6 +90,7 @@ SubscriberClient (entry point)
 ### UI Components (`packages/ui-components`)
 
 Lit-based web components using `@lit/context` for sharing call state:
+
 - `sw-call-media` - Remote video display
 - `sw-self-media` - Local video display
 - `sw-participants` - Participant list
@@ -93,23 +98,27 @@ Lit-based web components using `@lit/context` for sharing call state:
 ## Code Conventions
 
 ### TypeScript
+
 - Strict mode enabled
 - Use `type` imports for type-only imports: `import type { ... }`
 - Prefer `const` enums for tree-shaking
 - Explicit return types on exported functions (`@typescript-eslint/explicit-module-boundary-types`)
 
 ### RxJS
+
 - All observables end with `$` suffix (e.g., `status$`, `participants$`)
 - Use `takeUntil(this.destroyed$)` for cleanup in classes extending `Destroyable`
 - Prefer `BehaviorSubject` for state that needs current value access
 
 ### Naming
+
 - Classes: PascalCase
 - Variables/functions: camelCase
 - Constants: UPPER_CASE
 - No `I` prefix for interfaces
 
 ### Imports
+
 Organized in order: builtin → external → internal → parent/sibling → index → type
 
 ## Testing

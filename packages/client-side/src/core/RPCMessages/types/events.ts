@@ -158,8 +158,7 @@ export interface SignalwireEventRequestBase<TPayload = unknown> {
   };
 }
 
-export interface SignalwireAuthorizationStateRequest
-  extends SignalwireEventRequestBase<SignalwireAuthorizationStatePayload> {
+export interface SignalwireAuthorizationStateRequest extends SignalwireEventRequestBase<SignalwireAuthorizationStatePayload> {
   params: {
     event_type: 'signalwire.authorization.state';
     params: SignalwireAuthorizationStatePayload;
@@ -276,8 +275,7 @@ export interface LayoutChangedRequest extends SignalwireEventRequestBase<LayoutC
   };
 }
 
-export interface ConversationMessageRequest
-  extends SignalwireEventRequestBase<ConversationMessagePayload> {
+export interface ConversationMessageRequest extends SignalwireEventRequestBase<ConversationMessagePayload> {
   params: {
     event_type: 'conversation.message';
     event_channel: string;
@@ -287,8 +285,7 @@ export interface ConversationMessageRequest
   };
 }
 
-export interface ConversationMessageUpdatedRequest
-  extends SignalwireEventRequestBase<ConversationMessageUpdatedPayload> {
+export interface ConversationMessageUpdatedRequest extends SignalwireEventRequestBase<ConversationMessageUpdatedPayload> {
   params: {
     event_type: 'conversation.message.updated';
     event_channel: string;

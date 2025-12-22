@@ -8,7 +8,7 @@ const MIME_TYPES = {
   '.html': 'text/html',
   '.js': 'application/javascript',
   '.mjs': 'application/javascript', // ES module files
-  '.map': 'application/json',
+  '.map': 'application/json'
 };
 
 const server = http.createServer((req, res) => {
@@ -17,8 +17,8 @@ const server = http.createServer((req, res) => {
   if (req.url === '/' || req.url === '/index.html') {
     filePath = path.join(__dirname, 'test-page.html');
   } else if (req.url.startsWith('/dist/')) {
-    // Serve browser bundle and sourcemaps from verto-webrtc package dist directory
-    filePath = path.join(__dirname, '..', 'packages', 'verto-webrtc', req.url);
+    // Serve browser bundle and sourcemaps from client-side package dist directory
+    filePath = path.join(__dirname, '..', 'packages', 'client-side', req.url);
   } else {
     res.writeHead(404);
     res.end('Not Found');
@@ -39,7 +39,7 @@ const server = http.createServer((req, res) => {
 
     res.writeHead(200, {
       'Content-Type': contentType,
-      'Cache-Control': 'no-cache',
+      'Cache-Control': 'no-cache'
     });
     res.end(data);
   });

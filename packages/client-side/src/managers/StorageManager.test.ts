@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import StorageManager from './StorageManager';
+import { StorageManager } from './StorageManager';
 import {
   StorageNotAvailableError,
   SerializationError,
@@ -515,8 +515,8 @@ describe('StorageManager - Custom Storage Implementation', () => {
     await storageManager.setItem('key', 'value');
     const result = await storageManager.getItem<string>('key');
 
-    expect(asyncStorage.setItem).toHaveBeenCalledWith('key', '"value"');
-    expect(asyncStorage.getItem).toHaveBeenCalledWith('key');
+    expect(asyncStorage.setItem).toHaveBeenCalledWith('key', '"value"', 'session');
+    expect(asyncStorage.getItem).toHaveBeenCalledWith('key', 'session');
     expect(result).toBe('test-value');
   });
 
@@ -530,7 +530,7 @@ describe('StorageManager - Custom Storage Implementation', () => {
     const storageManager = new StorageManager(syncStorage as any);
 
     return storageManager.getItem<string>('key').then((result) => {
-      expect(syncStorage.getItem).toHaveBeenCalledWith('key');
+      expect(syncStorage.getItem).toHaveBeenCalledWith('key', 'session');
       expect(result).toBe('test-value');
     });
   });
@@ -538,34 +538,38 @@ describe('StorageManager - Custom Storage Implementation', () => {
 
 describe('StorageManager - DefaultLocalStorage', () => {
   let originalLocalStorage: Storage;
+  let originalSessionStorage: Storage;
+
+  const createMockStorage = () => ({
+    store: {} as Record<string, string>,
+    getItem(key: string) {
+      return this.store[key] ?? null;
+    },
+    setItem(key: string, value: string) {
+      this.store[key] = value;
+    },
+    removeItem(key: string) {
+      delete this.store[key];
+    },
+    clear() {
+      this.store = {};
+    }
+  });
 
   beforeEach(() => {
-    // Save reference to original localStorage
+    // Save references to original storage
     originalLocalStorage = global.localStorage;
+    originalSessionStorage = global.sessionStorage;
 
-    // Mock localStorage
-    const mockLocalStorage = {
-      store: {} as Record<string, string>,
-      getItem(key: string) {
-        return this.store[key] ?? null;
-      },
-      setItem(key: string, value: string) {
-        this.store[key] = value;
-      },
-      removeItem(key: string) {
-        delete this.store[key];
-      },
-      clear() {
-        this.store = {};
-      }
-    };
-
-    global.localStorage = mockLocalStorage as any;
+    // Mock both localStorage and sessionStorage
+    global.localStorage = createMockStorage() as any;
+    global.sessionStorage = createMockStorage() as any;
   });
 
   afterEach(() => {
-    // Restore original localStorage
+    // Restore original storage
     global.localStorage = originalLocalStorage;
+    global.sessionStorage = originalSessionStorage;
   });
 
   it('should use DefaultLocalStorage when no storage provided', async () => {
@@ -575,26 +579,28 @@ describe('StorageManager - DefaultLocalStorage', () => {
     const result = await storageManager.getItem<string>('test');
 
     expect(result).toBe('value');
-    expect(localStorage.getItem('test')).toBe(JSON.stringify('value'));
+    // Default scope is 'session', so check sessionStorage
+    expect(sessionStorage.getItem('test')).toBe(JSON.stringify('value'));
   });
 
-  it('should interact with localStorage correctly', async () => {
+  it('should interact with sessionStorage correctly (default scope)', async () => {
     const storageManager = new StorageManager();
 
     const data = { user: 'John', role: 'admin' };
     await storageManager.setItem('userData', data);
 
-    const storedValue = localStorage.getItem('userData');
+    // Default scope is 'session', so check sessionStorage
+    const storedValue = sessionStorage.getItem('userData');
     expect(storedValue).toBe(JSON.stringify(data));
   });
 
-  it('should remove items from localStorage', async () => {
+  it('should remove items from sessionStorage (default scope)', async () => {
     const storageManager = new StorageManager();
 
     await storageManager.setItem('temp', 'temporary');
     await storageManager.removeItem('temp');
 
-    expect(localStorage.getItem('temp')).toBe(null);
+    expect(sessionStorage.getItem('temp')).toBe(null);
   });
 
   it('should throw StorageNotAvailableError when localStorage is undefined', () => {
