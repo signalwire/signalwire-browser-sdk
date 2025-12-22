@@ -71,7 +71,7 @@ export class DirectoryManager extends Destroyable {
       clientSession.signalingEvent$.pipe(
         filterAs(isConversationMessageUpdatedMetadata, 'params'),
         // TODO needs Conversation API Fixes
-        map((params) => ({}) as Partial<GetAddressResponse>)
+        map((_) => ({}) as Partial<GetAddressResponse>)
       )
     );
     this.initSubscriptions();

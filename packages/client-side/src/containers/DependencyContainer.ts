@@ -34,7 +34,6 @@ export class DependencyContainer {
   private _baseURL: string = this.apiHost;
   private _credential: SDKCredential = {};
   private _httpRequestManager?: HTTPRequestManager;
-  private _subscriberId?: string;
   private _deviceController?: DeviceController;
   private _attachManager?: AttachManager;
 

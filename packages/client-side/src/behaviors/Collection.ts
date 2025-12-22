@@ -30,7 +30,7 @@ const logger = getLogger();
 export class Fetcher<T extends Entity = Entity> implements FetchController<Entity> {
   private nextUrl?: string;
   hasMore: boolean | undefined;
-  filter = (item: Entity): item is T => true;
+  filter = (_item: Entity): _item is T => true;
   mapper = (item: unknown): T => item as T;
 
   constructor(
@@ -190,9 +190,10 @@ export class EntityCollection<T extends Entity = Entity>
   }
 }
 
-export class EntityCollectionTrasformed<O extends Entity = Entity, T extends Entity = Entity>
-  implements Collection<T>
-{
+export class EntityCollectionTrasformed<
+  O extends Entity = Entity,
+  T extends Entity = Entity
+> implements Collection<T> {
   constructor(
     private originalCollection: EntityCollection<O>,
     private filter: (i: unknown) => i is O = (i): i is O => !!i,

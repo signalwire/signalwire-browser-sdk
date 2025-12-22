@@ -48,7 +48,10 @@ export class Address extends Destroyable {
 
   private _textMessages$?: EntityCollectionTrasformed<GetConversationMessageResponse, TextMessage>;
 
-  private _callsStates$ = this.createBehaviorSubject<CallState[]>([]);
+  // TODO this should be a dynamic view of the address existing calls,
+  // independent if the user is one the call or not.
+  // Requires new Backend features "Presence ???"
+  // private _callsStates$ = this.createBehaviorSubject<CallState[]>([]);
 
   constructor() {
     super();

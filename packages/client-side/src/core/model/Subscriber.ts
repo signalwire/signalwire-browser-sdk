@@ -21,7 +21,6 @@ export class Subscriber extends Fetchable<GetSubscriberInfoResponse> {
     scopes: string[];
   };
   public addresses!: GetAddressResponse[];
-  private _sessionAddress?: GetAddressResponse;
 
   constructor() {
     super('/api/fabric/subscriber/info');

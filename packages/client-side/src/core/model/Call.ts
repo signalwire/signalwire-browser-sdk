@@ -212,13 +212,14 @@ export class WebRTCCallSession extends CallSession {
     // NEEDS check backend API status
     throw new UnimplementedError();
   }
-  // eslint-disable-next-line @typescript-eslint/require-await, unused-imports/no-unused-vars
-  async setMeta(meta: Record<string, unknown>): Promise<void> {
+
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async setMeta(_meta: Record<string, unknown>): Promise<void> {
     // NEEDS backend implementation
     throw new UnimplementedError();
   }
-  // eslint-disable-next-line @typescript-eslint/require-await, unused-imports/no-unused-vars
-  async updateMeta(meta: Record<string, unknown>): Promise<void> {
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async updateMeta(_meta: Record<string, unknown>): Promise<void> {
     // NEEDS backend implementation
     throw new UnimplementedError();
   }
@@ -488,7 +489,9 @@ export class WebRTCCallSession extends CallSession {
     return this.vertoManager.mainPeerConnection.peerConnection;
   }
   public get signalingEvent$(): Observable<Record<string, unknown>> {
-    return this.callEvent$.pipe(map((event) => JSON.parse(JSON.stringify(event))));
+    return this.callEvent$.pipe(
+      map((event) => JSON.parse(JSON.stringify(event)) as Record<string, unknown>)
+    );
   }
 
   // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
@@ -549,10 +552,8 @@ export class WebRTCCallSession extends CallSession {
 
   // eslint-disable-next-line @typescript-eslint/require-await
   public async transfer(
-    // eslint-disable-next-line unused-imports/no-unused-vars
-    participants: Partial<Participant[]>,
-    // eslint-disable-next-line unused-imports/no-unused-vars
-    options: Record<string, unknown>
+    _participants: Partial<Participant[]>,
+    _options: Record<string, unknown>
   ): Promise<void> {
     // NEEDS backend implementation
     throw new UnimplementedError();
