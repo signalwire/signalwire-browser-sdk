@@ -33,9 +33,7 @@ const logger = getLogger();
 export class TransportManager extends Destroyable {
   private initialized$: Observable<boolean>;
   public protocol$ = this.createReplaySubject<string | undefined>(1);
-
   private outgoingMessages$ = this.createSubject<string | ArrayBuffer | Blob>();
-
   // Connection state tracking
   private isConnecting = false;
   private isConnected = false;
@@ -72,8 +70,7 @@ export class TransportManager extends Destroyable {
       return true;
     });
   };
-
-  public _webSocketConnections = new WebSocketController(
+  private _webSocketConnections = new WebSocketController(
     DependencyContainer.instance.WebSocket,
     PreferencesContainer.instance.relayHost ?? DependencyContainer.instance.relayHost,
     this.outgoingMessages$,
@@ -185,6 +182,11 @@ export class TransportManager extends Destroyable {
       });
     });
   }
+
+  public reconnect(): void {
+    this._webSocketConnections.reconnect();
+  }
+
   public async execute<T extends JSONRPCResponse = JSONRPCResponse>(
     request: JSONRPCRequest,
     options?: PendingRPCOptions

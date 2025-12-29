@@ -20,7 +20,7 @@ export class DependencyContainer {
 
   private _conversationManager?: ConversationsManager;
 
-  public _subscriber?: Subscriber;
+  private _subscriber?: Subscriber;
 
   private _host?: string;
 

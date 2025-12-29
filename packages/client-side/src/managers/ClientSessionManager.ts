@@ -300,7 +300,7 @@ export class ClientSessionManager extends Destroyable {
       } catch (error) {
         logger.error('Failed to cleanup stored connection params:', error);
       } finally {
-        this.transport._webSocketConnections.reconnect();
+        this.transport.reconnect();
       }
     }
   }
