@@ -7,7 +7,7 @@ import type {
   WebSocketAdapter,
   WebSocketClient
 } from '../core/interfaces';
-import type { Subject } from 'rxjs';
+import type { Observable, Subject } from 'rxjs';
 
 const logger = getLogger();
 
@@ -33,11 +33,6 @@ export class WebSocketController extends Destroyable {
 
   private static readonly DEFAULT_CONNECTION_TIMEOUT_MS = 10000;
 
-  // Observable streams
-  public status$ = this.createBehaviorSubject<WebSocketConnectionStatus>('disconnected');
-  public incomingMessages$ = this.createSubject<MessageEvent>();
-  public errors$ = this.createSubject<Error>();
-
   // Private state
   private socket?: WebSocketClient | NodeSocketClient;
   private messageQueue: (string | ArrayBuffer | Blob)[] = [];
@@ -45,11 +40,16 @@ export class WebSocketController extends Destroyable {
   private connectionTimeoutTimer?: ReturnType<typeof setTimeout>;
   private currentReconnectDelay: number;
   private shouldReconnect = false;
-
   // Configuration
   private readonly reconnectDelayMin: number;
   private readonly reconnectDelayMax: number;
   private readonly connectionTimeout: number;
+  // Observable streams
+  private _status$ = this.createBehaviorSubject<WebSocketConnectionStatus>('disconnected');
+
+  private _incomingMessages$ = this.createSubject<MessageEvent>();
+
+  private _errors$ = this.createSubject<Error>();
 
   constructor(
     private WebSocketConstructor: WebSocketAdapter | NodeSocketAdapter,
@@ -74,13 +74,22 @@ export class WebSocketController extends Destroyable {
     );
   }
 
+  public get status$(): Observable<WebSocketConnectionStatus> {
+    return this._status$.asObservable();
+  }
+  public get incomingMessages$(): Observable<MessageEvent> {
+    return this._incomingMessages$.asObservable();
+  }
+  public get errors$(): Observable<Error> {
+    return this._errors$.asObservable();
+  }
   public connect(): void {
-    if (this.status$.value === 'connecting' || this.status$.value === 'connected') {
+    if (this._status$.value === 'connecting' || this._status$.value === 'connected') {
       return;
     }
 
     this.shouldReconnect = true;
-    this.status$.next('connecting');
+    this._status$.next('connecting');
     this.createWebSocket();
   }
 
@@ -89,7 +98,7 @@ export class WebSocketController extends Destroyable {
     this.clearReconnectTimer();
     this.clearConnectionTimeout();
 
-    const currentStatus = this.status$.value;
+    const currentStatus = this._status$.value;
 
     if (
       currentStatus === 'connected' ||
@@ -97,28 +106,28 @@ export class WebSocketController extends Destroyable {
       currentStatus === 'reconnecting'
     ) {
       if (this.socket) {
-        this.status$.next('disconnecting');
+        this._status$.next('disconnecting');
         this.socket.close();
       } else {
-        this.status$.next('disconnected');
+        this._status$.next('disconnected');
       }
     } else {
-      this.status$.next('disconnected');
+      this._status$.next('disconnected');
     }
   }
 
   reconnect(): void {
     if (this.shouldReconnect) {
-      this.status$.next('reconnecting');
+      this._status$.next('reconnecting');
       this.scheduleReconnection();
     } else {
-      this.status$.next('disconnected');
+      this._status$.next('disconnected');
     }
   }
 
   public send(data: string | ArrayBuffer | Blob): void {
     if (
-      this.status$.value === 'connected' &&
+      this._status$.value === 'connected' &&
       this.socket?.readyState === 1 // WebSocket.OPEN
     ) {
       try {
@@ -148,7 +157,7 @@ export class WebSocketController extends Destroyable {
       this.startConnectionTimeout();
     } catch (error) {
       const err = error instanceof Error ? error : new Error('Failed to create WebSocket');
-      this.errors$.next(err);
+      this._errors$.next(err);
       this.handleConnectionError();
     }
   }
@@ -178,7 +187,7 @@ export class WebSocketController extends Destroyable {
 
   private handleOpen(): void {
     this.clearConnectionTimeout();
-    this.status$.next('connected');
+    this._status$.next('connected');
     this.currentReconnectDelay = this.reconnectDelayMin;
     this.flushMessageQueue();
   }
@@ -187,16 +196,16 @@ export class WebSocketController extends Destroyable {
     this.clearConnectionTimeout();
 
     if (this.shouldReconnect) {
-      this.status$.next('reconnecting');
+      this._status$.next('reconnecting');
       this.scheduleReconnection();
     } else {
-      this.status$.next('disconnected');
+      this._status$.next('disconnected');
     }
   }
 
   private handleError(): void {
     const error = new Error('WebSocket connection error');
-    this.errors$.next(error);
+    this._errors$.next(error);
     this.handleConnectionError();
   }
 
@@ -213,7 +222,7 @@ export class WebSocketController extends Destroyable {
     } catch {
       logger.warn(`[WebSocketConnectionManager] Received non-JSON message:\n${event.data}`);
     }
-    this.incomingMessages$.next(event);
+    this._incomingMessages$.next(event);
   }
 
   private handleConnectionError(): void {
@@ -225,7 +234,7 @@ export class WebSocketController extends Destroyable {
 
     this.reconnectTimer = setTimeout(() => {
       if (this.shouldReconnect) {
-        this.status$.next('connecting');
+        this._status$.next('connecting');
         this.createWebSocket();
         this.increaseReconnectDelay();
       }
@@ -240,9 +249,9 @@ export class WebSocketController extends Destroyable {
     this.clearConnectionTimeout();
 
     this.connectionTimeoutTimer = setTimeout(() => {
-      if (this.status$.value === 'connecting') {
+      if (this._status$.value === 'connecting') {
         const error = new Error('WebSocket connection timeout');
-        this.errors$.next(error);
+        this._errors$.next(error);
 
         if (this.socket) {
           this.socket.close();

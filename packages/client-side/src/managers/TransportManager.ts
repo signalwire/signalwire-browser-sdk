@@ -125,9 +125,11 @@ export class TransportManager extends Destroyable {
       filter((message) => !isJSONRPCResponse(message))
     );
   }
+
   public get connectionStatus$(): Observable<string> {
-    return this._webSocketConnections.status$.asObservable();
+    return this._webSocketConnections.status$;
   }
+
   public async connect(): Promise<void> {
     // Prevent duplicate connections
     if (this.isConnecting || this.isConnected) {

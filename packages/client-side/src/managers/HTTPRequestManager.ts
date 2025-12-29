@@ -40,13 +40,14 @@ export class HTTPRequestManager {
   private static readonly defaultRetryDelayMaxMs = 30000;
   private static readonly defaultRequestTimeoutMs = 30000;
 
-  public responses$ = new Subject<HTTPResponse>();
-  public errors$ = new Subject<Error>();
   // Configuration
   private readonly maxRetries: number;
   private readonly retryDelayMin: number;
   private readonly retryDelayMax: number;
   private readonly requestTimeout: number;
+  private _responses$ = new Subject<HTTPResponse>();
+  private _errors$ = new Subject<Error>();
+
   // Observable streams
   private _status$ = new BehaviorSubject<HTTPRequestStatus>('idle');
 
@@ -60,7 +61,7 @@ export class HTTPRequestManager {
     this.retryDelayMax = options.retryDelayMax ?? HTTPRequestManager.defaultRetryDelayMaxMs;
     this.requestTimeout = options.requestTimeout ?? HTTPRequestManager.defaultRequestTimeoutMs;
   }
-  // Public getters for status
+
   public get status$(): Observable<HTTPRequestStatus> {
     return this._status$.asObservable();
   }
@@ -69,18 +70,26 @@ export class HTTPRequestManager {
     return this._status$.value;
   }
 
+  public get responses$(): Observable<HTTPResponse> {
+    return this._responses$.asObservable();
+  }
+
+  public get errors$(): Observable<Error> {
+    return this._errors$.asObservable();
+  }
+
   public async request(request: HTTPRequest): Promise<HTTPResponse> {
     this._status$.next('requesting');
 
     try {
       const response = await this.executeWithRetry(request);
       this._status$.next('success');
-      this.responses$.next(response);
+      this._responses$.next(response);
       return response;
     } catch (error) {
       this._status$.next('error');
       const err = error instanceof Error ? error : new Error('HTTP request failed');
-      this.errors$.next(err);
+      this._errors$.next(err);
       throw err;
     }
   }
