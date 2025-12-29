@@ -7,7 +7,7 @@ import { DependencyContainer } from '../containers/DependencyContainer';
 import { ConversationError } from '../core';
 import { isConversationMessageMetadata } from '../core/RPCMessages/guards/events.guards';
 import { filterAs } from '../operators/filterEventAs';
-import { isstring } from '../utils/issttring';
+import { isString } from '../utils/isString';
 import { getLogger } from '../utils/logger';
 
 import type { ClientSessionManager } from './ClientSessionManager';
@@ -75,7 +75,7 @@ export class ConversationsManager {
         const data = JSON.parse(response.body);
         /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 
-        if (isstring(data.group_id)) {
+        if (isString(data.group_id)) {
           this.groupIds.set(addresId, data.group_id as string);
           return data.group_id as string;
         }
