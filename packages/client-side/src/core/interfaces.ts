@@ -1,4 +1,5 @@
 import type { Address } from './model';
+import type { EntityCollectionTransformed } from '../behaviors/Collection';
 import type { ConversationDetails } from './RPCMessages/types/common';
 import type { URL as NodeURL } from 'node:url';
 import type { Observable } from 'rxjs';
@@ -40,12 +41,24 @@ export interface AddressHistory {
   fromAddress$: Observable<Address>;
   // TODO: Define the structure of address history here
 }
+
+export type AddressHistoryCollection = EntityCollectionTransformed<
+  GetConversationMessageResponse,
+  AddressHistory
+>;
+
 export interface TextMessage {
   id: string;
   fromAddress$: Observable<Address>;
   created: number;
   text: string;
 }
+
+export type TextMessageCollection = EntityCollectionTransformed<
+  GetConversationMessageResponse,
+  TextMessage
+>;
+
 export interface CallDeviceWebRTCOrSIPParams extends CallDeviceCommonParams {
   from: string;
   to: string;

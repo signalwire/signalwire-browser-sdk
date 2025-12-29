@@ -9,10 +9,12 @@ import { DependencyError, UnimplementedError } from '../errors';
 
 import type {
   AddressHistory,
+  AddressHistoryCollection,
   GetAddressResponse,
   GetConversationMessageResponse,
   ResourceType,
-  TextMessage
+  TextMessage,
+  TextMessageCollection
 } from '../interfaces';
 import type { CallState } from './types/call.types';
 
@@ -44,9 +46,9 @@ export class Address extends Destroyable {
 
   private _state$ = this.createBehaviorSubject<AddressState | null>(null);
 
-  private _history$?: EntityCollectionTransformed<GetConversationMessageResponse, AddressHistory>;
+  private _history$?: AddressHistoryCollection;
 
-  private _textMessages$?: EntityCollectionTransformed<GetConversationMessageResponse, TextMessage>;
+  private _textMessages$?: TextMessageCollection;
 
   // TODO this should be a dynamic view of the address existing calls,
   // independent if the user is on the call or not.
