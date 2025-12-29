@@ -190,7 +190,7 @@ export class EntityCollection<T extends Entity = Entity>
   }
 }
 
-export class EntityCollectionTrasformed<
+export class EntityCollectionTransformed<
   O extends Entity = Entity,
   T extends Entity = Entity
 > implements Collection<T> {

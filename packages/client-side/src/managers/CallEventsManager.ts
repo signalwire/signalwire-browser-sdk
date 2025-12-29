@@ -29,7 +29,7 @@ type SessionState = RoomSession & { capabilities: string[] } & {
 } & { layout_layers: LayoutLayer[] };
 
 export abstract class CallEventsManagers extends Destroyable {
-  constructor(protected callSesseion: CallInterface) {
+  constructor(protected callSession: CallInterface) {
     super();
   }
 }
@@ -75,7 +75,7 @@ export abstract class WebRTCCallEventManager extends CallEventsManagers {
     return this._status$.value;
   }
 
-  // chect if this call session has joined that same room session
+  // check if this call session has joined that same room session
   public isRoomSessionIdValid(roomSessionId: string): boolean {
     return this.roomSessionIds.has(roomSessionId);
   }
@@ -424,7 +424,7 @@ export abstract class WebRTCCallEventManager extends CallEventsManagers {
     //@ts-expect-error -- avoiding circular references
     this.webRtcCallSession = undefined;
     //@ts-expect-error -- avoiding circular references
-    this.callSesseion = undefined;
+    this.callSession = undefined;
 
     super.destroy();
   }

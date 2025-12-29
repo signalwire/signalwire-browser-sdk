@@ -524,7 +524,7 @@ export class WebRTCVertoManager extends VertoManager {
 
   /**
    * Add a new input device to the main peer connection,
-   * only if a device of the same kind is not present alreay.
+   * only if a device of the same kind is not present already.
    *
    * @see selectAudioInputDevice
    * @see selectVideoInputDevice

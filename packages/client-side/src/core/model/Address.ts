@@ -1,6 +1,6 @@
 import { defer, map, shareReplay, takeUntil, type Observable } from 'rxjs';
 
-import { EntityCollectionTrasformed } from '../../behaviors/Collection';
+import { EntityCollectionTransformed } from '../../behaviors/Collection';
 import { Destroyable } from '../../behaviors/Destroyable';
 import { DependencyContainer } from '../../containers/DependencyContainer';
 import { type ConversationMessageCollection } from '../../managers/ConversationsManager';
@@ -21,13 +21,13 @@ export class Address extends Destroyable {
   private initConversationMessages = async (): Promise<ConversationMessageCollection> => {
     const { conversationManager } = DependencyContainer.instance;
 
-    this._cenversationMessages =
-      this._cenversationMessages ??
+    this._conversationMessages =
+      this._conversationMessages ??
       (await conversationManager.getConversationMessageCollection(this.id));
-    if (this._cenversationMessages.hasMore) {
-      this._cenversationMessages.loadMore();
+    if (this._conversationMessages.hasMore) {
+      this._conversationMessages.loadMore();
     }
-    return this._cenversationMessages;
+    return this._conversationMessages;
   };
 
   public textMessages$ = defer(this.initConversationMessages).pipe(
@@ -40,17 +40,17 @@ export class Address extends Destroyable {
     shareReplay(1),
     takeUntil(this.destroyed$)
   );
-  private _cenversationMessages?: ConversationMessageCollection;
+  private _conversationMessages?: ConversationMessageCollection;
 
   private _state$ = this.createBehaviorSubject<AddressState | null>(null);
 
-  private _history$?: EntityCollectionTrasformed<GetConversationMessageResponse, AddressHistory>;
+  private _history$?: EntityCollectionTransformed<GetConversationMessageResponse, AddressHistory>;
 
-  private _textMessages$?: EntityCollectionTrasformed<GetConversationMessageResponse, TextMessage>;
+  private _textMessages$?: EntityCollectionTransformed<GetConversationMessageResponse, TextMessage>;
 
   // TODO this should be a dynamic view of the address existing calls,
-  // independent if the user is one the call or not.
-  // Requires new Backend features "Presence ???"
+  // independent if the user is on the call or not.
+  // Requires new Backend features
   // private _callsStates$ = this.createBehaviorSubject<CallState[]>([]);
 
   constructor() {
@@ -219,15 +219,15 @@ export class Address extends Destroyable {
   }
 
   public get textMessage():
-    | EntityCollectionTrasformed<GetConversationMessageResponse, TextMessage>
+    | EntityCollectionTransformed<GetConversationMessageResponse, TextMessage>
     | undefined {
-    if (!this._cenversationMessages) {
+    if (!this._conversationMessages) {
       return;
     }
     this._textMessages$ =
       this._textMessages$ ??
-      new EntityCollectionTrasformed<GetConversationMessageResponse, TextMessage>(
-        this._cenversationMessages,
+      new EntityCollectionTransformed<GetConversationMessageResponse, TextMessage>(
+        this._conversationMessages,
         (item): item is GetConversationMessageResponse =>
           (item as GetConversationMessageResponse).subtype === 'chat',
         (item) =>
@@ -243,15 +243,15 @@ export class Address extends Destroyable {
   }
 
   public get history():
-    | EntityCollectionTrasformed<GetConversationMessageResponse, AddressHistory>
+    | EntityCollectionTransformed<GetConversationMessageResponse, AddressHistory>
     | undefined {
-    if (!this._cenversationMessages) {
+    if (!this._conversationMessages) {
       return;
     }
     this._history$ =
       this._history$ ??
-      new EntityCollectionTrasformed<GetConversationMessageResponse, AddressHistory>(
-        this._cenversationMessages,
+      new EntityCollectionTransformed<GetConversationMessageResponse, AddressHistory>(
+        this._conversationMessages,
         (item): item is GetConversationMessageResponse =>
           (item as GetConversationMessageResponse).subtype === 'log',
         (item) =>

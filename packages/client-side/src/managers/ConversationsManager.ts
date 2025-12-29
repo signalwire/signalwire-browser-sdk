@@ -56,7 +56,7 @@ export class ConversationsManager {
   private groupIds = new Map<string, string>();
 
   constructor(private clientSession: ClientSessionManager) {}
-  private async join(addresId: string): Promise<string> {
+  private async join(addressId: string): Promise<string> {
     const { subscriberFromAddressId } = PreferencesContainer.instance;
     const { http } = DependencyContainer.instance;
 
@@ -66,7 +66,7 @@ export class ConversationsManager {
         url: `/api/fabric/conversations/join`,
         body: JSON.stringify({
           from_fabric_address_id: subscriberFromAddressId,
-          fabric_address_ids: [addresId, subscriberFromAddressId]
+          fabric_address_ids: [addressId, subscriberFromAddressId]
         })
       });
 
@@ -76,7 +76,7 @@ export class ConversationsManager {
         /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 
         if (isString(data.group_id)) {
-          this.groupIds.set(addresId, data.group_id as string);
+          this.groupIds.set(addressId, data.group_id as string);
           return data.group_id as string;
         }
         /* eslint-enable @typescript-eslint/no-unsafe-member-access */
@@ -88,8 +88,10 @@ export class ConversationsManager {
     }
   }
 
-  async getConversationMessageCollection(addresId: string): Promise<ConversationMessageCollection> {
-    const groupId = this.groupIds.get(addresId) ?? (await this.join(addresId));
+  async getConversationMessageCollection(
+    addressId: string
+  ): Promise<ConversationMessageCollection> {
+    const groupId = this.groupIds.get(addressId) ?? (await this.join(addressId));
 
     return Promise.resolve(
       new ConversationMessageCollection(
@@ -109,8 +111,9 @@ export class ConversationsManager {
     );
   }
 
-  public async sendText(text: string, addresId: string): Promise<void> {
-    const groupId = this.groupIds.get(addresId) ?? (await this.join(addresId));
+  public async sendText(text: string, destinationAddressId: string): Promise<void> {
+    const groupId =
+      this.groupIds.get(destinationAddressId) ?? (await this.join(destinationAddressId));
     const { subscriberFromAddressId } = PreferencesContainer.instance;
     const { http } = DependencyContainer.instance;
 
