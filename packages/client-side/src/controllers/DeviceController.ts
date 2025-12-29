@@ -76,7 +76,7 @@ export class DeviceController extends Destroyable {
     return this.deviceInfoToConstraints(this.selectedVideoInputDevice);
   }
 
-  deviceInfoToConstraints(deviceInfo: MediaDeviceInfo | null): MediaTrackConstraints {
+  public deviceInfoToConstraints(deviceInfo: MediaDeviceInfo | null): MediaTrackConstraints {
     if (!deviceInfo) {
       return {};
     }
@@ -188,7 +188,7 @@ export class DeviceController extends Destroyable {
     });
   }
 
-  setSelectedAudioOutputDevice(device: MediaDeviceInfo | null): void {
+  public setSelectedAudioOutputDevice(device: MediaDeviceInfo | null): void {
     this._selectedDevicesState$.next({
       ...this._selectedDevicesState$.value,
       audiooutput: device

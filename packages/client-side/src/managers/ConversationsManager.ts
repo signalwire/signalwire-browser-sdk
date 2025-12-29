@@ -88,7 +88,7 @@ export class ConversationsManager {
     }
   }
 
-  async getConversationMessageCollection(
+  public async getConversationMessageCollection(
     addressId: string
   ): Promise<ConversationMessageCollection> {
     const groupId = this.groupIds.get(addressId) ?? (await this.join(addressId));

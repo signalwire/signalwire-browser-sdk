@@ -44,7 +44,7 @@ export class Participant extends Destroyable {
     this.id = id;
   }
   /** @internal */
-  upnext(data: Partial<ParticipantState>): void {
+  public upnext(data: Partial<ParticipantState>): void {
     this._state$.next({ ...this._state$.value, ...data });
   }
 
@@ -393,18 +393,18 @@ export class Participant extends Destroyable {
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
-  async setMeta(_meta: Record<string, unknown>): Promise<void> {
+  public async setMeta(_meta: Record<string, unknown>): Promise<void> {
     // NEEDS backend implementation
     throw new UnimplementedError();
   }
   // eslint-disable-next-line @typescript-eslint/require-await
-  async updateMeta(_meta: Record<string, unknown>): Promise<void> {
+  public async updateMeta(_meta: Record<string, unknown>): Promise<void> {
     // NEEDS backend implementation
     throw new UnimplementedError();
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
-  async transfer(_options: Record<string, unknown>): Promise<void> {
+  public async transfer(_options: Record<string, unknown>): Promise<void> {
     // NEEDS backend implementation
     throw new UnimplementedError();
   }

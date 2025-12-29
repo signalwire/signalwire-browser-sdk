@@ -29,9 +29,9 @@ const logger = getLogger();
 
 export class Fetcher<T extends Entity = Entity> implements FetchController<Entity> {
   private nextUrl?: string;
-  hasMore: boolean | undefined;
-  filter = (_item: Entity): _item is T => true;
-  mapper = (item: unknown): T => item as T;
+  public hasMore: boolean | undefined;
+  public filter = (_item: Entity): _item is T => true;
+  public mapper = (item: unknown): T => item as T;
 
   constructor(
     protected endpoint: string,
@@ -40,7 +40,7 @@ export class Fetcher<T extends Entity = Entity> implements FetchController<Entit
     this.nextUrl = `${this.endpoint}?${params}`;
   }
 
-  async next(): Promise<T[]> {
+  public async next(): Promise<T[]> {
     if (!this.nextUrl) return [];
 
     const { http } = DependencyContainer.instance;
@@ -58,7 +58,7 @@ export class Fetcher<T extends Entity = Entity> implements FetchController<Entit
     return [];
   }
 
-  async id(v: unknown): Promise<T | undefined> {
+  public async id(v: unknown): Promise<T | undefined> {
     const { http } = DependencyContainer.instance;
     const response = await http.request({
       ...GET_PARAMS,
@@ -79,7 +79,7 @@ export class EntityCollection<T extends Entity = Entity>
   public hasMore$: Observable<boolean>;
   private collectionData = new Map<string, T>();
   private observablesRegistry = new Map<string, ReplaySubject<T>>();
-  updateSubscription: Subscription;
+  private updateSubscription: Subscription;
   private upsertData = (data: Partial<T>) => {
     if (!data.id) return;
     const existing = this.collectionData.get(data.id) ?? {};
@@ -231,7 +231,7 @@ export class EntityCollectionTransformed<
     const original$ = await this.originalCollection.find$(key as keyof O, value);
     return !original$ ? original$ : original$.pipe(pipe(filter(this.filter), map(this.mapper)));
   }
-  loadMore(): void {
+  public loadMore(): void {
     this.originalCollection.loadMore();
   }
   public destroy(): void {

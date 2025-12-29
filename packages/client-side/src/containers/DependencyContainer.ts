@@ -111,26 +111,26 @@ export class DependencyContainer {
     return this._deviceController;
   }
 
-  set baseURL(baseURL: string) {
+  public set baseURL(baseURL: string) {
     this._baseURL = baseURL;
     this._httpRequestManager = undefined;
   }
 
-  get credential(): SDKCredential {
+  public get credential(): SDKCredential {
     return this._credential;
   }
 
-  set credential(credential: SDKCredential) {
+  public set credential(credential: SDKCredential) {
     this._credential = credential;
     this._httpRequestManager = undefined;
   }
 
-  set storageImpl(storageImpl: Storage) {
+  public set storageImpl(storageImpl: Storage) {
     this._storageImpl = storageImpl;
     this._storageManager = undefined;
   }
 
-  set ch(ch: string | undefined) {
+  public set ch(ch: string | undefined) {
     if (!ch) {
       return;
     }
@@ -142,11 +142,11 @@ export class DependencyContainer {
     }
   }
 
-  get relayHost(): string {
+  public get relayHost(): string {
     return `wss://${this._host ?? 'puc'}.${this._domain ?? 'signalwire.com'}`;
   }
 
-  get apiHost(): string {
+  public get apiHost(): string {
     return `https://${this._host ?? 'fabric'}.${this._domain ?? 'signalwire.com'}`;
   }
 }

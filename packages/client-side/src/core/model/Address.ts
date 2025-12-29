@@ -92,7 +92,7 @@ export class Address extends Destroyable {
     return this._state$.value.created_at;
   }
 
-  get defaultChannel(): string | undefined {
+  public get defaultChannel(): string | undefined {
     return this.type === 'room' ? this.channels.video : this.channels.audio;
   }
 
@@ -214,7 +214,7 @@ export class Address extends Destroyable {
     );
   }
 
-  async sendText(text: string): Promise<void> {
+  public async sendText(text: string): Promise<void> {
     return DependencyContainer.instance.conversationManager.sendText(text, this.id);
   }
 

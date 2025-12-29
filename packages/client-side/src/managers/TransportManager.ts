@@ -128,10 +128,10 @@ export class TransportManager extends Destroyable {
       filter((message) => !isJSONRPCResponse(message))
     );
   }
-  get connectionStatus$(): Observable<string> {
+  public get connectionStatus$(): Observable<string> {
     return this._webSocketConnections.status$.asObservable();
   }
-  async connect(): Promise<void> {
+  public async connect(): Promise<void> {
     // Prevent duplicate connections
     if (this.isConnecting || this.isConnected) {
       logger.warn('[Transport] Already connecting or connected');

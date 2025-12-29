@@ -194,7 +194,7 @@ class SubscriberClient extends Destroyable {
     return this._isConnected$.asObservable();
   }
 
-  async disconnect(): Promise<void> {
+  public async disconnect(): Promise<void> {
     await this._clientSession.disconnect();
     this._clientSession.destroy();
     this._isConnected$.next(false);
@@ -206,7 +206,7 @@ class SubscriberClient extends Destroyable {
     );
   }
 
-  async register(): Promise<void> {
+  public async register(): Promise<void> {
     try {
       // Wait for client session to be authenticated before registering subscriber
       await this.waitAuthentication();
@@ -217,7 +217,7 @@ class SubscriberClient extends Destroyable {
     }
   }
 
-  async unregister(): Promise<void> {
+  public async unregister(): Promise<void> {
     try {
       await this._transport.execute(RPCExecute({ method: 'subscriber.offline', params: {} }));
       this._isRegistered$.next(false);

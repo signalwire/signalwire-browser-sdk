@@ -34,7 +34,11 @@ export class StorageManager {
    * @throws SerializationError if JSON serialization fails
    * @throws StorageWriteError if writing to storage fails
    */
-  async setItem(key: string, value: unknown, scope: StorageScope = 'session'): Promise<void> {
+  public async setItem(
+    key: string,
+    value: unknown,
+    scope: StorageScope = 'session'
+  ): Promise<void> {
     const serialized = this.serialize(value, key);
 
     try {
@@ -55,7 +59,10 @@ export class StorageManager {
    * @returns The parsed value, raw string (on parse error), or null
    * @throws StorageReadError
    */
-  async getItem<T = unknown>(key: string, scope: StorageScope = 'session'): Promise<T | null> {
+  public async getItem<T = unknown>(
+    key: string,
+    scope: StorageScope = 'session'
+  ): Promise<T | null> {
     let item: string | null = null;
 
     try {
@@ -79,7 +86,7 @@ export class StorageManager {
    * Removes a value from storage
    * @throws Error from underlying storage implementation
    */
-  async removeItem(key: string, scope: StorageScope = 'session'): Promise<void> {
+  public async removeItem(key: string, scope: StorageScope = 'session'): Promise<void> {
     try {
       await this.storageImpl.removeItem(key, scope);
     } catch (error) {
