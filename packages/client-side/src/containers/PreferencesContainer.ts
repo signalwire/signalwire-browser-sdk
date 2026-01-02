@@ -1,4 +1,5 @@
 import { DependencyContainer } from './DependencyContainer';
+import { InvalidParams } from '../core';
 
 import type { MediaOptions } from '../controllers/RTCPeerConnectionController';
 
@@ -72,7 +73,7 @@ export class PreferencesContainer {
     const { subscriber } = DependencyContainer.instance;
     const validAddressesId = subscriber.addresses.map((address) => address.id);
     if (!validAddressesId.includes(value)) {
-      throw new Error('Invalid subscriber address ID');
+      throw new InvalidParams('Invalid subscriber address ID');
     }
     this._subscriberFromAddressId = value;
   }

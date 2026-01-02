@@ -16,6 +16,7 @@ import {
 import { DependencyContainer } from '../containers/DependencyContainer';
 import { PreferencesContainer } from '../containers/PreferencesContainer';
 import { WebSocketController } from '../controllers/WebSocketController';
+import { TransportConnectionError } from '../core';
 import { RPCEventAckResponse, RPCPingResponse } from '../core/RPCMessages';
 import { isJSONRPCRequest, isJSONRPCResponse } from '../core/RPCMessages/guards/base.guards';
 import { isSignalwireRequest } from '../core/RPCMessages/guards/events.guards';
@@ -159,7 +160,7 @@ export class TransportManager extends Destroyable {
                 resolve();
               } else {
                 this.isConnecting = false;
-                const error = new Error('Failed to connect');
+                const error = new TransportConnectionError('Failed to connect');
                 logger.error('[Transport] Connection failed');
                 reject(error);
               }

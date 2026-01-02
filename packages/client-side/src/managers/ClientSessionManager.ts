@@ -21,6 +21,7 @@ import {
   AuthStateHandlerError,
   CallCreateError,
   DependencyError,
+  UnexpectedError,
   VertoInviteHandlerError
 } from '../core/errors';
 import { Address } from '../core/model/Address';
@@ -58,7 +59,7 @@ const buildAddressNameFromOptions = (options: CallOptions): string => {
     : options.callerIdNumber;
   const name = destinationAddressName ?? callerAddressNme;
   if (!name) {
-    throw new Error('Error building Address name');
+    throw new UnexpectedError('Error building Address name');
   }
   return name;
 };
@@ -442,12 +443,12 @@ export class ClientSessionManager extends Destroyable {
       const addressId =
         await DependencyContainer.instance.directoryManager.findAddressIdByName(addressName);
       if (!addressId) {
-        throw new Error(`Address name: ${addressName} not found`);
+        throw new DependencyError(`Address name: ${addressName} not found`);
       }
 
       const address = DependencyContainer.instance.directoryManager.get(addressId);
       if (!address) {
-        throw new Error(`Address ID: ${addressId} not found`);
+        throw new DependencyError(`Address ID: ${addressId} not found`);
       }
 
       return new WebRTCCallSession(this, address, {

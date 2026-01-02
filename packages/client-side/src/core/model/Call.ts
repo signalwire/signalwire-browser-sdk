@@ -7,7 +7,7 @@ import { ConferenceCallEventManager } from '../../managers/CallEventsManager';
 import { WebRTCVertoManager } from '../../managers/VertoManager';
 import { getValueFrom } from '../../utils/getValueFrom';
 import { getLogger } from '../../utils/logger';
-import { DependencyError, UnimplementedError } from '../errors';
+import { DependencyError, InvalidParams, UnimplementedError } from '../errors';
 import { Participant, SelfParticipant } from './Participant';
 import { filterAs } from '../../operators';
 import { buildRPCRequest } from '../RPCMessages';
@@ -535,8 +535,7 @@ export class WebRTCCallSession extends CallSession {
 
   async setLayout(layout: string, positions: Record<string, VideoPosition>): Promise<void> {
     if (!this.layouts.includes(layout)) {
-      // TODO create type for setLayout error
-      throw new Error(
+      throw new InvalidParams(
         `Layout ${layout} is not available in the current call layouts: ${this.layouts.join(', ')}`
       );
     }

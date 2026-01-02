@@ -22,6 +22,34 @@ export class InvalidCredentialsError extends Error {
   }
 }
 
+export class WebSocketConnectionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'WebSocketConnectionError';
+  }
+}
+
+export class TransportConnectionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'TransportConnectionError';
+  }
+}
+
+export class WebSocketTimeoutError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'WebSocketTimeoutError';
+  }
+}
+
+export class RequestTimeoutError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'RequestTimeoutError';
+  }
+}
+
 export class InvalidListenerError extends Error {
   constructor() {
     super('listener is not a function');

@@ -1,5 +1,6 @@
 import { BehaviorSubject, Subject } from 'rxjs';
 
+import { RequestTimeoutError, UnexpectedError } from '../core';
 import { asyncRetry, increasingDelay } from '../utils/asyncRetry';
 import { getLogger } from '../utils/logger';
 
@@ -113,7 +114,7 @@ export class HTTPRequestManager {
       validator: (response) => {
         // Retry on 5xx server errors
         if (response.status >= 500 && response.status < 600) {
-          throw new Error(`Server error: ${response.status} ${response.statusText}`);
+          throw new UnexpectedError(`Server error: ${response.status} ${response.statusText}`);
         }
       }
     });
@@ -165,7 +166,7 @@ export class HTTPRequestManager {
       clearTimeout(timeoutId);
 
       if (error instanceof Error && error.name === 'AbortError') {
-        throw new Error(`Request timeout after ${timeout}ms`);
+        throw new RequestTimeoutError(`Request timeout after ${timeout}ms`);
       }
 
       logger.error('[HTTPRequestManager] Request failed:', error);
@@ -244,7 +245,7 @@ export class HTTPRequestManager {
       return btoa(str);
     }
     // Fallback - should not happen in normal environments
-    throw new Error('No base64 encoding method available');
+    throw new UnexpectedError('No base64 encoding method available');
   }
   /* eslint-enable */
 }

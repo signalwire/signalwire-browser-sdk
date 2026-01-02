@@ -1,4 +1,5 @@
 import { Destroyable } from '../behaviors/Destroyable';
+import { UnexpectedError, WebSocketConnectionError, WebSocketTimeoutError } from '../core';
 import { getLogger } from '../utils/logger';
 
 import type {
@@ -156,7 +157,8 @@ export class WebSocketController extends Destroyable {
       this.setupWebSocketListeners();
       this.startConnectionTimeout();
     } catch (error) {
-      const err = error instanceof Error ? error : new Error('Failed to create WebSocket');
+      const err =
+        error instanceof Error ? error : new UnexpectedError('Failed to create WebSocket');
       this._errors$.next(err);
       this.handleConnectionError();
     }
@@ -204,7 +206,7 @@ export class WebSocketController extends Destroyable {
   }
 
   private handleError(): void {
-    const error = new Error('WebSocket connection error');
+    const error = new WebSocketConnectionError('WebSocket connection error');
     this._errors$.next(error);
     this.handleConnectionError();
   }
@@ -250,7 +252,7 @@ export class WebSocketController extends Destroyable {
 
     this.connectionTimeoutTimer = setTimeout(() => {
       if (this._status$.value === 'connecting') {
-        const error = new Error('WebSocket connection timeout');
+        const error = new WebSocketTimeoutError('WebSocket connection timeout');
         this._errors$.next(error);
 
         if (this.socket) {

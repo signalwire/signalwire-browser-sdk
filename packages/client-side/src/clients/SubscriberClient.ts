@@ -4,7 +4,7 @@ import { filter, firstValueFrom, type Observable } from 'rxjs';
 import { Destroyable } from '../behaviors/Destroyable';
 import { DependencyContainer } from '../containers/DependencyContainer';
 import { ClientPreferences, PreferencesContainer } from '../containers/PreferencesContainer';
-import { DependencyError } from '../core/errors';
+import { DependencyError, InvalidCredentialsError, UnexpectedError } from '../core/errors';
 import { Subscriber } from '../core/model';
 import { RPCExecute } from '../core/RPCMessages';
 import { ClientSessionManager, ClientSession } from '../managers/ClientSessionManager';
@@ -88,7 +88,7 @@ class SubscriberClient extends Destroyable {
         DependencyContainer.instance.ch = decodeHeader.ch;
       } catch (error) {
         logger.error('[SubscriberClient] Invalid JWT token provided in credentials:', error);
-        throw new Error('Invalid JWT token provided in credentials.');
+        throw new InvalidCredentialsError('Invalid JWT token provided in credentials.');
       }
     }
     if (credentials.secret) {
@@ -100,7 +100,7 @@ class SubscriberClient extends Destroyable {
     }
     if (!credentials.token && !credentials.secret && !credentials.authorizationState) {
       logger.error('[SubscriberClient] No valid authentication credentials provided.');
-      throw new Error('No valid authentication credentials provided.');
+      throw new InvalidCredentialsError('No valid authentication credentials provided.');
     }
     DependencyContainer.instance.credential = credentials;
   }
@@ -141,17 +141,19 @@ class SubscriberClient extends Destroyable {
       const fetched = await firstValueFrom(this.subscriber.fetched$);
 
       if (!fetched) {
-        throw new Error('Failed to fetch subscriber information - fetched$ emitted false');
+        throw new UnexpectedError(
+          'Failed to fetch subscriber information - fetched$ emitted false'
+        );
       }
 
       // Set the subscriber ID in the dependency container
       DependencyContainer.instance.subscriber = this.subscriber;
     } catch (error) {
-      logger.error('[SubscriberClient] Failed to fetch subscriber:', error);
-      throw new Error(
-        `Failed to fetch subscriber information: ${error instanceof Error ? error.message : 'Unknown error'}. ` +
+      logger.error(
+        `[SubscriberClient] Failed to fetch subscriber information: ${error instanceof Error ? error.message : 'Unknown error'}. ` +
           `This usually means the subscriber token is invalid or expired.`
       );
+      throw new UnexpectedError('Error to fetching subscriber information');
     }
 
     // Now initialize transport and session with subscriber ID available
