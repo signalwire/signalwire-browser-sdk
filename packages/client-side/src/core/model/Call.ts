@@ -47,7 +47,7 @@ const logger = getLogger();
 export abstract class CallSession extends Destroyable implements CallInterface {
   public readonly address$: Observable<Address> | undefined;
   public readonly id!: string;
-  public destinationURI?: string | undefined;
+  public to?: string | undefined;
   protected readonly participantsMap = new Map<string, Participant>();
   constructor(
     public clientSession: ClientSessionManager,
@@ -56,7 +56,7 @@ export abstract class CallSession extends Destroyable implements CallInterface {
   ) {
     super();
     this.id = options.callId ?? uuid();
-    this.destinationURI = options.destinationURI;
+    this.to = options.to;
     this.address$ = DependencyContainer.instance.directoryManager.get$(this.address.id);
   }
 
@@ -102,7 +102,7 @@ export abstract class CallSession extends Destroyable implements CallInterface {
   abstract setMeta(meta: Record<string, unknown>): Promise<void>;
   abstract updateMeta(meta: Record<string, unknown>): Promise<void>;
   abstract toggleDenoise(): Promise<void>;
-  abstract accept(): void;
+  abstract answer(): void;
   abstract reject(): void;
 
   abstract transfer(
@@ -123,18 +123,15 @@ export abstract class CallSession extends Destroyable implements CallInterface {
   abstract hangup(): Promise<void>;
   abstract toggleRaiseHandPriority(): Promise<void>;
 
-  public get callerIdName(): string | undefined {
-    return this.options.callerIdName;
+  public get fromName(): string | undefined {
+    return this.options.fromName;
   }
 
-  public get callerIdNumber(): string | undefined {
-    return this.options.callerIdNumber;
+  public get from(): string | undefined {
+    return this.options.from;
   }
-  public get calleeIdName(): string | undefined {
-    return this.options.calleeIdName;
-  }
-  public get calleeIdNumber(): string | undefined {
-    return this.options.calleeIdNumber;
+  public get toName(): string | undefined {
+    return this.options.toName;
   }
 }
 export class WebRTCCallSession extends CallSession {
@@ -142,7 +139,7 @@ export class WebRTCCallSession extends CallSession {
   // in the future(when we have more CallEventManagers) we need a factory method here
   private callEventsManager = new ConferenceCallEventManager(this);
   private _status$: BehaviorSubject<CallStatus>;
-  private _accepted$ = this.createReplaySubject<boolean>();
+  private _answered$ = this.createReplaySubject<boolean>();
   constructor(
     clientSession: ClientSessionManager,
     public address: Address,
@@ -521,16 +518,16 @@ export class WebRTCCallSession extends CallSession {
     return this.vertoManager.bye();
   }
 
-  public accept(): void {
-    this._accepted$.next(true);
+  public answer(): void {
+    this._answered$.next(true);
   }
 
   public reject(): void {
-    this._accepted$.next(false);
+    this._answered$.next(false);
   }
 
-  public get accepted$(): Observable<boolean> {
-    return this._accepted$.asObservable();
+  public get answered$(): Observable<boolean> {
+    return this._answered$.asObservable();
   }
 
   async setLayout(layout: string, positions: Record<string, VideoPosition>): Promise<void> {

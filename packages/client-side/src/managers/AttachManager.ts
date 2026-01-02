@@ -37,12 +37,12 @@ export class AttachManager {
   }
 
   public async attach(call: WebRTCCallSession): Promise<void> {
-    if (!call.destinationURI) {
+    if (!call.to) {
       logger.warn('[AttachManager] Skip attach for calls with no destination');
       return;
     }
     const attachment = {
-      destination: call.destinationURI,
+      destination: call.to,
       mediaDirections: call.mediaDirections,
       audioInputDevice: DependencyContainer.instance.deviceController.selectedAudioInputDevice,
       videoInputDevice: DependencyContainer.instance.deviceController.selectedVideoInputDevice,

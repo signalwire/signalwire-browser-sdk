@@ -6,12 +6,7 @@ import { DependencyContainer } from '../../containers/DependencyContainer';
 import { filterNull } from '../../operators/filterNull';
 import { getLogger } from '../../utils/logger';
 import { UnimplementedError } from '../errors';
-import {
-  toggleDeafMethod,
-  toggleHandraiseMethod,
-  toggleInputMethod,
-  toggleInputParams
-} from '../RPCMessages/utils';
+import { toggleDeafMethod, toggleHandraiseMethod } from '../RPCMessages/utils';
 
 import type { MediaOptions } from '../../controllers/RTCPeerConnectionController';
 import type { ScreenShareStatus } from '../../managers/types/verto-manager.types';
@@ -19,7 +14,6 @@ import type { WebRTCVertoManager } from '../../managers/VertoManager';
 import type { VideoPosition } from '../interfaces';
 import type { WebRTCCallSession } from './Call';
 import type { SelectDeviceOptions } from './types/participant.types';
-import type { JSONRPCResponse } from '../RPCMessages/types/base';
 import type { Member, LayoutLayer } from '../RPCMessages/types/common';
 import type { Observable } from 'rxjs';
 
@@ -309,37 +303,42 @@ export class Participant extends Destroyable {
     return this._state$.value;
   }
 
-  public async toggleDeaf(): Promise<JSONRPCResponse> {
+  public async toggleDeaf(): Promise<void> {
     const method = toggleDeafMethod(this.deaf);
     const params = {};
-    return this.call.executeMethod(this.id, method, params);
-  }
-  public async toggleHandraise(): Promise<JSONRPCResponse> {
-    return this.call.executeMethod(this.id, toggleHandraiseMethod(this.handraised), {});
+    await this.call.executeMethod(this.id, method, params);
   }
 
-  public async toggleAudioInput(): Promise<JSONRPCResponse | void> {
-    const method = toggleInputMethod(this.audioMuted);
-    const params = toggleInputParams('audio');
-    return this.call.executeMethod(this.id, method, params);
+  public async toggleHandraise(): Promise<void> {
+    await this.call.executeMethod(this.id, toggleHandraiseMethod(this.handraised), {});
   }
 
-  public async toggleVideoInput(): Promise<JSONRPCResponse | void> {
-    const method = toggleInputMethod(this.videoMuted);
-    const params = toggleInputParams('video');
-    return this.call.executeMethod(this.id, method, params);
+  public async mute(): Promise<void> {
+    await this.call.executeMethod(this.id, 'call.mute', { channels: ['audio'] });
   }
 
-  public async toggleEchoCancellation(): Promise<JSONRPCResponse> {
-    return this.call.executeMethod(this.id, 'call.audioflags.set', {
+  public async unmute(): Promise<void> {
+    await this.call.executeMethod(this.id, 'call.unmute', { channels: ['audio'] });
+  }
+
+  public async muteVideo(): Promise<void> {
+    await this.call.executeMethod(this.id, 'call.mute', { channels: ['video'] });
+  }
+
+  public async unmuteVideo(): Promise<void> {
+    await this.call.executeMethod(this.id, 'call.unmute', { channels: ['video'] });
+  }
+
+  public async toggleEchoCancellation(): Promise<void> {
+    await this.call.executeMethod(this.id, 'call.audioflags.set', {
       echo_cancellation: !this.echoCancellation,
       auto_gain: this.autoGain,
       noise_suppression: this.noiseSuppression
     });
   }
 
-  public async toggleAudioInputAutoGain(): Promise<JSONRPCResponse> {
-    return this.call.executeMethod(this.id, 'call.audioflags.set', {
+  public async toggleAudioInputAutoGain(): Promise<void> {
+    await this.call.executeMethod(this.id, 'call.audioflags.set', {
       echo_cancellation: this.echoCancellation,
       auto_gain: !this.autoGain,
       noise_suppression: this.noiseSuppression
@@ -445,7 +444,7 @@ export class SelfParticipant extends Participant {
     return this.vertoManager.removeScreenMedia();
   }
 
-  public async addAditionalDevice(options: MediaOptions): Promise<void> {
+  public async addAdditionalDevice(options: MediaOptions): Promise<void> {
     try {
       await this.vertoManager.addInputDevice(options);
     } catch (error) {
@@ -527,39 +526,55 @@ export class SelfParticipant extends Participant {
     }
   }
 
-  public async toggleAudioInput(): Promise<JSONRPCResponse | void> {
-    const isMuted = this.audioMuted;
+  public async mute(): Promise<void> {
     try {
-      return await super.toggleAudioInput();
+      await super.mute();
     } catch (error) {
       logger.warn(
         '[Participant.toggleAudioInput] Server Error while toggling audio input, proceeding with local toggle anyway',
         error
       );
     } finally {
-      if (isMuted) {
-        await this.vertoManager.unmuteMainAudioInputDevice();
-      } else {
-        this.vertoManager.muteMainAudioInputDevice();
-      }
+      this.vertoManager.muteMainAudioInputDevice();
     }
   }
 
-  public async toggleVideoInput(): Promise<JSONRPCResponse | void> {
-    const isMuted = this.videoMuted;
+  public async unmute(): Promise<void> {
     try {
-      return await super.toggleVideoInput();
+      await super.unmute();
     } catch (error) {
       logger.warn(
         '[Participant.toggleAudioInput] Server Error while toggling audio input, proceeding with local toggle anyway',
         error
       );
     } finally {
-      if (isMuted) {
-        await this.vertoManager.unmuteMainVideoInputDevice();
-      } else {
-        this.vertoManager.muteMainVideoInputDevice();
-      }
+      await this.vertoManager.unmuteMainAudioInputDevice();
+    }
+  }
+
+  public async muteVideo(): Promise<void> {
+    try {
+      await super.muteVideo();
+    } catch (error) {
+      logger.warn(
+        '[Participant.toggleAudioInput] Server Error while toggling audio input, proceeding with local toggle anyway',
+        error
+      );
+    } finally {
+      this.vertoManager.muteMainVideoInputDevice();
+    }
+  }
+
+  public async unmuteVideo(): Promise<void> {
+    try {
+      await super.unmuteVideo();
+    } catch (error) {
+      logger.warn(
+        '[Participant.toggleAudioInput] Server Error while toggling audio input, proceeding with local toggle anyway',
+        error
+      );
+    } finally {
+      await this.vertoManager.unmuteMainVideoInputDevice();
     }
   }
 }

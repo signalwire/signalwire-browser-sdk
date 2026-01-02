@@ -53,10 +53,10 @@ import type { Observable } from 'rxjs';
 const logger = getLogger();
 
 const buildAddressNameFromOptions = (options: CallOptions): string => {
-  const destinationAddressName = options.destinationURI?.split('/')[2]?.split('?')[0];
-  const callerAddressNme = options.callerIdNumber?.startsWith('subscriber://')
-    ? options.callerIdNumber.replace('subscriber://', '')
-    : options.callerIdNumber;
+  const destinationAddressName = options.to?.split('/')[2]?.split('?')[0];
+  const callerAddressNme = options.from?.startsWith('subscriber://')
+    ? options.from.replace('subscriber://', '')
+    : options.from;
   const name = destinationAddressName ?? callerAddressNme;
   if (!name) {
     throw new UnexpectedError('Error building Address name');
@@ -395,10 +395,10 @@ export class ClientSessionManager extends Destroyable {
       nodeId: invite.node_id,
       callId: invite.callID,
       initOffer: invite.sdp,
-      calleeIdName: invite.callee_id_name,
-      calleeIdNumber: invite.callee_id_number,
-      callerIdName: invite.caller_id_name,
-      callerIdNumber: invite.caller_id_number,
+      toName: invite.callee_id_name,
+      to: invite.callee_id_number,
+      fromName: invite.caller_id_name,
+      from: invite.caller_id_number,
       displayDirection: invite.display_direction
     });
 
@@ -415,7 +415,7 @@ export class ClientSessionManager extends Destroyable {
       destination instanceof Address ? destination.defaultChannel : destination;
     try {
       const callSession = await this.createCall({
-        destinationURI,
+        to: destinationURI,
         ...options
       });
 

@@ -439,7 +439,7 @@ export class WebRTCVertoManager extends VertoManager {
   ): Promise<void> {
     logger.debug('[WebRTCManager] Waiting for call to be accepted or ended before sending answer');
     const vertoByeOrAccepted: boolean | VertoByeParams = await firstValueFrom(
-      race(this.vertoBye$, this.webRtcCallSession.accepted$)
+      race(this.vertoBye$, this.webRtcCallSession.answered$)
     );
 
     if (isVertoByeMessage(vertoByeOrAccepted)) {
@@ -478,15 +478,15 @@ export class WebRTCVertoManager extends VertoManager {
         ? this.webRtcCallSession.id
         : rtcPeerConnectionController.id,
       destinationNumber:
-        this.webRtcCallSession.destinationURI ??
+        this.webRtcCallSession.to ??
         // TODO resolve context
-        `/{context}/${this.webRtcCallSession.callerIdNumber}`,
+        `/{context}/${this.webRtcCallSession.from}`,
       attach,
       reattaching: attach,
-      callerName: this.webRtcCallSession.callerIdName,
-      callerNumber: this.webRtcCallSession.callerIdNumber,
-      remoteCallerName: this.webRtcCallSession.calleeIdName,
-      remoteCallerNumber: this.webRtcCallSession.calleeIdNumber,
+      callerName: this.webRtcCallSession.fromName,
+      callerNumber: this.webRtcCallSession.from,
+      remoteCallerName: this.webRtcCallSession.toName,
+      remoteCallerNumber: this.webRtcCallSession.to,
       userVariables: {
         memberCallId: this.webRtcCallSession.id,
         memberId,

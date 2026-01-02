@@ -1243,7 +1243,7 @@ const subscribeToIncomingCalls = () => {
   DOM.acceptCallButton.onclick = () => {
     if (currentRingingCall) {
       console.log('Accepting incoming call:', currentRingingCall.id);
-      currentRingingCall.accept();
+      currentRingingCall.answer();
 
       // Set this as the active call and subscribe to its observables
       call = currentRingingCall;

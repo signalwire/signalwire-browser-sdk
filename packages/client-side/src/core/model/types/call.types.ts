@@ -31,13 +31,12 @@ export type CallStatus =
 export interface CallOptions extends MediaOptions {
   readonly nodeId?: string;
   readonly callId?: string;
-  readonly destinationURI?: string;
+  readonly to?: string;
   readonly initOffer?: string;
   readonly reattach?: boolean;
-  readonly callerIdName?: string;
-  readonly callerIdNumber?: string;
-  readonly calleeIdName?: string;
-  readonly calleeIdNumber?: string;
+  readonly fromName?: string;
+  readonly from?: string;
+  readonly toName?: string;
   readonly userVariables?: Record<string, unknown>;
 }
 
@@ -78,7 +77,7 @@ export interface CallInterface extends CallState {
   readonly mediaDirections: MediaDirections;
   readonly self$: Observable<SelfParticipant>;
   readonly self: SelfParticipant | null;
-  readonly destinationURI?: string;
+  readonly to?: string;
   readonly direction: 'inbound' | 'outbound';
   readonly layouts$: Observable<string[]>;
   readonly layouts: string[];
@@ -104,6 +103,6 @@ export interface CallInterface extends CallState {
   transfer(participants: unknown[], options: Record<string, unknown>): Promise<void>;
   toggleIncomingVideo(): Promise<void>;
   toggleIncomingAudio(): Promise<void>;
-  accept(): void;
+  answer(): void;
   reject(): void;
 }
