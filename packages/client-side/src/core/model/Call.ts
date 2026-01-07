@@ -85,7 +85,7 @@ export abstract class CallSession extends Destroyable implements CallInterface {
   public abstract get layouts(): string[];
   public abstract get layoutLayers$(): Observable<LayoutLayer[]>;
   public abstract get layoutLayers(): LayoutLayer[];
-  public abstract get rpcPeerConnection(): RTCPeerConnection | undefined;
+  public abstract get rtcPeerConnection(): RTCPeerConnection | undefined;
   public abstract get signalingEvent$(): Observable<Record<string, unknown>>;
 
   public get direction(): CallDirection {
@@ -482,7 +482,7 @@ export class WebRTCCallSession extends CallSession {
     );
   }
 
-  public get rpcPeerConnection(): RTCPeerConnection | undefined {
+  public get rtcPeerConnection(): RTCPeerConnection | undefined {
     return this.vertoManager.mainPeerConnection.peerConnection;
   }
   public get signalingEvent$(): Observable<Record<string, unknown>> {
@@ -515,7 +515,13 @@ export class WebRTCCallSession extends CallSession {
   }
 
   async hangup(): Promise<void> {
-    return this.vertoManager.bye();
+    this._status$.next('disconnecting');
+    try {
+      await this.vertoManager.bye();
+    } finally {
+      this._status$.next('destroyed');
+      this.destroy();
+    }
   }
 
   public answer(): void {

@@ -85,7 +85,7 @@ export class ClientSessionManager extends Destroyable {
   private _authenticated$ = this.createBehaviorSubject<boolean>(false);
 
   private _subscriberInfo$ = this.createBehaviorSubject<Address | null>(null);
-  private _calls$ = this.createBehaviorSubject<CallInterface[]>([]);
+  private _calls$ = this.createBehaviorSubject<Record<string, CallInterface>>({});
   private _iceServers$ = this.createBehaviorSubject<RTCIceServer[]>([]);
 
   constructor(
@@ -103,7 +103,7 @@ export class ClientSessionManager extends Destroyable {
   }
 
   public get incomingCalls(): CallInterface[] {
-    const calls = this._calls$.value;
+    const calls = Object.values(this._calls$.value);
     return calls.filter((call) => call.direction === 'inbound');
   }
 
@@ -116,11 +116,11 @@ export class ClientSessionManager extends Destroyable {
   }
 
   public get calls$(): Observable<CallInterface[]> {
-    return this._calls$.asObservable();
+    return this._calls$.pipe(map((calls) => Object.values(calls)));
   }
 
   public get calls(): CallInterface[] {
-    return this._calls$.value;
+    return Object.values(this._calls$.value);
   }
 
   public get iceServers(): RTCIceServer[] | undefined {
@@ -404,7 +404,10 @@ export class ClientSessionManager extends Destroyable {
 
     await firstValueFrom(callSession.status$);
 
-    this._calls$.next([...this._calls$.value, callSession]);
+    this._calls$.next({
+      [`${callSession.id}`]: callSession,
+      ...this._calls$.value
+    });
   }
 
   public async createOutboundCall(
@@ -427,7 +430,10 @@ export class ClientSessionManager extends Destroyable {
         )
       );
 
-      this._calls$.next([...this._calls$.value, callSession]);
+      this._calls$.next({
+        [`${callSession.id}`]: callSession,
+        ...this._calls$.value
+      });
 
       return callSession;
       // eslint-disable-next-line unused-imports/no-unused-vars
@@ -451,9 +457,21 @@ export class ClientSessionManager extends Destroyable {
         throw new DependencyError(`Address ID: ${addressId} not found`);
       }
 
-      return new WebRTCCallSession(this, address, {
+      const callSession = new WebRTCCallSession(this, address, {
         ...options
       });
+
+      callSession.status$
+        .pipe(
+          filter((status) => status === 'destroyed'),
+          take(1)
+        )
+        .subscribe(() => {
+          const { [`${callSession.id}`]: _, ...remainingCalls } = this._calls$.value;
+          this._calls$.next(remainingCalls);
+        });
+
+      return callSession;
     } catch (error) {
       // TODO log meaningful states
       throw new CallCreateError('Call create error', error);

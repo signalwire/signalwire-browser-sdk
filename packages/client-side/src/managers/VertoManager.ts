@@ -661,7 +661,6 @@ export class WebRTCVertoManager extends VertoManager {
           dialogParams: this.dialogParams(rtcPeerConnController)
         })
       );
-      this.callSession?.destroy();
     } catch (error) {
       logger.warn(
         '[WebRTCManager] Call might already be disconnected, error sending Verto bye:',
@@ -673,12 +672,8 @@ export class WebRTCVertoManager extends VertoManager {
   public async bye(cause?: VertoByeCause): Promise<void> {
     void DependencyContainer.instance.attachManager.dettach(this.webRtcCallSession);
     const rtcPeerConnController = this._rtcPeerConnectionsMap.get(this.webRtcCallSession.id);
-    try {
-      if (rtcPeerConnController) {
-        await this.executeVertoBye(rtcPeerConnController, cause);
-      }
-    } finally {
-      this.callSession?.destroy();
+    if (rtcPeerConnController) {
+      await this.executeVertoBye(rtcPeerConnController, cause);
     }
   }
 

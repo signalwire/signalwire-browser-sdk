@@ -89,7 +89,7 @@ export interface CallInterface extends CallState {
   readonly localStream: MediaStream | null;
   readonly remoteStream$: Observable<MediaStream>;
   readonly remoteStream: MediaStream | null;
-  readonly rpcPeerConnection: RTCPeerConnection | undefined;
+  readonly rtcPeerConnection: RTCPeerConnection | undefined;
   readonly signalingEvent$: Observable<Record<string, unknown>>;
 
   hangup(): Promise<void>;
