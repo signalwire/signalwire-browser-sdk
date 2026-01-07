@@ -1,5 +1,6 @@
 import { DependencyContainer } from './DependencyContainer';
 import { InvalidParams } from '../core';
+import { fromMsToSec, fromSecToMs } from '../utils/time';
 
 import type { MediaOptions } from '../controllers/RTCPeerConnectionController';
 
@@ -136,30 +137,30 @@ export class ClientPreferences implements Preferences {
   public get connectionTimeout(): number {
     return PreferencesContainer.instance.connectionTimeout;
   }
-  public set connectionTimeout(value: number) {
-    PreferencesContainer.instance.connectionTimeout = value;
+  public set connectionTimeout(seconds: number) {
+    PreferencesContainer.instance.connectionTimeout = fromSecToMs(seconds);
   }
 
   public get reconnectCallsTimeout(): number {
-    return PreferencesContainer.instance.reconnectCallsTimeout;
+    return fromMsToSec(PreferencesContainer.instance.reconnectCallsTimeout);
   }
 
-  public set reconnectCallsTimeout(value: number) {
-    PreferencesContainer.instance.reconnectCallsTimeout = value;
+  public set reconnectCallsTimeout(seconds: number) {
+    PreferencesContainer.instance.reconnectCallsTimeout = fromSecToMs(seconds);
   }
 
   public get reconnectDelayMin(): number {
-    return PreferencesContainer.instance.reconnectDelayMin;
+    return fromMsToSec(PreferencesContainer.instance.reconnectDelayMin);
   }
-  public set reconnectDelayMin(value: number) {
-    PreferencesContainer.instance.reconnectDelayMin = value;
+  public set reconnectDelayMin(seconds: number) {
+    PreferencesContainer.instance.reconnectDelayMin = fromSecToMs(seconds);
   }
 
   public get reconnectDelayMax(): number {
-    return PreferencesContainer.instance.reconnectDelayMax;
+    return fromMsToSec(PreferencesContainer.instance.reconnectDelayMax);
   }
-  public set reconnectDelayMax(value: number) {
-    PreferencesContainer.instance.reconnectDelayMax = value;
+  public set reconnectDelayMax(seconds: number) {
+    PreferencesContainer.instance.reconnectDelayMax = fromSecToMs(seconds);
   }
 
   public get relayHost(): string {
@@ -224,5 +225,21 @@ export class ClientPreferences implements Preferences {
 
   public set inputVideoConstraints(value: MediaTrackConstraints | undefined) {
     PreferencesContainer.instance.inputVideoDeviceConstraints = value;
+  }
+
+  public get deviceDebounceTime(): number {
+    return fromMsToSec(PreferencesContainer.instance.deviceDebounceTime);
+  }
+
+  public set deviceDebounceTime(seconds: number) {
+    PreferencesContainer.instance.deviceDebounceTime = fromSecToMs(seconds);
+  }
+
+  public get devicePollingInterval(): number {
+    return fromMsToSec(PreferencesContainer.instance.devicePollingInterval);
+  }
+
+  public set devicePollingInterval(seconds: number) {
+    PreferencesContainer.instance.devicePollingInterval = fromSecToMs(seconds);
   }
 }
