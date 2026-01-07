@@ -1,10 +1,10 @@
-import { distinctUntilChanged, map, takeUntil, tap } from 'rxjs';
+import { distinctUntilChanged, interval, map, takeUntil, tap } from 'rxjs';
 
 import { Destroyable } from '../behaviors/Destroyable';
 import { PreferencesContainer } from '../containers/PreferencesContainer';
 import { getLogger } from '../utils/logger';
 
-import type { Observable } from 'rxjs';
+import type { Observable, Subscription } from 'rxjs';
 
 const logger = getLogger();
 
@@ -38,7 +38,12 @@ const selectDevice = (
   preferred: MediaDeviceInfo | null
 ): MediaDeviceInfo | null => {
   const available = selected
-    ? Boolean(devices.find((device) => device.label === selected.label))
+    ? Boolean(
+        devices.find(
+          // if the selected device was a default device(changed), a new default device will be selected automatically
+          (device) => device.deviceId === selected.deviceId || device.label === selected.label
+        )
+      )
     : true;
 
   if ((!selected || !available) && devices.length > 0) {
@@ -58,10 +63,13 @@ export class DeviceController extends Destroyable {
     logger.debug('[DeviceController] Device change detected');
     void this.enumerateDevices();
   };
+
+  private _devicesPoolingSubscription?: Subscription;
   private _devicesState$ = this.createBehaviorSubject<DevicesState>(initialDevicesState);
   private _selectedDevicesState$ = this.createBehaviorSubject<SelectedDevicesState>(
     initialSelectedDevicesState
   );
+
   // Error stream
   private _errors$ = this.createSubject<Error>();
   constructor() {
@@ -241,11 +249,25 @@ export class DeviceController extends Destroyable {
   public enableDeviceMonitoring(): void {
     this.disableDeviceMonitoring();
     navigator.mediaDevices.addEventListener('devicechange', this.deviceChangeHandler);
+
+    if (PreferencesContainer.instance.devicePollingInterval > 0) {
+      this._devicesPoolingSubscription = interval(
+        PreferencesContainer.instance.devicePollingInterval
+      ).subscribe(() => {
+        logger.debug('[DeviceController] Polling devices due to interval');
+        void this.enumerateDevices();
+      });
+    }
+
     void this.enumerateDevices();
   }
 
   public disableDeviceMonitoring(): void {
     navigator.mediaDevices.removeEventListener('devicechange', this.deviceChangeHandler);
+    if (this._devicesPoolingSubscription) {
+      this._devicesPoolingSubscription.unsubscribe();
+      this._devicesPoolingSubscription = undefined;
+    }
   }
 
   private async enumerateDevices(): Promise<void> {

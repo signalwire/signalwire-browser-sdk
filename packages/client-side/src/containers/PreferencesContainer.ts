@@ -21,6 +21,9 @@ export class PreferencesContainer {
     this._instance ??= new PreferencesContainer();
     return this._instance;
   }
+
+  devicePollingInterval = 3000;
+
   reconnectCallsTimeout = 5 * 60 * 1000;
   // 5 minutes
   iceServers?: RTCIceServer[];
