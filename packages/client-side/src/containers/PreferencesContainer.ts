@@ -22,6 +22,7 @@ export class PreferencesContainer {
     return this._instance;
   }
 
+  deviceDebounceTime = 1500;
   devicePollingInterval = 3000;
 
   reconnectCallsTimeout = 5 * 60 * 1000;

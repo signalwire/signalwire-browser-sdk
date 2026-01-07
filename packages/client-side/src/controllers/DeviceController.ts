@@ -1,4 +1,4 @@
-import { distinctUntilChanged, interval, map, takeUntil, tap } from 'rxjs';
+import { debounceTime, distinctUntilChanged, interval, map, takeUntil, tap } from 'rxjs';
 
 import { Destroyable } from '../behaviors/Destroyable';
 import { PreferencesContainer } from '../containers/PreferencesContainer';
@@ -208,40 +208,43 @@ export class DeviceController extends Destroyable {
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (navigator.mediaDevices) {
       // Subscribe to device state changes and auto-select devices
-      this.subscribeTo(this._devicesState$, (devicesState) => {
-        const currentSelected = this._selectedDevicesState$.value;
+      this.subscribeTo(
+        this._devicesState$.pipe(debounceTime(PreferencesContainer.instance.deviceDebounceTime)),
+        (devicesState) => {
+          const currentSelected = this._selectedDevicesState$.value;
 
-        const newAudioInput = selectDevice(
-          devicesState.audioinput,
-          currentSelected.audioinput,
-          PreferencesContainer.instance.preferredAudioInput
-        );
+          const newAudioInput = selectDevice(
+            devicesState.audioinput,
+            currentSelected.audioinput,
+            PreferencesContainer.instance.preferredAudioInput
+          );
 
-        const newAudioOutput = selectDevice(
-          devicesState.audiooutput,
-          currentSelected.audiooutput,
-          PreferencesContainer.instance.preferredAudioOutput
-        );
+          const newAudioOutput = selectDevice(
+            devicesState.audiooutput,
+            currentSelected.audiooutput,
+            PreferencesContainer.instance.preferredAudioOutput
+          );
 
-        const newVideoInput = selectDevice(
-          devicesState.videoinput,
-          currentSelected.videoinput,
-          PreferencesContainer.instance.preferredVideoInput
-        );
+          const newVideoInput = selectDevice(
+            devicesState.videoinput,
+            currentSelected.videoinput,
+            PreferencesContainer.instance.preferredVideoInput
+          );
 
-        // Only update if something changed
-        if (
-          newAudioInput !== currentSelected.audioinput ||
-          newAudioOutput !== currentSelected.audiooutput ||
-          newVideoInput !== currentSelected.videoinput
-        ) {
-          this._selectedDevicesState$.next({
-            audioinput: newAudioInput,
-            audiooutput: newAudioOutput,
-            videoinput: newVideoInput
-          });
+          // Only update if something changed
+          if (
+            newAudioInput !== currentSelected.audioinput ||
+            newAudioOutput !== currentSelected.audiooutput ||
+            newVideoInput !== currentSelected.videoinput
+          ) {
+            this._selectedDevicesState$.next({
+              audioinput: newAudioInput,
+              audiooutput: newAudioOutput,
+              videoinput: newVideoInput
+            });
+          }
         }
-      });
+      );
       void this.enumerateDevices();
     }
   }
