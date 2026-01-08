@@ -399,25 +399,29 @@ export class RTCPeerConnectionController extends Destroyable {
     if (!this.options.disableUdpIceServers) {
       return this.options.iceServers ?? [];
     }
-    const transportParam = 'transport=udp';
+    const tcpTransportParam = 'transport=tcp';
 
+    // When disabling UDP, keep only URLs that explicitly specify transport=tcp
+    // URLs without a transport parameter default to UDP and should be filtered out
     return (this.options.iceServers ?? []).map((server) => {
       const urls = Array.isArray(server.urls) ? server.urls : [server.urls];
       return {
         ...server,
-        urls: urls.filter((url) => !url.includes(transportParam))
+        urls: urls.filter((url) => url.includes(tcpTransportParam))
       } as RTCIceServer;
     });
   }
 
   private get rtcConfiguration(): RTCConfiguration {
+    // Destructure to exclude iceServers from options spread, since we use the filtered this.iceServers
+    const { iceServers: _iceServers, ...restOptions } = this.options;
     return {
       bundlePolicy: 'max-compat',
       iceCandidatePoolSize: 10,
       iceServers: this.iceServers,
       //@ts-expect-error -- Ignore ---
       sdpSemantics: 'unified-plan',
-      ...this.options
+      ...restOptions
     };
   }
 

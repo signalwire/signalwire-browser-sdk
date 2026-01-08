@@ -1416,11 +1416,6 @@ describe('RTCPeerConnectionController', () => {
         this: unknown,
         config?: RTCConfiguration
       ) {
-        // Should have filtered out UDP servers
-        const filteredServers = config?.iceServers;
-        expect(filteredServers).toBeDefined();
-        expect(filteredServers?.[0].urls).not.toContain('transport=udp');
-        expect(filteredServers?.[1].urls).toContain('transport=tcp');
         mockPeerConnection = new MockRTCPeerConnection(config);
         return mockPeerConnection as unknown as RTCPeerConnection;
       });
@@ -1434,7 +1429,162 @@ describe('RTCPeerConnectionController', () => {
       });
 
       const sub = customController.localDescription$.subscribe();
-      vi.runAllTimers();
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(MockPeerConnectionConstructor).toHaveBeenCalled();
+      const config = MockPeerConnectionConstructor.mock.calls[0][0] as RTCConfiguration;
+      const filteredServers = config?.iceServers;
+
+      // First server only has UDP URL, so after filtering its urls array should be empty
+      expect(filteredServers?.[0].urls).toEqual([]);
+      // Second server has TCP URL, should be kept
+      expect(filteredServers?.[1].urls).toEqual(['turn:turn.example.com:3478?transport=tcp']);
+      // Third server has mixed URLs, only TCP should remain
+      expect(filteredServers?.[2].urls).toEqual(['turn:b.com?transport=tcp']);
+
+      sub.unsubscribe();
+      customController.destroy();
+    });
+
+    it('should filter out implicit UDP URLs (no transport param) when disableUdpIceServers is true', async () => {
+      // Real-world example: URLs without transport param default to UDP
+      const iceServers = [
+        {
+          urls: [
+            'turn:turn.signalwire.com:443', // Implicit UDP - should be filtered out
+            'turn:turn.signalwire.com:443?transport=tcp' // Explicit TCP - should be kept
+          ]
+        }
+      ];
+
+      const MockPeerConnectionConstructor = vi.fn(function (
+        this: unknown,
+        config?: RTCConfiguration
+      ) {
+        mockPeerConnection = new MockRTCPeerConnection(config);
+        return mockPeerConnection as unknown as RTCPeerConnection;
+      });
+
+      const customController = new RTCPeerConnectionController({
+        WebRTCPeerConnectionConstructor:
+          MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
+        getUserMedia: createMockGetUserMedia(),
+        iceServers,
+        disableUdpIceServers: true
+      });
+
+      const sub = customController.localDescription$.subscribe();
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(MockPeerConnectionConstructor).toHaveBeenCalled();
+      const config = MockPeerConnectionConstructor.mock.calls[0][0] as RTCConfiguration;
+      // Only the explicit TCP URL should remain
+      expect(config?.iceServers?.[0].urls).toEqual(['turn:turn.signalwire.com:443?transport=tcp']);
+
+      sub.unsubscribe();
+      customController.destroy();
+    });
+
+    it('should return all ICE servers unchanged when disableUdpIceServers is false', async () => {
+      const iceServers = [
+        { urls: 'turn:turn.example.com:3478' }, // Implicit UDP
+        { urls: 'turn:turn.example.com:3478?transport=tcp' },
+        { urls: ['turn:a.com', 'turn:b.com?transport=tcp'] }
+      ];
+
+      const MockPeerConnectionConstructor = vi.fn(function (
+        this: unknown,
+        config?: RTCConfiguration
+      ) {
+        mockPeerConnection = new MockRTCPeerConnection(config);
+        return mockPeerConnection as unknown as RTCPeerConnection;
+      });
+
+      const customController = new RTCPeerConnectionController({
+        WebRTCPeerConnectionConstructor:
+          MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
+        getUserMedia: createMockGetUserMedia(),
+        iceServers,
+        disableUdpIceServers: false
+      });
+
+      const sub = customController.localDescription$.subscribe();
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(MockPeerConnectionConstructor).toHaveBeenCalled();
+      const config = MockPeerConnectionConstructor.mock.calls[0][0] as RTCConfiguration;
+      expect(config?.iceServers).toEqual(iceServers);
+
+      sub.unsubscribe();
+      customController.destroy();
+    });
+
+    it('should handle single URL string in ICE server when disableUdpIceServers is true', async () => {
+      const iceServers = [
+        { urls: 'turn:turn.example.com:3478?transport=tcp' } // Single string, not array
+      ];
+
+      const MockPeerConnectionConstructor = vi.fn(function (
+        this: unknown,
+        config?: RTCConfiguration
+      ) {
+        mockPeerConnection = new MockRTCPeerConnection(config);
+        return mockPeerConnection as unknown as RTCPeerConnection;
+      });
+
+      const customController = new RTCPeerConnectionController({
+        WebRTCPeerConnectionConstructor:
+          MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
+        getUserMedia: createMockGetUserMedia(),
+        iceServers,
+        disableUdpIceServers: true
+      });
+
+      const sub = customController.localDescription$.subscribe();
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(MockPeerConnectionConstructor).toHaveBeenCalled();
+      const config = MockPeerConnectionConstructor.mock.calls[0][0] as RTCConfiguration;
+      // Should convert to array and keep the TCP URL
+      expect(config?.iceServers?.[0].urls).toEqual(['turn:turn.example.com:3478?transport=tcp']);
+
+      sub.unsubscribe();
+      customController.destroy();
+    });
+
+    it('should preserve credentials when filtering ICE servers', async () => {
+      const iceServers = [
+        {
+          urls: ['turn:turn.example.com:3478', 'turn:turn.example.com:3478?transport=tcp'],
+          username: 'testuser',
+          credential: 'testpass'
+        }
+      ];
+
+      const MockPeerConnectionConstructor = vi.fn(function (
+        this: unknown,
+        config?: RTCConfiguration
+      ) {
+        mockPeerConnection = new MockRTCPeerConnection(config);
+        return mockPeerConnection as unknown as RTCPeerConnection;
+      });
+
+      const customController = new RTCPeerConnectionController({
+        WebRTCPeerConnectionConstructor:
+          MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
+        getUserMedia: createMockGetUserMedia(),
+        iceServers,
+        disableUdpIceServers: true
+      });
+
+      const sub = customController.localDescription$.subscribe();
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(MockPeerConnectionConstructor).toHaveBeenCalled();
+      const config = MockPeerConnectionConstructor.mock.calls[0][0] as RTCConfiguration;
+      expect(config?.iceServers?.[0].urls).toEqual(['turn:turn.example.com:3478?transport=tcp']);
+      expect(config?.iceServers?.[0].username).toBe('testuser');
+      expect(config?.iceServers?.[0].credential).toBe('testpass');
 
       sub.unsubscribe();
       customController.destroy();

@@ -337,7 +337,11 @@ export class WebRTCVertoManager extends VertoManager {
         receiveVideo: options.receiveVideo,
         iceServers:
           this.webRtcCallSession.clientSession.iceServers ??
-          PreferencesContainer.instance.iceServers
+          PreferencesContainer.instance.iceServers,
+        relayOnly: PreferencesContainer.instance.relayOnly,
+        disableUdpIceServers: PreferencesContainer.instance.disableUdpIceServers,
+        iceCandidateTimeout: PreferencesContainer.instance.iceCandidateTimeout,
+        iceGatheringTimeout: PreferencesContainer.instance.iceGatheringTimeout
       },
       options.initOffer
     );

@@ -1,6 +1,10 @@
 import { filter, map, tap, withLatestFrom } from 'rxjs';
 
 import { Destroyable } from '../behaviors/Destroyable';
+import {
+  DEFAULT_ICE_CANDIDATE_TIMEOUT_MS,
+  DEFAULT_ICE_GATHERING_TIMEOUT_MS
+} from '../core/constants';
 import { isValidLocalDescription } from '../helpers/SDPHelper';
 import { getLogger } from '../utils/logger';
 
@@ -76,8 +80,8 @@ export class ICEGatheringController extends Destroyable {
     options: ICEGatheringControllerOptions = {}
   ) {
     super();
-    this.iceCandidateTimeout = options.iceCandidateTimeout ?? 600;
-    this.iceGatheringTimeout = options.iceGatheringTimeout ?? 6_000;
+    this.iceCandidateTimeout = options.iceCandidateTimeout ?? DEFAULT_ICE_CANDIDATE_TIMEOUT_MS;
+    this.iceGatheringTimeout = options.iceGatheringTimeout ?? DEFAULT_ICE_GATHERING_TIMEOUT_MS;
     this.relayOnly = options.relayOnly ?? false;
     // Setup ICE candidate handling
     this.peerConnection.removeEventListener('icecandidate', this.onicecandidateHandler);

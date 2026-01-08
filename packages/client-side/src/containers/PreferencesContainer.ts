@@ -1,5 +1,15 @@
 import { DependencyContainer } from './DependencyContainer';
 import { InvalidParams } from '../core';
+import {
+  DEFAULT_CONNECTION_TIMEOUT_MS,
+  DEFAULT_DEVICE_DEBOUNCE_TIME_MS,
+  DEFAULT_DEVICE_POLLING_INTERVAL_MS,
+  DEFAULT_ICE_CANDIDATE_TIMEOUT_MS,
+  DEFAULT_ICE_GATHERING_TIMEOUT_MS,
+  DEFAULT_RECONNECT_CALLS_TIMEOUT_MS,
+  DEFAULT_RECONNECT_DELAY_MAX_MS,
+  DEFAULT_RECONNECT_DELAY_MIN_MS
+} from '../core/constants';
 import { fromMsToSec, fromSecToMs } from '../utils/time';
 
 import type { MediaOptions } from '../controllers/RTCPeerConnectionController';
@@ -16,6 +26,10 @@ export interface Preferences {
   preferredVideoInput?: MediaDeviceInfo | null;
   inputAudioConstraints?: MediaTrackConstraints;
   inputVideoConstraints?: MediaTrackConstraints;
+  disableUdpIceServers?: boolean;
+  relayOnly?: boolean;
+  iceCandidateTimeout?: number;
+  iceGatheringTimeout?: number;
 }
 export class PreferencesContainer {
   static get instance(): PreferencesContainer {
@@ -23,15 +37,19 @@ export class PreferencesContainer {
     return this._instance;
   }
 
-  deviceDebounceTime = 1500;
-  devicePollingInterval = 3000;
+  deviceDebounceTime = DEFAULT_DEVICE_DEBOUNCE_TIME_MS;
+  devicePollingInterval = DEFAULT_DEVICE_POLLING_INTERVAL_MS;
 
-  reconnectCallsTimeout = 5 * 60 * 1000;
+  reconnectCallsTimeout = DEFAULT_RECONNECT_CALLS_TIMEOUT_MS;
   // 5 minutes
   iceServers?: RTCIceServer[];
-  connectionTimeout = 1000;
-  reconnectDelayMin = 100;
-  reconnectDelayMax = 3000;
+  connectionTimeout = DEFAULT_CONNECTION_TIMEOUT_MS;
+  reconnectDelayMin = DEFAULT_RECONNECT_DELAY_MIN_MS;
+  reconnectDelayMax = DEFAULT_RECONNECT_DELAY_MAX_MS;
+  disableUdpIceServers = false;
+  relayOnly = false;
+  iceCandidateTimeout = DEFAULT_ICE_CANDIDATE_TIMEOUT_MS;
+  iceGatheringTimeout = DEFAULT_ICE_GATHERING_TIMEOUT_MS;
   defaultSubscriberClientOptions = {
     skipConnection: false,
     skipRegister: false
@@ -241,5 +259,37 @@ export class ClientPreferences implements Preferences {
 
   public set devicePollingInterval(seconds: number) {
     PreferencesContainer.instance.devicePollingInterval = fromSecToMs(seconds);
+  }
+
+  public get disableUdpIceServers(): boolean {
+    return PreferencesContainer.instance.disableUdpIceServers;
+  }
+
+  public set disableUdpIceServers(value: boolean) {
+    PreferencesContainer.instance.disableUdpIceServers = value;
+  }
+
+  public get relayOnly(): boolean {
+    return PreferencesContainer.instance.relayOnly;
+  }
+
+  public set relayOnly(value: boolean) {
+    PreferencesContainer.instance.relayOnly = value;
+  }
+
+  public get iceCandidateTimeout(): number {
+    return fromMsToSec(PreferencesContainer.instance.iceCandidateTimeout);
+  }
+
+  public set iceCandidateTimeout(seconds: number) {
+    PreferencesContainer.instance.iceCandidateTimeout = fromSecToMs(seconds);
+  }
+
+  public get iceGatheringTimeout(): number {
+    return fromMsToSec(PreferencesContainer.instance.iceGatheringTimeout);
+  }
+
+  public set iceGatheringTimeout(seconds: number) {
+    PreferencesContainer.instance.iceGatheringTimeout = fromSecToMs(seconds);
   }
 }
