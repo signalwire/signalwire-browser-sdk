@@ -419,6 +419,7 @@ export class RTCPeerConnectionController extends Destroyable {
       bundlePolicy: 'max-compat',
       iceCandidatePoolSize: 10,
       iceServers: this.iceServers,
+      iceTransportPolicy: this.options.relayOnly ? 'relay' : 'all',
       //@ts-expect-error -- Ignore ---
       sdpSemantics: 'unified-plan',
       ...restOptions

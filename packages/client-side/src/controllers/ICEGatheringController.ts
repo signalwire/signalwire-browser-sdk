@@ -190,6 +190,10 @@ export class ICEGatheringController extends Destroyable {
   public restartICEGatheringWithRelayOnly(): void {
     logger.debug('[ICEGatheringController] Restarting ICE gathering with relay-only candidates');
     this.relayOnly = true;
+    this.peerConnection.setConfiguration({
+      ...this.peerConnection.getConfiguration(),
+      iceTransportPolicy: 'relay'
+    });
     if (!(this.peerConnection.connectionState === 'connected')) {
       this.peerConnection.restartIce();
     }
