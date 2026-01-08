@@ -436,9 +436,8 @@ export class ClientSessionManager extends Destroyable {
       });
 
       return callSession;
-      // eslint-disable-next-line unused-imports/no-unused-vars
     } catch (error) {
-      // TODO log meaningful states
+      logger.error('[Session] Error creating outbound call:', error);
       throw new CallCreateError('Call create timeout');
     }
   }
@@ -473,7 +472,7 @@ export class ClientSessionManager extends Destroyable {
 
       return callSession;
     } catch (error) {
-      // TODO log meaningful states
+      logger.error('[Session] Error creating call session:', error);
       throw new CallCreateError('Call create error', error);
     }
   }
