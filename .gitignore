@@ -90,5 +90,8 @@ Desktop.ini
 .npmrc
 .yarnrc
 
+# Claude Code local settings
+.claude/settings.local.json
+
 local-sat.ts
 specs/

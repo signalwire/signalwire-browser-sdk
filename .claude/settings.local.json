@@ -1,9 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(npm run type-check:*)",
-      "Bash(npx vitest run:*)",
-      "Bash(npm test:*)"
-    ]
-  }
-}
