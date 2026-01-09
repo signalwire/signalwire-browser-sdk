@@ -1,7 +1,8 @@
 import { of, Observable } from 'rxjs';
 import { toArray } from 'rxjs/operators';
 import { ifIsMap, filterAs } from './filterEventAs';
-import { JSONRPCRequest, JSONRPCResponse } from '../core';
+
+import type { JSONRPCRequest, JSONRPCResponse } from '../core/RPCMessages/types/base';
 
 describe('ifIsMap', () => {
   describe('type narrowing and filtering', () => {

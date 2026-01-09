@@ -1,5 +1,5 @@
 import { Destroyable } from '../behaviors/Destroyable';
-import { UnexpectedError, WebSocketConnectionError, WebSocketTimeoutError } from '../core';
+import { UnexpectedError, WebSocketConnectionError, WebSocketTimeoutError } from '../core/errors';
 import { getLogger } from '../utils/logger';
 
 import type {
@@ -7,7 +7,7 @@ import type {
   NodeSocketClient,
   WebSocketAdapter,
   WebSocketClient
-} from '../core/interfaces';
+} from '../core/types/common.types';
 import type { Observable, Subject } from 'rxjs';
 
 const logger = getLogger();

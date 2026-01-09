@@ -1,6 +1,8 @@
 import { distinctUntilChanged, filter, map, merge, tap } from 'rxjs';
 
-import { DependencyError, Destroyable, isSelfParticipant } from '../core';
+import { Destroyable } from '../behaviors/Destroyable';
+import { DependencyError } from '../core/errors';
+import { isSelfParticipant } from '../core/model/Participant';
 import {
   isCallJoinedPayload,
   isLayoutChangedPayload
@@ -9,8 +11,8 @@ import { filterAs } from '../operators';
 import { filterNull } from '../operators/filterNull';
 import { getLogger } from '../utils/logger';
 
-import type { Participant, SelfParticipant } from '../core';
 import type { WebRTCCallSession } from '../core/model/Call';
+import type { Participant, SelfParticipant } from '../core/model/Participant';
 import type { CallInterface, CallStatus } from '../core/model/types/call.types';
 import type {
   LayoutLayer,
@@ -20,6 +22,7 @@ import type {
   MemberTalkingInfo
 } from '../core/RPCMessages/types/common';
 import type { CallLayoutListResponse } from '../core/RPCMessages/types/methods';
+import type { CallEventsManagerProvider } from '../interfaces/CallEventsManagerProvider';
 import type { Observable } from 'rxjs';
 
 const logger = getLogger();
@@ -433,7 +436,10 @@ export abstract class WebRTCCallEventManager extends CallEventsManagers {
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface ConferenceCallEventManagerOptions extends WebRTCCallEventManagerOptions {}
 
-export class ConferenceCallEventManager extends WebRTCCallEventManager {
+export class ConferenceCallEventManager
+  extends WebRTCCallEventManager
+  implements CallEventsManagerProvider
+{
   constructor(
     protected webRtcCallSession: WebRTCCallSession,
     protected options: ConferenceCallEventManagerOptions = {}

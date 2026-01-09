@@ -1,10 +1,15 @@
 import { BehaviorSubject, Subject } from 'rxjs';
 
-import { RequestTimeoutError, UnexpectedError } from '../core';
+import { RequestTimeoutError, UnexpectedError } from '../core/errors';
 import { asyncRetry, increasingDelay } from '../utils/asyncRetry';
 import { getLogger } from '../utils/logger';
 
-import type { HTTPRequest, HTTPResponse, HTTPHeaders, SDKCredential } from '../core/interfaces';
+import type {
+  HTTPRequest,
+  HTTPResponse,
+  HTTPHeaders,
+  SDKCredential
+} from '../core/types/common.types';
 import type { Observable } from 'rxjs';
 
 const logger = getLogger();

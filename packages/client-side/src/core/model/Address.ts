@@ -2,30 +2,30 @@ import { defer, map, shareReplay, takeUntil, type Observable } from 'rxjs';
 
 import { EntityCollectionTransformed } from '../../behaviors/Collection';
 import { Destroyable } from '../../behaviors/Destroyable';
-import { DependencyContainer } from '../../containers/DependencyContainer';
-import { type ConversationMessageCollection } from '../../managers/ConversationsManager';
 import { filterNull } from '../../operators';
 import { DependencyError, UnimplementedError } from '../errors';
 
 import type {
+  ConversationMessageCollection,
+  ConversationsProvider
+} from '../../interfaces/Conversations';
+import type { GetAddressResponse } from '../types/address.types';
+import type { ResourceType } from '../types/common.types';
+import type {
   AddressHistory,
   AddressHistoryCollection,
-  GetAddressResponse,
   GetConversationMessageResponse,
-  ResourceType,
   TextMessage,
   TextMessageCollection
-} from '../interfaces';
+} from '../types/conversation.types';
 import type { CallState } from './types/call.types';
 
 type AddressState = GetAddressResponse;
 export class Address extends Destroyable {
   private initConversationMessages = async (): Promise<ConversationMessageCollection> => {
-    const { conversationManager } = DependencyContainer.instance;
-
     this._conversationMessages =
       this._conversationMessages ??
-      (await conversationManager.getConversationMessageCollection(this.id));
+      (await this.conversationManager.getConversationMessageCollection(this.id));
     if (this._conversationMessages.hasMore) {
       this._conversationMessages.loadMore();
     }
@@ -55,7 +55,7 @@ export class Address extends Destroyable {
   // Requires new Backend features
   // private _callsStates$ = this.createBehaviorSubject<CallState[]>([]);
 
-  constructor() {
+  constructor(private conversationManager: ConversationsProvider) {
     super();
   }
 
@@ -217,7 +217,7 @@ export class Address extends Destroyable {
   }
 
   public async sendText(text: string): Promise<void> {
-    return DependencyContainer.instance.conversationManager.sendText(text, this.id);
+    return this.conversationManager.sendText(text, this.id);
   }
 
   public get textMessage():
@@ -236,9 +236,7 @@ export class Address extends Destroyable {
           ({
             id: item.id,
             text: item.text,
-            fromAddress$: DependencyContainer.instance.directoryManager.get$(
-              item.from_fabric_address_id
-            )
+            fromAddressId: item.from_fabric_address_id
           }) as TextMessage
       );
     return this._textMessages$;
@@ -263,9 +261,7 @@ export class Address extends Destroyable {
             status: item.details.status,
             started: item.details.start_time,
             ended: item.details.end_time,
-            fromAddress$: DependencyContainer.instance.directoryManager.get$(
-              item.from_fabric_address_id
-            )
+            fromAddressId: item.from_fabric_address_id
           }) as AddressHistory
       );
     return this._history$;

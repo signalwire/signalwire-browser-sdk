@@ -2,7 +2,7 @@ import { Destroyable } from '../behaviors/Destroyable';
 import { getLogger } from '../utils/logger';
 
 import type { LocalStreamController } from './LocalStreamController';
-import type { RTCPeerConnectionPropose } from '../core/interfaces';
+import type { RTCPeerConnectionPropose } from '../core/types/call.types';
 
 const logger = getLogger();
 

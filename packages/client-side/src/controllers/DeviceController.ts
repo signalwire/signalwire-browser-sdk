@@ -4,6 +4,7 @@ import { Destroyable } from '../behaviors/Destroyable';
 import { PreferencesContainer } from '../containers/PreferencesContainer';
 import { getLogger } from '../utils/logger';
 
+import type { Device } from '../interfaces/Device';
 import type { Observable, Subscription } from 'rxjs';
 
 const logger = getLogger();
@@ -58,7 +59,7 @@ const selectDevice = (
   return selected;
 };
 
-export class DeviceController extends Destroyable {
+export class DeviceController extends Destroyable implements Device {
   private deviceChangeHandler = () => {
     logger.debug('[DeviceController] Device change detected');
     void this.enumerateDevices();

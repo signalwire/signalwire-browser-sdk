@@ -1264,7 +1264,7 @@ const subscribeToIncomingCalls = () => {
 };
 
 // Subscribe to connection state
-client['_isConnected$'].subscribe((isConnected: boolean) => {
+client.isConnected$.subscribe((isConnected: boolean) => {
   if (isConnected) {
     statusElement.textContent = 'Connected';
     statusElement.className = 'font-semibold text-green-600';

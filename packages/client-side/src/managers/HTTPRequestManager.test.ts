@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { HTTPRequestManager } from './HTTPRequestManager';
-import type { HTTPRequest, HTTPResponse, SDKCredential } from '../core/interfaces';
+import type { HTTPRequest, HTTPResponse, SDKCredential } from '../core/types/common.types';
 
 // Mock fetch function
 class MockFetch {

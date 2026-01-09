@@ -13,7 +13,6 @@ import {
 } from 'rxjs';
 
 import { Destroyable } from './Destroyable';
-import { DependencyContainer } from '../containers/DependencyContainer';
 import { GET_PARAMS } from '../managers/HTTPRequestManager';
 import { getLogger } from '../utils/logger';
 
@@ -23,6 +22,7 @@ import type {
   FetchController,
   Collection
 } from './types/collection.types';
+import type { HTTPRequestManager } from '../managers/HTTPRequestManager';
 import type { Observable, Subscription } from 'rxjs';
 
 const logger = getLogger();
@@ -35,7 +35,8 @@ export class Fetcher<T extends Entity = Entity> implements FetchController<Entit
 
   constructor(
     protected endpoint: string,
-    params: string
+    params: string,
+    protected http: HTTPRequestManager
   ) {
     this.nextUrl = `${this.endpoint}?${params}`;
   }
@@ -43,8 +44,7 @@ export class Fetcher<T extends Entity = Entity> implements FetchController<Entit
   public async next(): Promise<T[]> {
     if (!this.nextUrl) return [];
 
-    const { http } = DependencyContainer.instance;
-    const response = await http.request({
+    const response = await this.http.request({
       ...GET_PARAMS,
       url: this.nextUrl
     });
@@ -59,8 +59,7 @@ export class Fetcher<T extends Entity = Entity> implements FetchController<Entit
   }
 
   public async id(v: unknown): Promise<T | undefined> {
-    const { http } = DependencyContainer.instance;
-    const response = await http.request({
+    const response = await this.http.request({
       ...GET_PARAMS,
       url: `${this.endpoint}/${String(v)}`
     });

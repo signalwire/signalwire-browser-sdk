@@ -9,3 +9,4 @@ export type * from './rpc.types';
 export type * from './media.types';
 export type * from './address.types';
 export type * from './subscriber.types';
+export type * from './conversation.types';

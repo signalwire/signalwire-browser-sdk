@@ -3,10 +3,10 @@
 // =============================================================================
 // This file contains types extracted from Call.ts for better organization.
 
-import type { MediaOptions } from '../../../controllers/RTCPeerConnectionController';
-import type { MediaDirections, VideoPosition } from '../../interfaces';
+import type { JSONRPCResponse } from '../../RPCMessages/types/base';
 import type { LayoutLayer } from '../../RPCMessages/types/common';
-import type { SelfParticipant } from '../Participant';
+import type { VideoPosition } from '../../types/call.types';
+import type { MediaOptions, MediaDirections } from '../../types/media.types';
 import type { Observable } from 'rxjs';
 
 // =============================================================================
@@ -75,8 +75,8 @@ export interface CallInterface extends CallState {
   readonly capabilities: string[];
   readonly mediaDirections$: Observable<MediaDirections>;
   readonly mediaDirections: MediaDirections;
-  readonly self$: Observable<SelfParticipant>;
-  readonly self: SelfParticipant | null;
+  readonly self$: Observable<unknown>;
+  readonly self: unknown;
   readonly to?: string;
   readonly direction: 'inbound' | 'outbound';
   readonly layouts$: Observable<string[]>;
@@ -105,4 +105,9 @@ export interface CallInterface extends CallState {
   toggleIncomingAudio(): Promise<void>;
   answer(): void;
   reject(): void;
+  executeMethod<T extends JSONRPCResponse = JSONRPCResponse>(
+    target: string,
+    method: string,
+    args: Record<string, unknown>
+  ): Promise<T>;
 }

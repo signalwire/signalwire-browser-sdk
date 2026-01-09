@@ -13,7 +13,7 @@ import type {
   CallDirection,
   CallPlayState,
   SignalingCallStates
-} from '../../interfaces';
+} from '../../types/call.types';
 
 // =============================================================================
 // SIGNALWIRE EVENT DATA INTERFACES (Inner event payloads)

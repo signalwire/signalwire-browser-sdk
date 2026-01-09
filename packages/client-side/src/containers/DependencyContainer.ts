@@ -1,3 +1,4 @@
+import { PreferencesContainer } from './PreferencesContainer';
 import { DeviceController } from '../controllers/DeviceController';
 import { DependencyError } from '../core/errors';
 import { DefaultLocalStorage } from '../dependencies/DefaultLocalStorage';
@@ -5,20 +6,34 @@ import { AttachManager } from '../managers/AttachManager';
 import { HTTPRequestManager } from '../managers/HTTPRequestManager';
 import { StorageManager } from '../managers/StorageManager';
 
-import type { NodeSocketAdapter, SDKCredential, WebSocketAdapter } from '../core/interfaces';
 import type { Subscriber } from '../core/model/Subscriber';
+import type {
+  NodeSocketAdapter,
+  SDKCredential,
+  WebSocketAdapter
+} from '../core/types/common.types';
 import type { Storage } from '../dependencies/interfaces';
-import type { ConversationsManager } from '../managers/ConversationsManager';
-import type { DirectoryManager } from '../managers/DirectoryManager';
+import type { ConversationsProvider } from '../interfaces/Conversations';
+import type { Dependency } from '../interfaces/Dependency';
+import type { Device } from '../interfaces/Device';
 
-export class DependencyContainer {
-  static get instance(): DependencyContainer {
+export class DependencyContainer implements Dependency {
+  static get instance(): Dependency {
     this._instance ??= new DependencyContainer();
     return this._instance;
   }
-  private _directoryManager?: DirectoryManager;
+  public static get attachManager(): AttachManager {
+    const instance = DependencyContainer.instance as DependencyContainer;
+    instance._attachManager ??= new AttachManager(
+      instance.storage,
+      instance.deviceController,
+      PreferencesContainer.instance.reconnectCallsTimeout,
+      instance.attachedCallsKey
+    );
+    return instance._attachManager;
+  }
 
-  private _conversationManager?: ConversationsManager;
+  private _conversationManager?: ConversationsProvider;
 
   private _subscriber?: Subscriber;
 
@@ -68,30 +83,14 @@ export class DependencyContainer {
     return this._httpRequestManager;
   }
 
-  public get attachManager(): AttachManager {
-    this._attachManager ??= new AttachManager();
-    return this._attachManager;
-  }
-
-  public get directoryManager(): DirectoryManager {
-    if (!this._directoryManager) {
-      throw new DependencyError('DirectoryManager');
-    }
-    return this._directoryManager;
-  }
-
-  public set directoryManager(directoryManager: DirectoryManager) {
-    this._directoryManager = directoryManager;
-  }
-
-  public get conversationManager(): ConversationsManager {
+  public get conversationManager(): ConversationsProvider {
     if (!this._conversationManager) {
       throw new DependencyError('ConversationsManager');
     }
     return this._conversationManager;
   }
 
-  public set conversationManager(conversationManager: ConversationsManager) {
+  public set conversationManager(conversationManager: ConversationsProvider) {
     this._conversationManager = conversationManager;
   }
 
@@ -106,9 +105,25 @@ export class DependencyContainer {
     this._webSocketConstructor = WebSocketConstructor;
   }
 
-  public get deviceController(): DeviceController {
+  public get deviceController(): Device {
     this._deviceController ??= new DeviceController();
     return this._deviceController;
+  }
+
+  public get authorizationStateKey(): string {
+    return `sw:${this.subscriberId}:as`;
+  }
+
+  public get protocolKey(): string {
+    return `sw:${this.subscriberId}:pt`;
+  }
+
+  public get attachedCallsKey(): string {
+    return `sw:${this.subscriberId}:att`;
+  }
+
+  public getSubscriberFromAddressId(): string {
+    return this.subscriber.addresses[0]?.id ?? '';
   }
 
   public set baseURL(baseURL: string) {

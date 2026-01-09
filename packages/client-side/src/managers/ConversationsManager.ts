@@ -3,15 +3,19 @@ import { map, tap, type Observable } from 'rxjs';
 import { POST_PARAMS } from './HTTPRequestManager';
 import { EntityCollection, Fetcher } from '../behaviors/Collection';
 import { DependencyContainer } from '../containers/DependencyContainer';
-import { PreferencesContainer } from '../containers/PreferencesContainer';
-import { ConversationError } from '../core';
+import { ConversationError } from '../core/errors';
 import { isConversationMessageMetadata } from '../core/RPCMessages/guards/events.guards';
 import { filterAs } from '../operators/filterEventAs';
 import { isString } from '../utils/isString';
 import { getLogger } from '../utils/logger';
 
 import type { ClientSessionManager } from './ClientSessionManager';
-import type { GetConversationMessageResponse, GetConversationResponse } from '../core/interfaces';
+import type { HTTPRequestManager } from './HTTPRequestManager';
+import type {
+  GetConversationMessageResponse,
+  GetConversationResponse
+} from '../core/types/conversation.types';
+import type { ConversationsProvider } from '../interfaces/Conversations';
 
 const logger = getLogger();
 
@@ -21,8 +25,11 @@ const toAddressId = (groupId: string): string => {
 };
 
 class ConversationMessagesFetcher extends Fetcher<GetConversationMessageResponse> {
-  constructor(public readonly groupId: string) {
-    super(`/api/fabric/conversations/${groupId}/messages`, 'page_size=100');
+  constructor(
+    public readonly groupId: string,
+    http: HTTPRequestManager
+  ) {
+    super(`/api/fabric/conversations/${groupId}/messages`, 'page_size=100', http);
   }
 }
 
@@ -35,29 +42,36 @@ class ConversationsFetcher extends Fetcher<GetConversationResponse> {
 
     address_id: toAddressId((item as GetConversationResponse).group_id)
   });
-  constructor() {
-    super(`/api/fabric/conversations`, 'page_size=100');
+  constructor(http: HTTPRequestManager) {
+    super(`/api/fabric/conversations`, 'page_size=100', http);
   }
 }
 
 export class ConversationMessageCollection extends EntityCollection<GetConversationMessageResponse> {
-  constructor(groupId: string, update$: Observable<Partial<GetConversationMessageResponse>>) {
-    super(new ConversationMessagesFetcher(groupId), update$);
+  constructor(
+    groupId: string,
+    update$: Observable<Partial<GetConversationMessageResponse>>,
+    http: HTTPRequestManager
+  ) {
+    super(new ConversationMessagesFetcher(groupId, http), update$);
   }
 }
 
 export class ConversationCollection extends EntityCollection<GetConversationResponse> {
-  constructor(update$: Observable<Partial<GetConversationResponse>>) {
-    super(new ConversationsFetcher(), update$);
+  constructor(update$: Observable<Partial<GetConversationResponse>>, http: HTTPRequestManager) {
+    super(new ConversationsFetcher(http), update$);
   }
 }
 
-export class ConversationsManager {
+export class ConversationsManager implements ConversationsProvider {
   private groupIds = new Map<string, string>();
+  private http: HTTPRequestManager;
 
-  constructor(private clientSession: ClientSessionManager) {}
+  constructor(private clientSession: ClientSessionManager) {
+    this.http = DependencyContainer.instance.http;
+  }
   private async join(addressId: string): Promise<string> {
-    const { subscriberFromAddressId } = PreferencesContainer.instance;
+    const subscriberFromAddressId = DependencyContainer.instance.getSubscriberFromAddressId();
     const { http } = DependencyContainer.instance;
 
     try {
@@ -106,7 +120,8 @@ export class ConversationsManager {
                 ...params
               }) as Partial<GetConversationMessageResponse>
           )
-        )
+        ),
+        this.http
       )
     );
   }
@@ -114,7 +129,7 @@ export class ConversationsManager {
   public async sendText(text: string, destinationAddressId: string): Promise<void> {
     const groupId =
       this.groupIds.get(destinationAddressId) ?? (await this.join(destinationAddressId));
-    const { subscriberFromAddressId } = PreferencesContainer.instance;
+    const subscriberFromAddressId = DependencyContainer.instance.getSubscriberFromAddressId();
     const { http } = DependencyContainer.instance;
 
     try {

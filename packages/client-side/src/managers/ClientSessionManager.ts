@@ -14,9 +14,7 @@ import {
   timeout
 } from 'rxjs';
 
-import { WebRTCCallSession } from '..';
-import { DependencyContainer } from '../containers/DependencyContainer';
-import { PreferencesContainer } from '../containers/PreferencesContainer';
+import { CallFactory } from './CallFactory';
 import {
   AuthStateHandlerError,
   CallCreateError,
@@ -37,8 +35,11 @@ import { filterAs } from '../operators/filterEventAs';
 import { throwOnRPCError } from '../operators/throwOnRPCError';
 import { getLogger } from '../utils/logger';
 
+import type { AttachManager } from './AttachManager';
+import type { StorageManager } from './StorageManager';
 import type { TransportManager } from './TransportManager';
-import type { SDKCredential, JSONSerializable } from '../core/interfaces';
+import type { WebRTCCallSession } from '../core/model/Call';
+import type { Directory } from '../core/model/Directory';
 import type { CallInterface, CallOptions } from '../core/model/types/call.types';
 import type {
   RPCConnectParams,
@@ -47,7 +48,10 @@ import type {
 } from '../core/RPCMessages';
 import type { JSONRPCRequest, JSONRPCResponse } from '../core/RPCMessages/types/base';
 import type { VertoInviteParams } from '../core/RPCMessages/types/verto';
+import type { SDKCredential, JSONSerializable } from '../core/types/common.types';
 import type { PendingRPCOptions } from '../core/utils';
+import type { CallSessionProvider } from '../interfaces/CallSessionProvider';
+import type { Device } from '../interfaces/Device';
 import type { Observable } from 'rxjs';
 
 const logger = getLogger();
@@ -68,8 +72,11 @@ export interface CreateCallOptions extends CallOptions {
   displayDirection?: string;
 }
 
-export class ClientSessionManager extends Destroyable {
+export class ClientSessionManager extends Destroyable implements CallSessionProvider {
+  private callFactory: CallFactory;
   private callCreateTimeout = 6000;
+  private readonly agent = `signalwire-typescript-sdk/1.0.0`;
+  private readonly eventAcks = true;
   public initialized$: Observable<boolean>;
   public authorization$ = this.createSubject<Authorization>();
   private authorizationState$ = this.createReplaySubject<string | undefined>(1);
@@ -79,8 +86,7 @@ export class ClientSessionManager extends Destroyable {
     minor: 0,
     revision: 0
   };
-  private readonly agent = `signalwire-typescript-sdk/1.0.0`;
-  private readonly eventAcks = true;
+  private _directory?: Directory;
 
   private _authenticated$ = this.createBehaviorSubject<boolean>(false);
 
@@ -90,9 +96,14 @@ export class ClientSessionManager extends Destroyable {
 
   constructor(
     private credential: SDKCredential,
-    private transport: TransportManager
+    private transport: TransportManager,
+    private readonly storage: StorageManager,
+    private readonly authorizationStateKey: string,
+    deviceController: Device,
+    attachManager: AttachManager
   ) {
     super();
+    this.callFactory = new CallFactory(this, deviceController, attachManager);
     this.initialized$ = defer(() => from(this.init())).pipe(
       shareReplay(1),
       takeUntil(this.destroyed$)
@@ -133,6 +144,15 @@ export class ClientSessionManager extends Destroyable {
 
   public get authenticated(): boolean {
     return this._authenticated$.value;
+  }
+
+  /**
+   * Set the directory instance
+   * Called by SubscriberClient after directory is created
+   * @internal
+   */
+  public setDirectory(directory: Directory): void {
+    this._directory = directory;
   }
 
   public async execute<T extends JSONRPCResponse = JSONRPCResponse>(
@@ -196,10 +216,8 @@ export class ClientSessionManager extends Destroyable {
   }
 
   private async loadAuthorizationStateFromStorage(): Promise<void> {
-    const { storage } = DependencyContainer.instance;
-    const { authorizationStateKey } = PreferencesContainer.instance;
     try {
-      const storedState = await storage.getItem<string>(authorizationStateKey);
+      const storedState = await this.storage.getItem<string>(this.authorizationStateKey);
       // Always emit a value, even if undefined, so combineLatest can proceed
       this.authorizationState$.next(storedState ?? undefined);
     } catch (error) {
@@ -210,13 +228,10 @@ export class ClientSessionManager extends Destroyable {
   }
 
   private async updateAuthorizationStateInStorage(authorizationState?: string): Promise<void> {
-    const { storage } = DependencyContainer.instance;
-    const { authorizationStateKey } = PreferencesContainer.instance;
-
     if (!authorizationState) {
       logger.debug('[Session] Removing authorization state from storage');
       try {
-        await storage.removeItem(authorizationStateKey);
+        await this.storage.removeItem(this.authorizationStateKey);
       } catch (error) {
         logger.error('Failed to remove authorization state from storage:', error);
         throw error;
@@ -226,7 +241,7 @@ export class ClientSessionManager extends Destroyable {
 
     try {
       logger.debug('[Session] Updating authorization state in storage');
-      await storage.setItem(authorizationStateKey, authorizationState);
+      await this.storage.setItem(this.authorizationStateKey, authorizationState);
       this.authorizationState$.next(authorizationState);
     } catch (error) {
       logger.error('Failed to retrieve authorization state from storage:', error);
@@ -313,10 +328,8 @@ export class ClientSessionManager extends Destroyable {
   }
 
   protected async updateAuthState(authorization_state: string): Promise<void> {
-    const { storage } = DependencyContainer.instance;
-    const { authorizationStateKey } = PreferencesContainer.instance;
     try {
-      await storage.setItem(authorizationStateKey, authorization_state);
+      await this.storage.setItem(this.authorizationStateKey, authorization_state);
     } catch (error) {
       logger.error('Failed to update authorization state in storage:', error);
       this.errors$.next(new AuthStateHandlerError(error));
@@ -444,19 +457,22 @@ export class ClientSessionManager extends Destroyable {
 
   private async createCall(options: CreateCallOptions = {}): Promise<WebRTCCallSession> {
     try {
+      if (!this._directory) {
+        throw new DependencyError('Directory not initialized');
+      }
+
       const addressName = buildAddressNameFromOptions(options);
-      const addressId =
-        await DependencyContainer.instance.directoryManager.findAddressIdByName(addressName);
+      const addressId = await this._directory.findAddressIdByName(addressName);
       if (!addressId) {
         throw new DependencyError(`Address name: ${addressName} not found`);
       }
 
-      const address = DependencyContainer.instance.directoryManager.get(addressId);
+      const address = this._directory.get(addressId);
       if (!address) {
         throw new DependencyError(`Address ID: ${addressId} not found`);
       }
 
-      const callSession = new WebRTCCallSession(this, address, {
+      const callSession = this.callFactory.createCall(address, {
         ...options
       });
 

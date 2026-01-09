@@ -1,7 +1,6 @@
 import { filter, firstValueFrom, map, merge, race, take, takeUntil, timeout } from 'rxjs';
 
 import { Destroyable } from '../behaviors/Destroyable';
-import { DependencyContainer } from '../containers/DependencyContainer';
 import { PreferencesContainer } from '../containers/PreferencesContainer';
 import { RTCPeerConnectionController } from '../controllers/RTCPeerConnectionController';
 import { INVITE_VERSION } from '../core/constants';
@@ -26,8 +25,7 @@ import { filterNull } from '../operators/filterNull';
 import { getValueFrom } from '../utils/getValueFrom';
 import { getLogger } from '../utils/logger';
 
-import type { MediaOptions } from '../controllers/RTCPeerConnectionController';
-import type { MediaDirections, RTCPeerConnectionPropose, VertoMethod } from '../core/interfaces';
+import type { AttachManager } from './AttachManager';
 import type { WebRTCCallSession } from '../core/model/Call';
 import type { VertoRPCMessage } from '../core/RPCMessages';
 import type {
@@ -44,6 +42,10 @@ import type {
   VertoMediaParamsParams,
   VertoPingParams
 } from '../core/RPCMessages/types/verto';
+import type { RTCPeerConnectionPropose } from '../core/types/call.types';
+import type { MediaOptions, MediaDirections } from '../core/types/media.types';
+import type { VertoMethod } from '../core/types/rpc.types';
+import type { WebRTCVertoManagerProvider } from '../interfaces/WebRTCVertoManagerProvider';
 import type { BehaviorSubject, Observable } from 'rxjs';
 
 const logger = getLogger();
@@ -60,7 +62,7 @@ export abstract class VertoManager extends Destroyable {
     super.destroy();
   }
 }
-export class WebRTCVertoManager extends VertoManager {
+export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManagerProvider {
   public mediaDirections$!: Observable<MediaDirections>;
   public localStream$!: Observable<MediaStream>;
   public remoteStream$!: Observable<MediaStream>;
@@ -76,6 +78,7 @@ export class WebRTCVertoManager extends VertoManager {
 
   constructor(
     protected webRtcCallSession: WebRTCCallSession,
+    private readonly attachManager: AttachManager,
     options: WebRTCVertoManagerOptions = {}
   ) {
     super(webRtcCallSession);
@@ -169,7 +172,7 @@ export class WebRTCVertoManager extends VertoManager {
     });
 
     this.subscribeTo(this.vertoPing$, (vertoPing: VertoPingParams) => {
-      void DependencyContainer.instance.attachManager.attach(this.webRtcCallSession);
+      void this.attachManager.attach(this.webRtcCallSession);
       void this.sendVertoPong(vertoPing);
     });
   }
@@ -309,7 +312,7 @@ export class WebRTCVertoManager extends VertoManager {
         this.webRtcCallSession.addCallId(callId);
       }
       this._signalingStatus$.next('ringing');
-      void DependencyContainer.instance.attachManager.attach(this.webRtcCallSession);
+      void this.attachManager.attach(this.webRtcCallSession);
       logger.info('[WebRTCManager] Verto invite successful');
       logger.debug(
         `[WebRTCManager] nodeid: ${this._nodeId$.value}, selfId: ${this._selfId$.value}`
@@ -410,7 +413,7 @@ export class WebRTCVertoManager extends VertoManager {
 
   private setupVertoByeHandler() {
     this.subscribeTo(this.vertoBye$, () => {
-      void DependencyContainer.instance.attachManager.dettach(this.webRtcCallSession);
+      void this.attachManager.dettach(this.webRtcCallSession);
       this.callSession?.destroy();
     });
   }
@@ -462,7 +465,7 @@ export class WebRTCVertoManager extends VertoManager {
         await rtcPeerConnectionController.updateAnswerStatus({
           status: 'sent'
         });
-        await DependencyContainer.instance.attachManager.attach(this.webRtcCallSession);
+        await this.attachManager.attach(this.webRtcCallSession);
       } catch (error) {
         logger.error('[WebRTCManager] Error sending Verto answer:', error);
         await rtcPeerConnectionController.updateAnswerStatus({
@@ -676,7 +679,7 @@ export class WebRTCVertoManager extends VertoManager {
     }
   }
   public async bye(cause?: VertoByeCause): Promise<void> {
-    void DependencyContainer.instance.attachManager.dettach(this.webRtcCallSession);
+    void this.attachManager.dettach(this.webRtcCallSession);
     const rtcPeerConnController = this._rtcPeerConnectionsMap.get(this.webRtcCallSession.id);
     if (rtcPeerConnController) {
       await this.executeVertoBye(rtcPeerConnController, cause);

@@ -150,7 +150,14 @@ export default tseslint.config(
       ],
       'import/no-duplicates': 'error',
       'import/no-unresolved': 'off', // TypeScript handles this
-      'import/no-cycle': 'error',
+      'import/no-cycle': [
+        'error',
+        {
+          maxDepth: 10,
+          ignoreExternal: true,
+          allowUnsafeDynamicCyclicDependency: false
+        }
+      ],
       'import/no-self-import': 'error',
       'import/newline-after-import': 'error',
 

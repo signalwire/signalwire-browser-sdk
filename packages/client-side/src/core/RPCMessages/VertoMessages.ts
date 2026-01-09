@@ -1,6 +1,6 @@
 import { buildRPCRequest, makeRPCResponse } from './helpers';
 
-import type { VertoMethod } from '../interfaces';
+import type { VertoMethod } from '../types/rpc.types';
 import type { JSONRPCResponse } from './types/base';
 import type { WebrtcVertoParams, WebrtcVertoRequest } from './types/methods';
 import type { VertoByeCause } from './types/verto';

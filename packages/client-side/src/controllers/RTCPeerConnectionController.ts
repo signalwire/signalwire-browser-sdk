@@ -22,26 +22,17 @@ import { TransceiverController } from './TransceiverController';
 import { Destroyable } from '../behaviors/Destroyable';
 import { DependencyContainer } from '../containers/DependencyContainer';
 import { PreferencesContainer } from '../containers/PreferencesContainer';
-import { DependencyError } from '../core';
+import { DependencyError } from '../core/errors';
 import { isValidLocalDescription } from '../helpers/SDPHelper';
 import { filterNull } from '../operators';
 import { getLogger } from '../utils/logger';
 
-import type { RTCPeerConnectionPropose, RTCPeerConnectionType } from '../core/interfaces';
+import type { RTCPeerConnectionPropose, RTCPeerConnectionType } from '../core/types/call.types';
+import type { MediaOptions } from '../core/types/media.types';
 import type { Observable } from 'rxjs';
 
 const logger = getLogger();
 
-export interface MediaOptions {
-  audio?: boolean;
-  video?: boolean;
-  inputAudioDeviceConstraints?: MediaTrackConstraints;
-  inputVideoDeviceConstraints?: MediaTrackConstraints;
-  inputAudioStream?: MediaStream;
-  inputVideoStream?: MediaStream;
-  receiveAudio?: boolean;
-  receiveVideo?: boolean;
-}
 export interface RTCPeerConnectionControllerOptions extends MediaOptions {
   callId?: string;
 

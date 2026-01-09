@@ -2,22 +2,33 @@ import { distinctUntilChanged, map } from 'rxjs/operators';
 
 import { Destroyable } from '../../behaviors/Destroyable';
 import { PreferencesContainer } from '../../containers/PreferencesContainer';
-import { DependencyContainer } from '../../containers/DependencyContainer';
 import { filterNull } from '../../operators/filterNull';
 import { getLogger } from '../../utils/logger';
 import { UnimplementedError } from '../errors';
 import { toggleDeafMethod, toggleHandraiseMethod } from '../RPCMessages/utils';
 
-import type { MediaOptions } from '../../controllers/RTCPeerConnectionController';
-import type { ScreenShareStatus } from '../../managers/types/verto-manager.types';
-import type { WebRTCVertoManager } from '../../managers/VertoManager';
-import type { VideoPosition } from '../interfaces';
-import type { WebRTCCallSession } from './Call';
 import type { SelectDeviceOptions } from './types/participant.types';
+import type { Device } from '../../interfaces/Device';
+import type { VertoManager } from '../../interfaces/VertoManager';
+import type { ScreenShareStatus } from '../../managers/types/verto-manager.types';
+import type { JSONRPCResponse } from '../RPCMessages/types/base';
 import type { Member, LayoutLayer } from '../RPCMessages/types/common';
+import type { VideoPosition } from '../types/call.types';
+import type { MediaOptions } from '../types/media.types';
 import type { Observable } from 'rxjs';
 
 const logger = getLogger();
+
+/**
+ * Callback type for executing call methods
+ * Injected to avoid circular dependency with Call class
+ */
+export type ExecuteMethod = <T extends JSONRPCResponse = JSONRPCResponse>(
+  target: string,
+  method: string,
+  args: Record<string, unknown>
+) => Promise<T>;
+
 export class Capabilities extends Destroyable {
   // Define capabilities properties and methods here
 }
@@ -32,7 +43,8 @@ export class Participant extends Destroyable {
   private _state$ = this.createBehaviorSubject<Partial<ParticipantState>>(initialState);
   constructor(
     id: string,
-    protected call: WebRTCCallSession
+    protected executeMethod: ExecuteMethod,
+    protected deviceController: Device
   ) {
     super();
     this.id = id;
@@ -306,31 +318,31 @@ export class Participant extends Destroyable {
   public async toggleDeaf(): Promise<void> {
     const method = toggleDeafMethod(this.deaf);
     const params = {};
-    await this.call.executeMethod(this.id, method, params);
+    await this.executeMethod(this.id, method, params);
   }
 
   public async toggleHandraise(): Promise<void> {
-    await this.call.executeMethod(this.id, toggleHandraiseMethod(this.handraised), {});
+    await this.executeMethod(this.id, toggleHandraiseMethod(this.handraised), {});
   }
 
   public async mute(): Promise<void> {
-    await this.call.executeMethod(this.id, 'call.mute', { channels: ['audio'] });
+    await this.executeMethod(this.id, 'call.mute', { channels: ['audio'] });
   }
 
   public async unmute(): Promise<void> {
-    await this.call.executeMethod(this.id, 'call.unmute', { channels: ['audio'] });
+    await this.executeMethod(this.id, 'call.unmute', { channels: ['audio'] });
   }
 
   public async muteVideo(): Promise<void> {
-    await this.call.executeMethod(this.id, 'call.mute', { channels: ['video'] });
+    await this.executeMethod(this.id, 'call.mute', { channels: ['video'] });
   }
 
   public async unmuteVideo(): Promise<void> {
-    await this.call.executeMethod(this.id, 'call.unmute', { channels: ['video'] });
+    await this.executeMethod(this.id, 'call.unmute', { channels: ['video'] });
   }
 
   public async toggleEchoCancellation(): Promise<void> {
-    await this.call.executeMethod(this.id, 'call.audioflags.set', {
+    await this.executeMethod(this.id, 'call.audioflags.set', {
       echo_cancellation: !this.echoCancellation,
       auto_gain: this.autoGain,
       noise_suppression: this.noiseSuppression
@@ -338,7 +350,7 @@ export class Participant extends Destroyable {
   }
 
   public async toggleAudioInputAutoGain(): Promise<void> {
-    await this.call.executeMethod(this.id, 'call.audioflags.set', {
+    await this.executeMethod(this.id, 'call.audioflags.set', {
       echo_cancellation: this.echoCancellation,
       auto_gain: !this.autoGain,
       noise_suppression: this.noiseSuppression
@@ -346,7 +358,7 @@ export class Participant extends Destroyable {
   }
 
   public async toggleNoiseSuppression(): Promise<void> {
-    await this.call.executeMethod(this.id, 'call.audioflags.set', {
+    await this.executeMethod(this.id, 'call.audioflags.set', {
       echo_cancellation: this.echoCancellation,
       auto_gain: this.autoGain,
       noise_suppression: !this.noiseSuppression
@@ -360,35 +372,35 @@ export class Participant extends Destroyable {
   }
 
   public async setAudioInputSensitivity(value: number): Promise<void> {
-    await this.call.executeMethod(this.id, 'call.microphone.sensitivity.set', {
+    await this.executeMethod(this.id, 'call.microphone.sensitivity.set', {
       sensitivity: value
     });
   }
 
   public async setAudioInputVolume(value: number): Promise<void> {
-    await this.call.executeMethod(this.id, 'call.microphone.volume.set', {
+    await this.executeMethod(this.id, 'call.microphone.volume.set', {
       volume: value
     });
   }
 
   public async setAudioOutputVolume(value: number): Promise<void> {
-    await this.call.executeMethod(this.id, 'call.speaker.volume.set', {
+    await this.executeMethod(this.id, 'call.speaker.volume.set', {
       volume: value
     });
   }
 
   public async setPosition(value: VideoPosition): Promise<void> {
-    await this.call.executeMethod(this.id, 'call.member.position.set', {
+    await this.executeMethod(this.id, 'call.member.position.set', {
       position: value
     });
   }
 
   public async remove(): Promise<void> {
-    await this.call.executeMethod(this.id, 'call.member.remove', {});
+    await this.executeMethod(this.id, 'call.member.remove', {});
   }
 
   public async end(): Promise<void> {
-    await this.call.executeMethod(this.id, 'call.end', {});
+    await this.executeMethod(this.id, 'call.end', {});
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
@@ -409,8 +421,9 @@ export class Participant extends Destroyable {
   }
 
   public destroy(): void {
-    //@ts-expect-error -- avoiding circular references
-    this.call = undefined;
+    // Cleanup callback reference - intentionally breaking type safety for cleanup
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-explicit-any
+    this.executeMethod = undefined as any;
     super.destroy();
   }
 }
@@ -418,10 +431,11 @@ export class Participant extends Destroyable {
 export class SelfParticipant extends Participant {
   constructor(
     id: string,
-    protected call: WebRTCCallSession,
-    protected vertoManager: WebRTCVertoManager
+    executeMethod: ExecuteMethod,
+    private vertoManager: VertoManager,
+    deviceController: Device
   ) {
-    super(id, call);
+    super(id, executeMethod, deviceController);
   }
 
   public async startScreenShare(): Promise<void> {
@@ -491,7 +505,7 @@ export class SelfParticipant extends Participant {
   }
 
   public selectAudioInputDevice(device: MediaDeviceInfo, options: SelectDeviceOptions = {}): void {
-    DependencyContainer.instance.deviceController.setSelectedAudioInputDevice(device);
+    this.deviceController.setSelectedAudioInputDevice(device);
     if (options.savePreference) {
       PreferencesContainer.instance.preferredAudioInput = device;
     }
@@ -509,7 +523,7 @@ export class SelfParticipant extends Participant {
   }
 
   public selectVideoInputDevice(device: MediaDeviceInfo, options: SelectDeviceOptions = {}): void {
-    DependencyContainer.instance.deviceController.setSelectedVideoInputDevice(device);
+    this.deviceController.setSelectedVideoInputDevice(device);
     if (options.savePreference) {
       PreferencesContainer.instance.preferredVideoInput = device;
     }
@@ -520,7 +534,7 @@ export class SelfParticipant extends Participant {
   }
 
   public selectAudioOutputDevice(device: MediaDeviceInfo, options: SelectDeviceOptions = {}): void {
-    DependencyContainer.instance.deviceController.setSelectedAudioOutputDevice(device);
+    this.deviceController.setSelectedAudioOutputDevice(device);
     if (options.savePreference) {
       PreferencesContainer.instance.preferredAudioOutput = device;
     }

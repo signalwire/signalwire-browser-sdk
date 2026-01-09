@@ -1,14 +1,17 @@
 import { defer, from, shareReplay, takeUntil } from 'rxjs';
 
 import { Destroyable } from './Destroyable';
-import { DependencyContainer } from '../containers/DependencyContainer';
 
+import type { HTTPRequestManager } from '../managers/HTTPRequestManager';
 import type { Observable } from 'rxjs';
 
 export abstract class Fetchable<T = unknown> extends Destroyable {
   public fetched$: Observable<boolean>;
 
-  constructor(public fromPath: string) {
+  constructor(
+    public fromPath: string,
+    protected http: HTTPRequestManager
+  ) {
     super();
     this.fetched$ = defer(() => from(this.fetch())).pipe(
       shareReplay(1),
@@ -19,8 +22,7 @@ export abstract class Fetchable<T = unknown> extends Destroyable {
   protected abstract populateInstance(data: T): void;
 
   private async fetch(): Promise<boolean> {
-    const { http } = DependencyContainer.instance;
-    const response = await http.request({
+    const response = await this.http.request({
       url: this.fromPath,
       method: 'GET',
       headers: {

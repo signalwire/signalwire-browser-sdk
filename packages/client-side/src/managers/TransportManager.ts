@@ -13,10 +13,9 @@ import {
   timeout
 } from 'rxjs';
 
-import { DependencyContainer } from '../containers/DependencyContainer';
 import { PreferencesContainer } from '../containers/PreferencesContainer';
 import { WebSocketController } from '../controllers/WebSocketController';
-import { TransportConnectionError } from '../core';
+import { TransportConnectionError } from '../core/errors';
 import { RPCEventAckResponse, RPCPingResponse } from '../core/RPCMessages';
 import { isJSONRPCRequest, isJSONRPCResponse } from '../core/RPCMessages/guards/base.guards';
 import { isSignalwireRequest } from '../core/RPCMessages/guards/events.guards';
@@ -24,8 +23,13 @@ import { isSignalwirePingRequest } from '../core/RPCMessages/guards/methods.guar
 import { Destroyable, PendingRPC } from '../core/utils';
 import { getLogger } from '../utils/logger';
 
-import type { JSONSerializable } from '../core/interfaces';
+import type { StorageManager } from './StorageManager';
 import type { JSONRPCRequest, JSONRPCResponse } from '../core/RPCMessages/types/base';
+import type {
+  JSONSerializable,
+  WebSocketAdapter,
+  NodeSocketAdapter
+} from '../core/types/common.types';
 import type { PendingRPCOptions } from '../core/utils';
 import type { Observable, OperatorFunction } from 'rxjs';
 
@@ -71,18 +75,25 @@ export class TransportManager extends Destroyable {
       return true;
     });
   };
-  private _webSocketConnections = new WebSocketController(
-    DependencyContainer.instance.WebSocket,
-    PreferencesContainer.instance.relayHost ?? DependencyContainer.instance.relayHost,
-    this.outgoingMessages$,
-    {
-      connectionTimeout: PreferencesContainer.instance.connectionTimeout,
-      reconnectDelayMin: PreferencesContainer.instance.reconnectDelayMin,
-      reconnectDelayMax: PreferencesContainer.instance.reconnectDelayMax
-    }
-  );
-  constructor() {
+  private _webSocketConnections!: WebSocketController;
+
+  constructor(
+    private readonly storage: StorageManager,
+    private readonly protocolKey: string,
+    webSocketConstructor: WebSocketAdapter | NodeSocketAdapter,
+    relayHost: string
+  ) {
     super();
+    this._webSocketConnections = new WebSocketController(
+      webSocketConstructor,
+      relayHost,
+      this.outgoingMessages$,
+      {
+        connectionTimeout: PreferencesContainer.instance.connectionTimeout,
+        reconnectDelayMin: PreferencesContainer.instance.reconnectDelayMin,
+        reconnectDelayMax: PreferencesContainer.instance.reconnectDelayMax
+      }
+    );
     this.initialized$ = defer(() => from(this._init())).pipe(
       shareReplay(1),
       takeUntil(this.destroyed$)
@@ -220,10 +231,8 @@ export class TransportManager extends Destroyable {
     this._webSocketConnections.destroy();
   }
   private async _loadProtocolFromStorage(): Promise<void> {
-    const { storage } = DependencyContainer.instance;
-    const { protocolKey } = PreferencesContainer.instance;
     try {
-      const storedProtocol = await storage.getItem<string>(protocolKey);
+      const storedProtocol = await this.storage.getItem<string>(this.protocolKey);
       this.protocol$.next(storedProtocol ?? undefined);
     } catch (error) {
       logger.error('Failed to retrieve protocol from storage:', error);
@@ -232,12 +241,9 @@ export class TransportManager extends Destroyable {
   }
 
   private async _updateProtocolInStorage(protocol: string | undefined): Promise<void> {
-    const { storage } = DependencyContainer.instance;
-    const { protocolKey } = PreferencesContainer.instance;
-
     if (!protocol) {
       try {
-        await storage.removeItem(protocolKey);
+        await this.storage.removeItem(this.protocolKey);
       } catch (error) {
         logger.error('Failed to remove protocol from storage:', error);
         throw error;
@@ -246,9 +252,9 @@ export class TransportManager extends Destroyable {
     }
 
     try {
-      const storedProtocol = await storage.getItem<string>(protocolKey);
+      const storedProtocol = await this.storage.getItem<string>(this.protocolKey);
       if (!storedProtocol || storedProtocol !== protocol) {
-        await storage.setItem(protocolKey, protocol);
+        await this.storage.setItem(this.protocolKey, protocol);
       }
     } catch (error) {
       logger.error('Failed to update protocol in storage:', error);

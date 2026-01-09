@@ -1,6 +1,6 @@
 import { map, type OperatorFunction } from 'rxjs';
 
-import { JSONRPCError } from '../core';
+import { JSONRPCError } from '../core/errors';
 import { getLogger } from '../utils/logger';
 
 import type { JSONRPCResponse } from '../core/RPCMessages/types/base';

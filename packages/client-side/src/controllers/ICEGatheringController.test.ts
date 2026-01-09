@@ -47,6 +47,10 @@ class MockRTCPeerConnection {
   connectionState: RTCPeerConnectionState = 'new';
   localDescription: MockRTCSessionDescription | null = null;
   private eventListeners = new Map<string, Set<EventListener>>();
+  private configuration: RTCConfiguration = {
+    iceServers: [],
+    iceTransportPolicy: 'all'
+  };
 
   onicecandidate: ((event: RTCPeerConnectionIceEvent) => void) | null = null;
   onicegatheringstatechange: ((event: Event) => void) | null = null;
@@ -63,6 +67,14 @@ class MockRTCPeerConnection {
   });
 
   restartIce = vi.fn();
+
+  getConfiguration = vi.fn(() => {
+    return { ...this.configuration };
+  });
+
+  setConfiguration = vi.fn((config: RTCConfiguration) => {
+    this.configuration = { ...this.configuration, ...config };
+  });
 
   dispatchEvent = vi.fn((event: Event) => {
     const listeners = this.eventListeners.get(event.type);

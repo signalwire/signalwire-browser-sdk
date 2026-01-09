@@ -4,7 +4,7 @@
 // This file contains shared entity types and common interfaces used across
 // multiple parts of the SignalWire messaging protocol.
 
-import type { VideoPosition } from '../../interfaces';
+import type { VideoPosition } from '../../types/call.types';
 
 // =============================================================================
 // SHARED/COMMON INTERFACES

@@ -7,6 +7,7 @@ import { ClientPreferences, PreferencesContainer } from '../containers/Preferenc
 import { DependencyError, InvalidCredentialsError, UnexpectedError } from '../core/errors';
 import { Subscriber } from '../core/model/Subscriber';
 import { RPCExecute } from '../core/RPCMessages';
+import { AttachManager } from '../managers/AttachManager';
 import { ClientSessionManager, ClientSession } from '../managers/ClientSessionManager';
 import { ConversationsManager } from '../managers/ConversationsManager';
 import { DirectoryManager } from '../managers/DirectoryManager';
@@ -14,12 +15,17 @@ import { TransportManager } from '../managers/TransportManager';
 import { isBrowser } from '../utils/isBrowser';
 import { getLogger } from '../utils/logger';
 
-import type { DeviceController } from '../controllers/DeviceController';
-import type { MediaOptions } from '../controllers/RTCPeerConnectionController';
-import type { NodeSocketAdapter, SDKCredential, WebSocketAdapter } from '../core/interfaces';
 import type { Address } from '../core/model/Address';
+import type { Directory } from '../core/model/Directory';
 import type { CallInterface } from '../core/model/types/call.types';
+import type {
+  NodeSocketAdapter,
+  SDKCredential,
+  WebSocketAdapter
+} from '../core/types/common.types';
+import type { MediaOptions } from '../core/types/media.types';
 import type { Storage } from '../dependencies/interfaces';
+import type { Device } from '../interfaces/Device';
 
 const logger = getLogger();
 
@@ -44,11 +50,12 @@ export interface DialOptions extends MediaOptions {
 class SubscriberClient extends Destroyable {
   public preferences = new ClientPreferences();
   public subscriber!: Subscriber;
-  private _directory?: DirectoryManager;
+  private _directory?: Directory;
   private _transport!: TransportManager;
   private _clientSession!: ClientSessionManager;
   private _publicSession!: ClientSession;
-  private _deviceController!: DeviceController;
+  private _deviceController!: Device;
+  private _attachManager?: AttachManager;
   private _isConnected$ = this.createBehaviorSubject<boolean>(false);
   private _isRegistered$ = this.createBehaviorSubject<boolean>(false);
   private _options: SubscriberClientOptions = {};
@@ -107,10 +114,10 @@ class SubscriberClient extends Destroyable {
 
   private async init() {
     // Initialize subscriber first (before transport) to fetch subscriber info
-    this.subscriber = new Subscriber();
+    this.subscriber = new Subscriber(DependencyContainer.instance.http);
 
     if (this._options.skipReconnect) {
-      await DependencyContainer.instance.attachManager.flush();
+      await DependencyContainer.attachManager.flush();
     }
 
     if (!this._options.skipConnection) {
@@ -127,9 +134,13 @@ class SubscriberClient extends Destroyable {
   }
 
   private async handleAttachments() {
+    if (!this._attachManager) {
+      logger.error('[SubscriberClient] AttachManager not initialized');
+      return;
+    }
     try {
       await this.waitAuthentication();
-      await DependencyContainer.instance.attachManager.reattachCalls(this._clientSession);
+      await this._attachManager.reattachCalls(this._clientSession);
     } catch (error) {
       logger.error('[SubscriberClient] Failed to reattach calls:', error);
     }
@@ -157,23 +168,51 @@ class SubscriberClient extends Destroyable {
     }
 
     // Now initialize transport and session with subscriber ID available
-    this._transport = new TransportManager();
+    const deps = DependencyContainer.instance;
+    this._transport = new TransportManager(
+      deps.storage,
+      deps.protocolKey,
+      deps.WebSocket,
+      PreferencesContainer.instance.relayHost ?? deps.relayHost
+    );
+
+    // Create AttachManager (needed by CallFactory -> VertoManager)
+    this._attachManager = new AttachManager(
+      deps.storage,
+      deps.deviceController,
+      PreferencesContainer.instance.reconnectCallsTimeout,
+      deps.attachedCallsKey
+    );
+
     this._clientSession = new ClientSessionManager(
-      DependencyContainer.instance.credential,
-      this._transport
+      deps.credential,
+      this._transport,
+      deps.storage,
+      deps.authorizationStateKey,
+      deps.deviceController,
+      this._attachManager
     );
     this._publicSession = new ClientSession(this._clientSession);
 
     await this._clientSession.connect();
-    this._directory = new DirectoryManager(this._clientSession);
-    DependencyContainer.instance.directoryManager = this._directory;
+
+    // Create conversationManager first to inject into DirectoryManager
     DependencyContainer.instance.conversationManager = new ConversationsManager(
       this._clientSession
     );
+
+    // Create directory with all dependencies injected
+    this._directory = new DirectoryManager(
+      DependencyContainer.instance.http,
+      this._clientSession,
+      DependencyContainer.instance.conversationManager
+    );
+    this._clientSession.setDirectory(this._directory);
+
     this._isConnected$.next(true);
   }
 
-  public get directory(): DirectoryManager {
+  public get directory(): Directory {
     if (!this._directory) {
       throw new DependencyError('Client not connected');
     }

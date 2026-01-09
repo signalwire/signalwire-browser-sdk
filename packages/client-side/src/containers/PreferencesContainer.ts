@@ -1,5 +1,3 @@
-import { DependencyContainer } from './DependencyContainer';
-import { InvalidParams } from '../core';
 import {
   DEFAULT_CONNECTION_TIMEOUT_MS,
   DEFAULT_DEVICE_DEBOUNCE_TIME_MS,
@@ -12,27 +10,41 @@ import {
 } from '../core/constants';
 import { fromMsToSec, fromSecToMs } from '../utils/time';
 
-import type { MediaOptions } from '../controllers/RTCPeerConnectionController';
+import type { MediaOptions } from '../core/types/media.types';
 
 export interface Preferences {
   connectionTimeout: number;
   reconnectDelayMin: number;
   reconnectDelayMax: number;
-  relayHost: string;
+  reconnectCallsTimeout: number;
+  relayHost?: string;
   receiveVideo: boolean;
   receiveAudio: boolean;
-  preferredAudioInput?: MediaDeviceInfo | null;
-  preferredAudioOutput?: MediaDeviceInfo | null;
-  preferredVideoInput?: MediaDeviceInfo | null;
-  inputAudioConstraints?: MediaTrackConstraints;
-  inputVideoConstraints?: MediaTrackConstraints;
-  disableUdpIceServers?: boolean;
-  relayOnly?: boolean;
-  iceCandidateTimeout?: number;
-  iceGatheringTimeout?: number;
+  preferredAudioInput: MediaDeviceInfo | null;
+  preferredAudioOutput: MediaDeviceInfo | null;
+  preferredVideoInput: MediaDeviceInfo | null;
+  inputAudioDeviceConstraints: MediaTrackConstraints | undefined;
+  inputVideoDeviceConstraints: MediaTrackConstraints | undefined;
+  disableUdpIceServers: boolean;
+  relayOnly: boolean;
+  iceCandidateTimeout: number;
+  iceGatheringTimeout: number;
+  deviceDebounceTime: number;
+  devicePollingInterval: number;
+  iceServers?: RTCIceServer[];
+  enableDeviceMonitoring: boolean;
+  defaultSubscriberClientOptions: {
+    skipConnection: boolean;
+    skipRegister: boolean;
+  };
+  inviteSubscribeScreenshare: string[];
+  inviteSubscribeAdditionalDevice: string[];
+  inviteSubscribeMainDevice: string[];
+  userVariables: Record<string, unknown>;
+  readonly preferredMediaOptions: MediaOptions;
 }
-export class PreferencesContainer {
-  static get instance(): PreferencesContainer {
+export class PreferencesContainer implements Preferences {
+  static get instance(): Preferences {
     this._instance ??= new PreferencesContainer();
     return this._instance;
   }
@@ -81,30 +93,9 @@ export class PreferencesContainer {
   private _inputAudioDeviceConstraints?: MediaTrackConstraints;
   private _inputVideoDeviceConstraints?: MediaTrackConstraints;
   private static _instance?: PreferencesContainer;
-  private _subscriberFromAddressId?: string;
 
   private constructor() {
     // Private constructor to enforce singleton pattern
-  }
-
-  public get subscriberFromAddressId(): string {
-    const { subscriber } = DependencyContainer.instance;
-    const subscriberAddressId = subscriber.addresses[0];
-    return this._subscriberFromAddressId ?? subscriberAddressId.id;
-  }
-  public set subscriberFromAddressId(value: string) {
-    const { subscriber } = DependencyContainer.instance;
-    const validAddressesId = subscriber.addresses.map((address) => address.id);
-    if (!validAddressesId.includes(value)) {
-      throw new InvalidParams('Invalid subscriber address ID');
-    }
-    this._subscriberFromAddressId = value;
-  }
-
-  private get preferredAudioInputConstraints(): MediaTrackConstraints | undefined {
-    return DependencyContainer.instance.deviceController.deviceInfoToConstraints(
-      this.preferredAudioInput
-    );
   }
 
   public get preferredMediaOptions(): MediaOptions {
@@ -116,26 +107,8 @@ export class PreferencesContainer {
     };
   }
 
-  get authorizationStateKey(): string {
-    const { subscriberId } = DependencyContainer.instance;
-    return `sw:${subscriberId}:as`;
-  }
-
-  get protocolKey(): string {
-    const { subscriberId } = DependencyContainer.instance;
-    return `sw:${subscriberId}:pt`;
-  }
-
-  get attachedCallsKey(): string {
-    const { subscriberId } = DependencyContainer.instance;
-    return `sw:${subscriberId}:att`;
-  }
-
   get inputAudioDeviceConstraints(): MediaTrackConstraints | undefined {
-    return {
-      ...this.preferredAudioInputConstraints,
-      ...this._inputAudioDeviceConstraints
-    };
+    return this._inputAudioDeviceConstraints;
   }
 
   set inputAudioDeviceConstraints(value: MediaTrackConstraints | undefined) {
@@ -151,7 +124,7 @@ export class PreferencesContainer {
   }
 }
 
-export class ClientPreferences implements Preferences {
+export class ClientPreferences {
   public get connectionTimeout(): number {
     return PreferencesContainer.instance.connectionTimeout;
   }

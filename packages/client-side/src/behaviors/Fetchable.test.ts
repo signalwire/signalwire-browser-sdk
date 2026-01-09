@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Fetchable } from './Fetchable';
-import { DependencyContainer } from '../containers/DependencyContainer';
 import { firstValueFrom } from 'rxjs';
 import type { HTTPRequestManager } from '../managers/HTTPRequestManager';
 
@@ -32,9 +31,6 @@ describe('Fetchable', () => {
     mockHttp = {
       request: vi.fn()
     } as unknown as HTTPRequestManager;
-
-    // Mock the http getter
-    vi.spyOn(DependencyContainer.instance, 'http', 'get').mockReturnValue(mockHttp);
   });
 
   afterEach(() => {
@@ -44,17 +40,17 @@ describe('Fetchable', () => {
 
   describe('constructor', () => {
     it('should create instance with correct fromPath', () => {
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
       expect(fetchable.fromPath).toBe('/api/test');
     });
 
     it('should create fetched$ observable', () => {
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
       expect(fetchable.fetched$).toBeDefined();
     });
 
     it('should not fetch immediately on construction', () => {
-      new TestFetchable('/api/test');
+      new TestFetchable('/api/test', mockHttp);
       expect(mockHttp.request).not.toHaveBeenCalled();
     });
   });
@@ -74,7 +70,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
       const result = await firstValueFrom(fetchable.fetched$);
 
       expect(result).toBe(true);
@@ -105,7 +101,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
       const populateSpy = vi.spyOn(fetchable as any, 'populateInstance');
 
       await firstValueFrom(fetchable.fetched$);
@@ -128,7 +124,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
 
       // Subscribe multiple times
       const result1 = await firstValueFrom(fetchable.fetched$);
@@ -180,7 +176,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new ComplexFetchable('/api/complex');
+      const fetchable = new ComplexFetchable('/api/complex', mockHttp);
       await firstValueFrom(fetchable.fetched$);
 
       expect(fetchable.data).toEqual(complexData);
@@ -196,7 +192,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
       const result = await firstValueFrom(fetchable.fetched$);
 
       expect(result).toBe(false);
@@ -213,7 +209,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
       const result = await firstValueFrom(fetchable.fetched$);
 
       expect(result).toBe(false);
@@ -227,7 +223,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
       const result = await firstValueFrom(fetchable.fetched$);
 
       expect(result).toBe(false);
@@ -237,7 +233,7 @@ describe('Fetchable', () => {
       const error = new Error('Network error');
       vi.mocked(mockHttp.request).mockRejectedValue(error);
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
 
       await expect(firstValueFrom(fetchable.fetched$)).rejects.toThrow('Network error');
     });
@@ -250,7 +246,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
 
       await expect(firstValueFrom(fetchable.fetched$)).rejects.toThrow();
     });
@@ -263,7 +259,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
 
       await expect(firstValueFrom(fetchable.fetched$)).rejects.toThrow();
     });
@@ -279,7 +275,7 @@ describe('Fetchable', () => {
       });
 
       const customPath = '/api/custom/endpoint';
-      const fetchable = new TestFetchable(customPath);
+      const fetchable = new TestFetchable(customPath, mockHttp);
       await firstValueFrom(fetchable.fetched$);
 
       expect(mockHttp.request).toHaveBeenCalledWith({
@@ -308,7 +304,7 @@ describe('Fetchable', () => {
           headers: {}
         });
 
-        const fetchable = new TestFetchable(path);
+        const fetchable = new TestFetchable(path, mockHttp);
         await firstValueFrom(fetchable.fetched$);
 
         expect(mockHttp.request).toHaveBeenCalledWith({
@@ -331,7 +327,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
       const result = await firstValueFrom(fetchable.fetched$);
 
       expect(result).toBe(true);
@@ -345,7 +341,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
       const result = await firstValueFrom(fetchable.fetched$);
 
       expect(result).toBe(false);
@@ -359,7 +355,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
       const result = await firstValueFrom(fetchable.fetched$);
 
       expect(result).toBe(false);
@@ -373,7 +369,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
       const result = await firstValueFrom(fetchable.fetched$);
 
       expect(result).toBe(false);
@@ -387,7 +383,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
       const result = await firstValueFrom(fetchable.fetched$);
 
       expect(result).toBe(false);
@@ -403,7 +399,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
 
       // Empty body will fail JSON.parse which will throw, but if the implementation
       // returns false instead, we should test for that
@@ -425,7 +421,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
       const result = await firstValueFrom(fetchable.fetched$);
 
       expect(result).toBe(true);
@@ -464,7 +460,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new NullableFetchable('/api/test');
+      const fetchable = new NullableFetchable('/api/test', mockHttp);
       await firstValueFrom(fetchable.fetched$);
 
       expect(fetchable.id).toBe('null-test');
@@ -497,7 +493,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new LargeFetchable('/api/test');
+      const fetchable = new LargeFetchable('/api/test', mockHttp);
       const result = await firstValueFrom(fetchable.fetched$);
 
       expect(result).toBe(true);
@@ -516,7 +512,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
       let completed = false;
 
       fetchable.fetched$.subscribe({
@@ -540,7 +536,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
 
       // First subscribe and complete the request
       await firstValueFrom(fetchable.fetched$);
@@ -599,7 +595,7 @@ describe('Fetchable', () => {
         headers: {}
       });
 
-      const fetchable = new TypedFetchable('/api/test');
+      const fetchable = new TypedFetchable('/api/test', mockHttp);
       await firstValueFrom(fetchable.fetched$);
 
       expect(fetchable.data).toEqual(typedData);
@@ -612,7 +608,7 @@ describe('Fetchable', () => {
 
   describe('Integration with Destroyable', () => {
     it('should extend Destroyable', () => {
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
       expect(fetchable).toHaveProperty('destroy');
       expect(fetchable).toHaveProperty('destroyed$');
     });
@@ -632,7 +628,7 @@ describe('Fetchable', () => {
           })
       );
 
-      const fetchable = new TestFetchable('/api/test');
+      const fetchable = new TestFetchable('/api/test', mockHttp);
 
       let emitted = false;
       let errored = false;

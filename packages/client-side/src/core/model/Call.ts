@@ -2,14 +2,11 @@ import { filter, map, merge, takeUntil, tap } from 'rxjs';
 import { v4 as uuid } from 'uuid';
 
 import { Destroyable } from '../../behaviors/Destroyable';
-import { DependencyContainer } from '../../containers/DependencyContainer';
-import { ConferenceCallEventManager } from '../../managers/CallEventsManager';
-import { WebRTCVertoManager } from '../../managers/VertoManager';
+import { ParticipantFactory } from '../../managers/ParticipantFactory';
+import { filterAs } from '../../operators';
 import { getValueFrom } from '../../utils/getValueFrom';
 import { getLogger } from '../../utils/logger';
 import { DependencyError, InvalidParams, UnimplementedError } from '../errors';
-import { Participant, SelfParticipant } from './Participant';
-import { filterAs } from '../../operators';
 import { buildRPCRequest } from '../RPCMessages';
 import {
   isCallStateMetadata,
@@ -24,9 +21,13 @@ import {
 } from '../RPCMessages/guards/events.guards';
 
 import type { Address } from './Address';
-import type { ClientSessionManager } from '../../managers/ClientSessionManager';
-import type { CallDirection, MediaDirections, VideoPosition } from '../interfaces';
+import type { Participant, SelfParticipant } from './Participant';
+import type { CallSessionProvider } from '../../interfaces/CallSessionProvider';
+import type { Device } from '../../interfaces/Device';
 import type { JSONRPCParams } from '../RPCMessages';
+import type { CallStatus, CallOptions, CallInterface } from './types/call.types';
+import type { CallEventsManagerProvider } from '../../interfaces/CallEventsManagerProvider';
+import type { WebRTCVertoManagerProvider } from '../../interfaces/WebRTCVertoManagerProvider';
 import type { JSONRPCRequest, JSONRPCResponse } from '../RPCMessages/types/base';
 import type { LayoutLayer } from '../RPCMessages/types/common';
 import type {
@@ -38,11 +39,41 @@ import type {
   MemberTalkingPayload,
   MemberUpdatedPayload
 } from '../RPCMessages/types/events';
+import type { CallDirection, VideoPosition } from '../types/call.types';
+import type { MediaDirections } from '../types/media.types';
 import type { PendingRPCOptions } from '../utils';
-import type { CallStatus, CallOptions, CallInterface } from './types/call.types';
 import type { Observable, BehaviorSubject } from 'rxjs';
 
 const logger = getLogger();
+
+/**
+ * Manager instances returned by initialization callback
+ */
+export interface CallManagers {
+  vertoManager: WebRTCVertoManagerProvider;
+  callEventsManager: CallEventsManagerProvider;
+}
+
+/**
+ * Initialization callback that creates managers for a Call instance
+ * @param call - The WebRTCCallSession instance being initialized
+ * @returns Manager instances for the call
+ */
+export type ManagerInitializer = (call: WebRTCCallSession) => CallManagers;
+
+/**
+ * Optional initialization configuration for Call constructor
+ */
+export interface CallInitialization {
+  /**
+   * Callback function that creates and wires manager instances
+   */
+  initializeManagers?: ManagerInitializer;
+  /**
+   * Device controller for media device access
+   */
+  deviceController?: Device;
+}
 
 export abstract class CallSession extends Destroyable implements CallInterface {
   public readonly address$: Observable<Address> | undefined;
@@ -50,14 +81,15 @@ export abstract class CallSession extends Destroyable implements CallInterface {
   public to?: string | undefined;
   protected readonly participantsMap = new Map<string, Participant>();
   constructor(
-    public clientSession: ClientSessionManager,
+    public clientSession: CallSessionProvider,
     public address: Address,
     public options: CallOptions
   ) {
     super();
     this.id = options.callId ?? uuid();
     this.to = options.to;
-    this.address$ = DependencyContainer.instance.directoryManager.get$(this.address.id);
+    // Note: address$ is set to undefined initially; it can be provided via address.get$() if needed
+    this.address$ = undefined;
   }
 
   public abstract get capabilities(): string[];
@@ -98,6 +130,11 @@ export abstract class CallSession extends Destroyable implements CallInterface {
   abstract toggleHold(): Promise<void>;
   abstract setLayout(layout: string, positions: Record<string, VideoPosition>): Promise<void>;
   abstract startRecording(): Promise<void>;
+  abstract executeMethod<T extends JSONRPCResponse = JSONRPCResponse>(
+    target: string,
+    method: string,
+    args: Record<string, unknown>
+  ): Promise<T>;
   abstract startStreaming(): Promise<void>;
   abstract setMeta(meta: Record<string, unknown>): Promise<void>;
   abstract updateMeta(meta: Record<string, unknown>): Promise<void>;
@@ -135,23 +172,46 @@ export abstract class CallSession extends Destroyable implements CallInterface {
   }
 }
 export class WebRTCCallSession extends CallSession {
-  private vertoManager: WebRTCVertoManager;
-  // in the future(when we have more CallEventManagers) we need a factory method here
-  private callEventsManager = new ConferenceCallEventManager(this);
+  private vertoManager!: WebRTCVertoManagerProvider;
+  private callEventsManager!: CallEventsManagerProvider;
+  private participantFactory: ParticipantFactory;
   private _status$: BehaviorSubject<CallStatus>;
   private _answered$ = this.createReplaySubject<boolean>();
+
   constructor(
-    clientSession: ClientSessionManager,
+    clientSession: CallSessionProvider,
     public address: Address,
-    public options: CallOptions
+    public options: CallOptions,
+    initialization?: CallInitialization
   ) {
     super(clientSession, address, options);
-    this.vertoManager = new WebRTCVertoManager(this, { nodeId: options.nodeId });
+
+    if (initialization?.initializeManagers) {
+      const managers = initialization.initializeManagers(this);
+      this.vertoManager = managers.vertoManager;
+      this.callEventsManager = managers.callEventsManager;
+    } else {
+      throw new Error('WebRTCCallSession must be created via CallFactory');
+    }
+
     if (options.initOffer) {
       this._status$ = this.createBehaviorSubject<CallStatus>('ringing');
     } else {
       this._status$ = this.createBehaviorSubject<CallStatus>('new');
     }
+
+    // Device controller must be provided via initialization
+    if (!initialization?.deviceController) {
+      throw new DependencyError('deviceController must be provided via CallInitialization');
+    }
+    const { deviceController } = initialization;
+
+    // Create participant factory with bound executeMethod
+    this.participantFactory = new ParticipantFactory(
+      this.executeMethod.bind(this),
+      this.vertoManager,
+      deviceController
+    );
   }
   // eslint-disable-next-line @typescript-eslint/require-await
   public async toggleRaiseHandPriority(): Promise<void> {
@@ -362,10 +422,9 @@ export class WebRTCCallSession extends CallSession {
   /** @internal */
   public createParticipant(memberId: string): Participant | SelfParticipant {
     if (memberId === this.vertoManager.selfId) {
-      const selfParticipant = new SelfParticipant(memberId, this, this.vertoManager);
-      return selfParticipant;
+      return this.participantFactory.createSelfParticipant(memberId);
     }
-    return new Participant(memberId, this);
+    return this.participantFactory.createParticipant(memberId);
   }
 
   public get mediaDirections$(): Observable<MediaDirections> {

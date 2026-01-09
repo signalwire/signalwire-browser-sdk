@@ -1,9 +1,8 @@
 import { firstValueFrom, map, type Observable } from 'rxjs';
 
-import { EntityCollection, Fetcher } from '../behaviors/Collection';
-import { DependencyContainer } from '../containers/DependencyContainer';
-import { Destroyable, type GetAddressResponse } from '../core';
 import { GET_PARAMS } from './HTTPRequestManager';
+import { EntityCollection, Fetcher } from '../behaviors/Collection';
+import { Destroyable } from '../behaviors/Destroyable';
 import { Address } from '../core/model/Address';
 import { isConversationMessageUpdatedMetadata } from '../core/RPCMessages/guards/events.guards';
 import { filterAs, filterNull } from '../operators';
@@ -12,20 +11,21 @@ import { getLogger } from '../utils/logger';
 import { warnup } from '../utils/warnup';
 
 import type { ClientSessionManager } from './ClientSessionManager';
+import type { HTTPRequestManager } from './HTTPRequestManager';
 import type { PaginatedResponse } from '../behaviors/types/collection.types';
+import type { Directory } from '../core/model/Directory';
+import type { GetAddressResponse } from '../core/types/address.types';
+import type { ConversationsProvider } from '../interfaces/Conversations';
 
 const logger = getLogger();
 
 class AddressFetcher extends Fetcher<GetAddressResponse> {
-  //
-
-  constructor() {
-    super('/api/fabric/addresses', 'sort_by=name&sort_order=asc');
+  constructor(http: HTTPRequestManager) {
+    super('/api/fabric/addresses', 'sort_by=name&sort_order=asc', http);
   }
 
   async name(name: unknown): Promise<GetAddressResponse | undefined> {
-    const { http } = DependencyContainer.instance;
-    const response = await http.request({
+    const response = await this.http.request({
       ...GET_PARAMS,
       url: `${this.endpoint}?name=${encodeURIComponent(name as string)}`
     });
@@ -40,14 +40,14 @@ class AddressFetcher extends Fetcher<GetAddressResponse> {
 }
 
 export class AddressStateCollection extends EntityCollection<GetAddressResponse> {
-  constructor(update$: Observable<Partial<GetAddressResponse>>) {
-    super(new AddressFetcher(), update$);
+  constructor(update$: Observable<Partial<GetAddressResponse>>, http: HTTPRequestManager) {
+    super(new AddressFetcher(http), update$);
   }
 }
 
-export class DirectoryManager extends Destroyable {
+export class DirectoryManager extends Destroyable implements Directory {
   private addNewAddress = (id: string): void => {
-    const address = new Address();
+    const address = new Address(this.conversationManager);
     const observable = this._statesCollection.get$(id)?.pipe(
       filterNull(),
       map((data) => {
@@ -65,14 +65,20 @@ export class DirectoryManager extends Destroyable {
   private _statesCollection: AddressStateCollection;
   private _addressesInstances = new Map<string, Address>();
   private _observableRegistry = new Map<string, Observable<Address>>();
-  constructor(clientSession: ClientSessionManager) {
+
+  constructor(
+    private http: HTTPRequestManager,
+    clientSession: ClientSessionManager,
+    private conversationManager: ConversationsProvider
+  ) {
     super();
     this._statesCollection = new AddressStateCollection(
       clientSession.signalingEvent$.pipe(
         filterAs(isConversationMessageUpdatedMetadata, 'params'),
         // TODO needs Conversation API Fixes
         map((_) => ({}) as Partial<GetAddressResponse>)
-      )
+      ),
+      this.http
     );
     this.initSubscriptions();
   }

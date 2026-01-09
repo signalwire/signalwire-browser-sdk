@@ -3,7 +3,7 @@ import { takeUntil } from 'rxjs';
 import { Destroyable } from '../behaviors/Destroyable';
 import { getLogger } from '../utils/logger';
 
-import type { MediaOptions } from './RTCPeerConnectionController';
+import type { MediaOptions } from '../core/types/media.types';
 import type { Observable } from 'rxjs';
 
 const logger = getLogger();
