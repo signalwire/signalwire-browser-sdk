@@ -1,7 +1,7 @@
 import { distinctUntilChanged, map } from 'rxjs/operators';
 
 import { Destroyable } from '../../behaviors/Destroyable';
-import { PreferencesContainer } from '../../browser-entry';
+import { PreferencesContainer } from '../../containers/PreferencesContainer';
 import { DependencyContainer } from '../../containers/DependencyContainer';
 import { filterNull } from '../../operators/filterNull';
 import { getLogger } from '../../utils/logger';

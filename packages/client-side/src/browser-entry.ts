@@ -1,6 +1,9 @@
 /**
  * Browser bundle entry point
  *
+ * WARNING: This file should NEVER be imported by internal modules
+ * Internal modules must import directly from source files
+ *
  * This entry point:
  * 1. Polyfills Node.js globals for browser compatibility
  * 2. Re-exports all public APIs from the main package

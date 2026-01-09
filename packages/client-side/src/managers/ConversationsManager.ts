@@ -2,8 +2,8 @@ import { map, tap, type Observable } from 'rxjs';
 
 import { POST_PARAMS } from './HTTPRequestManager';
 import { EntityCollection, Fetcher } from '../behaviors/Collection';
-import { PreferencesContainer } from '../browser-entry';
 import { DependencyContainer } from '../containers/DependencyContainer';
+import { PreferencesContainer } from '../containers/PreferencesContainer';
 import { ConversationError } from '../core';
 import { isConversationMessageMetadata } from '../core/RPCMessages/guards/events.guards';
 import { filterAs } from '../operators/filterEventAs';

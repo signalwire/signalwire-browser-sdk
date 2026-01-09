@@ -5,7 +5,7 @@ import { Destroyable } from '../behaviors/Destroyable';
 import { DependencyContainer } from '../containers/DependencyContainer';
 import { ClientPreferences, PreferencesContainer } from '../containers/PreferencesContainer';
 import { DependencyError, InvalidCredentialsError, UnexpectedError } from '../core/errors';
-import { Subscriber } from '../core/model';
+import { Subscriber } from '../core/model/Subscriber';
 import { RPCExecute } from '../core/RPCMessages';
 import { ClientSessionManager, ClientSession } from '../managers/ClientSessionManager';
 import { ConversationsManager } from '../managers/ConversationsManager';
@@ -17,7 +17,7 @@ import { getLogger } from '../utils/logger';
 import type { DeviceController } from '../controllers/DeviceController';
 import type { MediaOptions } from '../controllers/RTCPeerConnectionController';
 import type { NodeSocketAdapter, SDKCredential, WebSocketAdapter } from '../core/interfaces';
-import type { Address } from '../core/model';
+import type { Address } from '../core/model/Address';
 import type { CallInterface } from '../core/model/types/call.types';
 import type { Storage } from '../dependencies/interfaces';
 
