@@ -1,4 +1,5 @@
 import type { Address } from './Address';
+import type { AddressProvider } from '../../interfaces/AddressProvider';
 import type { Observable } from 'rxjs';
 
 /**
@@ -9,7 +10,7 @@ import type { Observable } from 'rxjs';
  *
  * @public
  */
-export interface Directory {
+export interface Directory extends AddressProvider<Address> {
   /**
    * Observable stream of all addresses in the directory
    * Emits a new array whenever addresses are added, removed, or updated
@@ -37,14 +38,6 @@ export interface Directory {
    * Only loads if `hasMore` is true
    */
   loadMore(): void;
-
-  /**
-   * Get an observable stream for a specific address by ID
-   *
-   * @param id - The address ID to retrieve
-   * @returns Observable of the address, or undefined if not found
-   */
-  get$(id: string): Observable<Address> | undefined;
 
   /**
    * Get a specific address by ID

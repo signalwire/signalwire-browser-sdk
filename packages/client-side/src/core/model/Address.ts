@@ -5,6 +5,8 @@ import { Destroyable } from '../../behaviors/Destroyable';
 import { filterNull } from '../../operators';
 import { DependencyError, UnimplementedError } from '../errors';
 
+import type { CallState } from './types/call.types';
+import type { AddressProvider } from '../../interfaces/AddressProvider';
 import type {
   ConversationMessageCollection,
   ConversationsProvider
@@ -18,7 +20,6 @@ import type {
   TextMessage,
   TextMessageCollection
 } from '../types/conversation.types';
-import type { CallState } from './types/call.types';
 
 type AddressState = GetAddressResponse;
 export class Address extends Destroyable {
@@ -46,16 +47,20 @@ export class Address extends Destroyable {
 
   private _state$ = this.createBehaviorSubject<AddressState | null>(null);
 
-  private _history$?: AddressHistoryCollection;
+  private _history$?: AddressHistoryCollection<Address>;
 
-  private _textMessages$?: TextMessageCollection;
+  private _textMessages$?: TextMessageCollection<Address>;
 
   // TODO this should be a dynamic view of the address existing calls,
   // independent if the user is on the call or not.
   // Requires new Backend features
   // private _callsStates$ = this.createBehaviorSubject<CallState[]>([]);
 
-  constructor(private conversationManager: ConversationsProvider) {
+  constructor(
+    private readonly addressId: string,
+    private conversationManager: ConversationsProvider,
+    private addressProvider: AddressProvider<Address>
+  ) {
     super();
   }
 
@@ -74,12 +79,8 @@ export class Address extends Destroyable {
   }
 
   public get id(): string {
-    if (!this._state$.value) {
-      throw new DependencyError('state not initialized');
-    }
-    return this._state$.value.id;
+    return this.addressId;
   }
-
   public get name(): string {
     if (!this._state$.value) {
       throw new DependencyError('state not initialized');
@@ -221,14 +222,14 @@ export class Address extends Destroyable {
   }
 
   public get textMessage():
-    | EntityCollectionTransformed<GetConversationMessageResponse, TextMessage>
+    | EntityCollectionTransformed<GetConversationMessageResponse, TextMessage<Address>>
     | undefined {
     if (!this._conversationMessages) {
       return;
     }
     this._textMessages$ =
       this._textMessages$ ??
-      new EntityCollectionTransformed<GetConversationMessageResponse, TextMessage>(
+      new EntityCollectionTransformed<GetConversationMessageResponse, TextMessage<Address>>(
         this._conversationMessages,
         (item): item is GetConversationMessageResponse =>
           (item as GetConversationMessageResponse).subtype === 'chat',
@@ -236,21 +237,22 @@ export class Address extends Destroyable {
           ({
             id: item.id,
             text: item.text,
-            fromAddressId: item.from_fabric_address_id
-          }) as TextMessage
+            created: item.ts,
+            fromAddress$: this.addressProvider.get$(item.from_fabric_address_id)
+          }) as TextMessage<Address>
       );
     return this._textMessages$;
   }
 
   public get history():
-    | EntityCollectionTransformed<GetConversationMessageResponse, AddressHistory>
+    | EntityCollectionTransformed<GetConversationMessageResponse, AddressHistory<Address>>
     | undefined {
     if (!this._conversationMessages) {
       return;
     }
     this._history$ =
       this._history$ ??
-      new EntityCollectionTransformed<GetConversationMessageResponse, AddressHistory>(
+      new EntityCollectionTransformed<GetConversationMessageResponse, AddressHistory<Address>>(
         this._conversationMessages,
         (item): item is GetConversationMessageResponse =>
           (item as GetConversationMessageResponse).subtype === 'log',
@@ -261,8 +263,8 @@ export class Address extends Destroyable {
             status: item.details.status,
             started: item.details.start_time,
             ended: item.details.end_time,
-            fromAddressId: item.from_fabric_address_id
-          }) as AddressHistory
+            fromAddress$: this.addressProvider.get$(item.from_fabric_address_id)
+          }) as AddressHistory<Address>
       );
     return this._history$;
   }

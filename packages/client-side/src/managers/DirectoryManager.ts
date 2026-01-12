@@ -47,7 +47,7 @@ export class AddressStateCollection extends EntityCollection<GetAddressResponse>
 
 export class DirectoryManager extends Destroyable implements Directory {
   private addNewAddress = (id: string): void => {
-    const address = new Address(this.conversationManager);
+    const address = new Address(id, this.conversationManager, this);
     const observable = this._statesCollection.get$(id)?.pipe(
       filterNull(),
       map((data) => {

@@ -1,25 +1,38 @@
 import type { EntityCollectionTransformed } from '../../behaviors/Collection';
+import type { Observable } from 'rxjs';
 
 /**
  * Address history entry from conversation messages
- * Uses ID references to avoid circular dependencies with Address model
+ * Contains a reference to the sender address as an observable
+ *
+ * @typeParam TAddress - The Address type, provided by the implementation
+ *
+ * @remarks
+ * Uses a generic type parameter to maintain type safety while avoiding
+ * circular dependencies. The Address class provides the concrete type.
  */
-export interface AddressHistory {
+export interface AddressHistory<TAddress = never> {
   id: string;
   kind: string;
   status: string;
   started: number;
   ended?: number;
-  fromAddressId: string; // Changed from fromAddress$: Observable<Address>
+  fromAddress$: Observable<TAddress> | undefined;
 }
 
 /**
  * Text message from conversation
- * Uses ID references to avoid circular dependencies with Address model
+ * Contains a reference to the sender address as an observable
+ *
+ * @typeParam TAddress - The Address type, provided by the implementation
+ *
+ * @remarks
+ * Uses a generic type parameter to maintain type safety while avoiding
+ * circular dependencies. The Address class provides the concrete type.
  */
-export interface TextMessage {
+export interface TextMessage<TAddress = never> {
   id: string;
-  fromAddressId: string; // Changed from fromAddress$: Observable<Address>
+  fromAddress$: Observable<TAddress> | undefined;
   created: number;
   text: string;
 }
@@ -41,18 +54,22 @@ export interface GetConversationMessageResponse {
 
 /**
  * Collection type for address history
+ *
+ * @typeParam TAddress - The Address type, provided by the implementation
  */
-export type AddressHistoryCollection = EntityCollectionTransformed<
+export type AddressHistoryCollection<TAddress = never> = EntityCollectionTransformed<
   GetConversationMessageResponse,
-  AddressHistory
+  AddressHistory<TAddress>
 >;
 
 /**
  * Collection type for text messages
+ *
+ * @typeParam TAddress - The Address type, provided by the implementation
  */
-export type TextMessageCollection = EntityCollectionTransformed<
+export type TextMessageCollection<TAddress = never> = EntityCollectionTransformed<
   GetConversationMessageResponse,
-  TextMessage
+  TextMessage<TAddress>
 >;
 
 /**
