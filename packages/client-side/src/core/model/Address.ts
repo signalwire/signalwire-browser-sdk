@@ -62,7 +62,7 @@ export class Address extends Destroyable {
   /** @internal */
   public upnext(state: Partial<AddressState>): void {
     const update = {
-      ...this._state$,
+      ...this._state$.value,
       ...state
     } as AddressState;
     this._state$.next(update);

@@ -1,4 +1,5 @@
 import { getLogger } from './logger';
+import { ValidationError } from '../core/errors';
 
 const DEFAULT_MAX_RETRIES = 10;
 const DEFAULT_INITIAL_DELAY = 100;
@@ -24,10 +25,10 @@ export const increasingDelay = ({
   variation = DEFAULT_DELAY_VARIATION
 }: DelayOptions): (() => number) => {
   if (initialDelay < 0 || upperDelayLimit < 0 || variation < 0) {
-    throw new Error('No Negative Numbers');
+    throw new ValidationError('No Negative Numbers');
   }
   if (initialDelay > upperDelayLimit) {
-    throw new Error('initialDelay must be lte delayLimit');
+    throw new ValidationError('initialDelay must be lte delayLimit');
   }
 
   let delay = Math.min(initialDelay, upperDelayLimit);
@@ -49,10 +50,10 @@ export const decreasingDelay = ({
   variation = DEFAULT_DELAY_VARIATION
 }: DelayOptions): (() => number) => {
   if (initialDelay < 0 || bottomDelayLimit < 0 || variation < 0) {
-    throw new Error('No Negative Numbers');
+    throw new ValidationError('No Negative Numbers');
   }
   if (initialDelay < bottomDelayLimit) {
-    throw new Error('initialDelay must be gte delayLimit');
+    throw new ValidationError('initialDelay must be gte delayLimit');
   }
 
   let delay = Math.max(initialDelay, bottomDelayLimit);
@@ -73,7 +74,7 @@ export const constDelay = ({
   initialDelay = DEFAULT_INITIAL_DELAY
 }: Pick<DelayOptions, 'initialDelay'>): (() => number) => {
   if (initialDelay < 0) {
-    throw new Error('No Negative Numbers');
+    throw new ValidationError('No Negative Numbers');
   }
   return () => initialDelay;
 };

@@ -213,3 +213,16 @@ export class VertoInviteHandlerError extends Error {
     this.name = 'VertoInviteHandlerError';
   }
 }
+export class HttpRequestError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'HttpRequestError';
+  }
+}
+
+export class ValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ValidationError';
+  }
+}

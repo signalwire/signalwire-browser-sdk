@@ -247,7 +247,7 @@ export default tseslint.config(
           skipComments: true
         }
       ],
-      'max-params': ['warn', 5]
+      'max-params': ['warn', 6]
     }
   },
 

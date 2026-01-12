@@ -333,12 +333,20 @@ export class Participant extends Destroyable {
     await this.executeMethod(this.id, 'call.unmute', { channels: ['audio'] });
   }
 
+  public async toggleMute(): Promise<void> {
+    return this.audioMuted ? this.unmute() : this.mute();
+  }
+
   public async muteVideo(): Promise<void> {
     await this.executeMethod(this.id, 'call.mute', { channels: ['video'] });
   }
 
   public async unmuteVideo(): Promise<void> {
     await this.executeMethod(this.id, 'call.unmute', { channels: ['video'] });
+  }
+
+  public async toggleMuteVideo(): Promise<void> {
+    return this.videoMuted ? this.unmuteVideo() : this.muteVideo();
   }
 
   public async toggleEchoCancellation(): Promise<void> {

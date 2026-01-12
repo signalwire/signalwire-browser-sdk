@@ -794,10 +794,11 @@ export class RTCPeerConnectionController extends Destroyable {
 
     await this.setupRemoteTracks();
   }
+
+  // eslint-disable-next-line complexity
   private async setupLocalTracks(): Promise<void> {
     logger.debug('[RTCPeerConnectionController] Setting up local tracks/transceivers.');
     let { localStream } = this;
-    logger.debug('[RTCPeerConnectionController] Current local stream:', localStream);
     if (!localStream) {
       try {
         localStream = await this.localStreamController.buildLocalStream();
@@ -807,9 +808,7 @@ export class RTCPeerConnectionController extends Destroyable {
       }
     }
 
-    //TODO old media.disconnected event
     if (localStream) {
-      logger.debug('[RTCPeerConnectionController] Local stream obtained:', localStream);
       if (this.transceiverController?.useAddStream ?? false) {
         logger.warn(
           '[RTCPeerConnectionController] Using deprecated addStream API to add local stream.'
@@ -828,26 +827,16 @@ export class RTCPeerConnectionController extends Destroyable {
       }
 
       for (const kind of ['audio', 'video']) {
-        logger.debug(`[RTCPeerConnectionController] Setting up local ${kind} tracks.`);
         const tracks = (
           kind === 'audio' ? localStream.getAudioTracks() : localStream.getVideoTracks()
         ).map((track, index) => ({ index, track }));
-        logger.debug(`[RTCPeerConnectionController] Found ${tracks.length} local ${kind} tracks.`);
         for (const { index, track } of tracks) {
           this.localStreamController.addTrackEndedListener(track);
           if (this.transceiverController?.useAddTransceivers ?? false) {
-            logger.debug(
-              `[RTCPeerConnectionController] Using addTransceiver for local ${kind} track:`,
-              track.id
-            );
             const transceivers =
               (kind === 'audio'
                 ? this.transceiverController?.audioTransceivers
                 : this.transceiverController?.videoTransceivers) ?? [];
-            logger.debug(
-              `[RTCPeerConnectionController] Existing ${kind} transceivers:`,
-              transceivers
-            );
             await this.transceiverController?.setupTransceiverSender(
               track,
               localStream,

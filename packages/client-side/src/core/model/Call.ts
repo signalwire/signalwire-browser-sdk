@@ -191,7 +191,7 @@ export class WebRTCCallSession extends CallSession {
       this.vertoManager = managers.vertoManager;
       this.callEventsManager = managers.callEventsManager;
     } else {
-      throw new Error('WebRTCCallSession must be created via CallFactory');
+      throw new DependencyError('WebRTCCallSession must be created via CallFactory');
     }
 
     if (options.initOffer) {
@@ -201,7 +201,7 @@ export class WebRTCCallSession extends CallSession {
     }
 
     // Device controller must be provided via initialization
-    if (!initialization?.deviceController) {
+    if (!initialization.deviceController) {
       throw new DependencyError('deviceController must be provided via CallInitialization');
     }
     const { deviceController } = initialization;
@@ -221,12 +221,12 @@ export class WebRTCCallSession extends CallSession {
 
   // eslint-disable-next-line @typescript-eslint/require-await
   public async toggleIncomingVideo(): Promise<void> {
-    throw new Error('Method not implemented.');
+    throw new UnimplementedError();
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
   public async toggleIncomingAudio(): Promise<void> {
-    throw new Error('Method not implemented.');
+    throw new UnimplementedError();
   }
 
   public addCallId(callId: string): void {

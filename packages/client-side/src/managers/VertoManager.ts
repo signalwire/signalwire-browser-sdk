@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 import { filter, firstValueFrom, map, merge, race, take, takeUntil, timeout } from 'rxjs';
 
 import { Destroyable } from '../behaviors/Destroyable';

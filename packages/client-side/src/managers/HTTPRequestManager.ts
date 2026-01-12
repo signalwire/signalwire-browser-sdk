@@ -1,6 +1,6 @@
 import { BehaviorSubject, Subject } from 'rxjs';
 
-import { RequestTimeoutError, UnexpectedError } from '../core/errors';
+import { HttpRequestError, RequestTimeoutError, UnexpectedError } from '../core/errors';
 import { asyncRetry, increasingDelay } from '../utils/asyncRetry';
 import { getLogger } from '../utils/logger';
 
@@ -93,6 +93,7 @@ export class HTTPRequestManager {
       this._responses$.next(response);
       return response;
     } catch (error) {
+      logger.error('[HTTPRequestManager] Request error:', error);
       this._status$.next('error');
       const err = error instanceof Error ? error : new Error('HTTP request failed');
       this._errors$.next(err);

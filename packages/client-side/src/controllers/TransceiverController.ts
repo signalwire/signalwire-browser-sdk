@@ -150,15 +150,9 @@ export class TransceiverController extends Destroyable {
   }
 
   public transceiverByKind(kind: 'audio' | 'video' | 'both'): RTCRtpTransceiver[] {
-    return (
-      this.peerConnection.getTransceivers().filter(
-        (t) =>
-          kind === 'both' ||
-          t.receiver.track.kind === kind ||
-          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-          (!t.receiver.track && !t.sender.track && t.mid?.includes(kind))
-      ) ?? []
-    );
+    return this.peerConnection
+      .getTransceivers()
+      .filter((t) => kind === 'both' || t.receiver.track.kind === kind);
   }
 
   public get audioTransceivers(): RTCRtpTransceiver[] {
