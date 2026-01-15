@@ -50,8 +50,8 @@ export interface Directory extends AddressProvider<Address> {
   /**
    * Find an address ID by searching for a name
    *
-   * @param name - The address name to search for
+   * @param uri - The address name to search for
    * @returns Promise resolving to the address ID, or undefined if not found
    */
-  findAddressIdByName(name: string): Promise<string | undefined>;
+  findAddressIdByURI(uri: string): Promise<string | undefined>;
 }

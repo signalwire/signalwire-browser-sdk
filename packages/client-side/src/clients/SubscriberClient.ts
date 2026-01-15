@@ -26,6 +26,7 @@ import type {
 import type { MediaOptions } from '../core/types/media.types';
 import type { Storage } from '../dependencies/interfaces';
 import type { Device } from '../interfaces/Device';
+import type { OutboundCallCallProvider } from '../managers/AttachManager';
 
 const logger = getLogger();
 
@@ -47,6 +48,24 @@ export interface DialOptions extends MediaOptions {
   // Define any options for dialing here
 }
 
+const buildOptionsFromDestination = (destination: string | Address): DialOptions => {
+  if (typeof destination === 'string') {
+    const queryStartIndex = destination.indexOf('?');
+    if (queryStartIndex !== -1) {
+      const queryString = destination.substring(queryStartIndex + 1);
+      const params = new URLSearchParams(queryString);
+      const channel = params.get('channel');
+
+      if (channel === 'video') {
+        return { audio: true, video: true };
+      } else if (channel === 'audio') {
+        return { audio: true, video: false };
+      }
+    }
+  }
+
+  return {};
+};
 class SubscriberClient extends Destroyable {
   public preferences = new ClientPreferences();
   public subscriber!: Subscriber;
@@ -140,7 +159,7 @@ class SubscriberClient extends Destroyable {
     }
     try {
       await this.waitAuthentication();
-      await this._attachManager.reattachCalls(this._clientSession);
+      await this._attachManager.reattachCalls(this._clientSession as OutboundCallCallProvider);
     } catch (error) {
       logger.error('[SubscriberClient] Failed to reattach calls:', error);
     }
@@ -263,7 +282,7 @@ class SubscriberClient extends Destroyable {
       await this._transport.execute(RPCExecute({ method: 'subscriber.offline', params: {} }));
       this._isRegistered$.next(false);
     } catch (error) {
-      logger.error('[SubscriberClient] Failed to unregister subscriber:', error);
+      logger.error('[SubscriberClient] Failedt to unregister subscriber:', error);
       throw error;
     }
   }
@@ -272,10 +291,12 @@ class SubscriberClient extends Destroyable {
     destination: string | Address,
     options: DialOptions = {}
   ): Promise<CallInterface> {
-    return this._clientSession.createOutboundCall(destination, {
+    const computed_options = {
       ...PreferencesContainer.instance.preferredMediaOptions,
+      ...buildOptionsFromDestination(destination),
       ...options
-    });
+    };
+    return this._clientSession.createOutboundCall(destination, computed_options);
   }
 
   public get audioInputDevices$(): Observable<MediaDeviceInfo[]> {

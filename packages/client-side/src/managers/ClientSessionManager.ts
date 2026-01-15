@@ -56,12 +56,12 @@ import type { Observable } from 'rxjs';
 
 const logger = getLogger();
 
-const buildAddressNameFromOptions = (options: CallOptions): string => {
-  const destinationAddressName = options.to?.split('/')[2]?.split('?')[0];
-  const callerAddressNme = options.from?.startsWith('subscriber://')
+const getAddressSearchURI = (options: CallOptions): string => {
+  const to = options.to?.split('?')[0];
+  const from = options.from?.startsWith('subscriber://')
     ? options.from.replace('subscriber://', '')
     : options.from;
-  const name = destinationAddressName ?? callerAddressNme;
+  const name = to ?? from;
   if (!name) {
     throw new UnexpectedError('Error building Address name');
   }
@@ -461,10 +461,10 @@ export class ClientSessionManager extends Destroyable implements CallSessionProv
         throw new DependencyError('Directory not initialized');
       }
 
-      const addressName = buildAddressNameFromOptions(options);
-      const addressId = await this._directory.findAddressIdByName(addressName);
+      const addressURI = getAddressSearchURI(options);
+      const addressId = await this._directory.findAddressIdByURI(addressURI);
       if (!addressId) {
-        throw new DependencyError(`Address name: ${addressName} not found`);
+        throw new DependencyError(`Address name: ${addressURI} not found`);
       }
 
       const address = this._directory.get(addressId);

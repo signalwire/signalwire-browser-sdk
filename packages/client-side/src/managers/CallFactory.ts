@@ -23,7 +23,7 @@ export class CallFactory {
    * Create a new WebRTCCallSession with properly initialized managers
    */
   createCall(address: Address, options: CallOptions): WebRTCCallSession {
-    const call = new WebRTCCallSession(this.sessionManager, address, options, {
+    const call = new WebRTCCallSession(this.sessionManager, options, address, {
       initializeManagers: (callInstance) => {
         const vertoManager = new WebRTCVertoManager(callInstance, this.attachManager, {
           nodeId: options.nodeId

@@ -1,4 +1,4 @@
-import { filter, map, merge, takeUntil, tap } from 'rxjs';
+import { filter, from, map, merge, takeUntil, tap } from 'rxjs';
 import { v4 as uuid } from 'uuid';
 
 import { Destroyable } from '../../behaviors/Destroyable';
@@ -76,20 +76,17 @@ export interface CallInitialization {
 }
 
 export abstract class CallSession extends Destroyable implements CallInterface {
-  public readonly address$: Observable<Address> | undefined;
   public readonly id!: string;
   public to?: string | undefined;
   protected readonly participantsMap = new Map<string, Participant>();
   constructor(
     public clientSession: CallSessionProvider,
-    public address: Address,
-    public options: CallOptions
+    public options: CallOptions,
+    public address?: Address
   ) {
     super();
     this.id = options.callId ?? uuid();
     this.to = options.to;
-    // Note: address$ is set to undefined initially; it can be provided via address.get$() if needed
-    this.address$ = undefined;
   }
 
   public abstract get capabilities(): string[];
@@ -102,7 +99,6 @@ export abstract class CallSession extends Destroyable implements CallInterface {
   public abstract get self$(): Observable<SelfParticipant>;
   public abstract get recording$(): Observable<boolean>;
   public abstract get streaming$(): Observable<boolean>;
-  // TODO expose the stream and playback data
   public abstract get raiseHandPriority$(): Observable<boolean>;
   public abstract get locked$(): Observable<boolean>;
   public abstract get meta$(): Observable<Record<string, unknown>>;
@@ -122,6 +118,10 @@ export abstract class CallSession extends Destroyable implements CallInterface {
 
   public get direction(): CallDirection {
     return this.options.initOffer ? 'inbound' : 'outbound';
+  }
+
+  public get address$(): Observable<Address | undefined> {
+    return from([this.address]);
   }
 
   public abstract createParticipant(memberId: string): Participant | SelfParticipant;
@@ -180,11 +180,11 @@ export class WebRTCCallSession extends CallSession {
 
   constructor(
     clientSession: CallSessionProvider,
-    public address: Address,
     public options: CallOptions,
+    public address?: Address,
     initialization?: CallInitialization
   ) {
-    super(clientSession, address, options);
+    super(clientSession, options, address);
 
     if (initialization?.initializeManagers) {
       const managers = initialization.initializeManagers(this);

@@ -129,7 +129,7 @@ export class DirectoryManager extends Destroyable implements Directory {
     return this._addressesInstances.get(addressId);
   }
 
-  public async findAddressIdByName(name: string): Promise<string | undefined> {
+  public async findAddressIdByURI(name: string): Promise<string | undefined> {
     let addressId = this._addressesInstances.values().find((addr) => addr.name === name)?.id;
     if (!addressId) {
       const found$ = await this._statesCollection.find$('name', name);

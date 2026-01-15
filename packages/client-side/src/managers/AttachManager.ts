@@ -20,7 +20,7 @@ interface CreateCallOptions {
   reattach?: boolean;
 }
 
-interface CallSessionForAttach {
+export interface OutboundCallCallProvider {
   createOutboundCall(destination: string, options: CreateCallOptions): Promise<unknown>;
 }
 
@@ -88,7 +88,7 @@ export class AttachManager {
     await this.writeAttached({});
   }
 
-  public async reattachCalls(session: CallSessionForAttach): Promise<void> {
+  public async reattachCalls(session: OutboundCallCallProvider): Promise<void> {
     const attached = await this.readAttached();
 
     await this.dettachExpired();
