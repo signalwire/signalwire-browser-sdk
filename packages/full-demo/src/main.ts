@@ -94,7 +94,23 @@ const DOM = {
   dialpadSpinner: document.querySelector<SVGElement>('#dialpadSpinner')!,
   dialpadErrorButton: document.querySelector<HTMLButtonElement>('#dialpadErrorButton')!,
   dialpadErrorMessage: document.querySelector<HTMLDivElement>('#dialpadErrorMessage')!,
-  dialpadErrorText: document.querySelector<HTMLParagraphElement>('#dialpadErrorText')!
+  dialpadErrorText: document.querySelector<HTMLParagraphElement>('#dialpadErrorText')!,
+  // Quality Metrics
+  qualityMetricsCard: document.querySelector<HTMLDivElement>('#qualityMetricsCard')!,
+  qualityScore: document.querySelector<HTMLParagraphElement>('#qualityScore')!,
+  qualityScoreLabel: document.querySelector<HTMLParagraphElement>('#qualityScoreLabel')!,
+  videoBitrate: document.querySelector<HTMLParagraphElement>('#videoBitrate')!,
+  videoPacketLoss: document.querySelector<HTMLParagraphElement>('#videoPacketLoss')!,
+  videoFps: document.querySelector<HTMLParagraphElement>('#videoFps')!,
+  videoResolution: document.querySelector<HTMLParagraphElement>('#videoResolution')!,
+  videoFreezeCount: document.querySelector<HTMLParagraphElement>('#videoFreezeCount')!,
+  videoJitter: document.querySelector<HTMLParagraphElement>('#videoJitter')!,
+  audioBitrate: document.querySelector<HTMLParagraphElement>('#audioBitrate')!,
+  audioPacketLoss: document.querySelector<HTMLParagraphElement>('#audioPacketLoss')!,
+  audioConcealmentRatio: document.querySelector<HTMLParagraphElement>('#audioConcealmentRatio')!,
+  audioLevel: document.querySelector<HTMLParagraphElement>('#audioLevel')!,
+  networkRtt: document.querySelector<HTMLParagraphElement>('#networkRtt')!,
+  networkAvailableBitrate: document.querySelector<HTMLParagraphElement>('#networkAvailableBitrate')!
 } as const;
 
 // Initialize SubscriberClient with hard-coded parameters
@@ -440,6 +456,29 @@ const renderMessage = (message: TextMessage, container: HTMLDivElement) => {
 let currentCallAddress: Address | null = null;
 let messagesSubscription: Subscription | null = null;
 
+// Helper function to format bitrate
+const formatBitrate = (bps: number): string => {
+  if (bps === 0) return '-';
+  if (bps >= 1_000_000) return `${(bps / 1_000_000).toFixed(2)} Mbps`;
+  if (bps >= 1_000) return `${(bps / 1_000).toFixed(0)} kbps`;
+  return `${bps.toFixed(0)} bps`;
+};
+
+// Helper function to format percentage
+const formatPercent = (ratio: number): string => {
+  if (ratio === 0) return '0%';
+  return `${(ratio * 100).toFixed(2)}%`;
+};
+
+// Helper function to get quality label from score
+const getQualityLabel = (score: number): string => {
+  if (score === 0) return 'Not available';
+  if (score >= 4) return 'Excellent';
+  if (score >= 3) return 'Good';
+  if (score >= 2) return 'Fair';
+  return 'Poor';
+};
+
 // Helper function to subscribe to call observables
 const subscribeToCallObservables = (call: Call) => {
   // Show call state cards
@@ -452,6 +491,7 @@ const subscribeToCallObservables = (call: Call) => {
 
   // Setup dialpad functionality
   setupDialpad(call);
+  DOM.qualityMetricsCard.classList.remove('hidden');
 
   // Enable hangup button
   DOM.hangupButton.disabled = false;
@@ -465,6 +505,7 @@ const subscribeToCallObservables = (call: Call) => {
       DOM.floatingCallStatus.classList.add('hidden');
       DOM.messagesCard.classList.add('hidden');
       DOM.dialpadCard.classList.add('hidden');
+      DOM.qualityMetricsCard.classList.add('hidden');
       DOM.hangupButton.disabled = true;
       // Cleanup messages subscription
       if (messagesSubscription) {
@@ -478,6 +519,54 @@ const subscribeToCallObservables = (call: Call) => {
       console.error('Error hanging up:', error);
     }
   };
+
+  // Subscribe to quality metrics
+  call.quality.score$.subscribe((score) => {
+    DOM.qualityScore.textContent = score > 0 ? score.toFixed(1) : '-';
+    DOM.qualityScoreLabel.textContent = getQualityLabel(score);
+  });
+
+  // Video metrics
+  call.quality.video.inboundBitrate$.subscribe((bitrate) => {
+    DOM.videoBitrate.textContent = formatBitrate(bitrate);
+  });
+  call.quality.video.packetLoss$.subscribe((loss) => {
+    DOM.videoPacketLoss.textContent = formatPercent(loss);
+  });
+  call.quality.video.fps$.subscribe((fps) => {
+    DOM.videoFps.textContent = fps > 0 ? fps.toFixed(0) : '-';
+  });
+  call.quality.video.resolution$.subscribe((resolution) => {
+    DOM.videoResolution.textContent = resolution || '-';
+  });
+  call.quality.video.freezeCount$.subscribe((count) => {
+    DOM.videoFreezeCount.textContent = count.toString();
+  });
+  call.quality.video.jitter$.subscribe((jitter) => {
+    DOM.videoJitter.textContent = jitter > 0 ? `${jitter.toFixed(1)} ms` : '-';
+  });
+
+  // Audio metrics
+  call.quality.audio.inboundBitrate$.subscribe((bitrate) => {
+    DOM.audioBitrate.textContent = formatBitrate(bitrate);
+  });
+  call.quality.audio.packetLoss$.subscribe((loss) => {
+    DOM.audioPacketLoss.textContent = formatPercent(loss);
+  });
+  call.quality.audio.concealmentRatio$.subscribe((ratio) => {
+    DOM.audioConcealmentRatio.textContent = formatPercent(ratio);
+  });
+  call.quality.audio.audioLevel$.subscribe((level) => {
+    DOM.audioLevel.textContent = level > 0 ? `${(level * 100).toFixed(0)}%` : '-';
+  });
+
+  // Network metrics
+  call.quality.network.rtt$.subscribe((rtt) => {
+    DOM.networkRtt.textContent = rtt > 0 ? `${rtt.toFixed(0)} ms` : '-';
+  });
+  call.quality.network.availableBitrate$.subscribe((bitrate) => {
+    DOM.networkAvailableBitrate.textContent = formatBitrate(bitrate);
+  });
 
   // Helper function to update screen share button
   const updateScreenShareButton = () => {

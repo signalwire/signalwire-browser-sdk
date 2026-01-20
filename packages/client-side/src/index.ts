@@ -67,6 +67,21 @@ export type { ExecuteMethod } from './core/model/Participant';
 // Common types (credentials, adapters)
 export type { SDKCredential, WebSocketAdapter, NodeSocketAdapter } from './core/types/common.types';
 
+// Quality metrics types
+export type {
+  QualityMetrics,
+  VideoQualityMetrics,
+  AudioQualityMetrics,
+  NetworkQualityMetrics
+} from './core/types/quality.types';
+
+// Quality metrics accessor interfaces
+export type {
+  VideoQualityAccessor,
+  AudioQualityAccessor,
+  NetworkQualityAccessor
+} from './controllers/QualityMetricsController';
+
 // ============================================================================
 // DO NOT EXPORT (Internal Implementation):
 // - Behaviors (Destroyable, Fetchable)

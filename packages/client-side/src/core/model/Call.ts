@@ -2,6 +2,7 @@ import { filter, from, map, merge, takeUntil, tap } from 'rxjs';
 import { v4 as uuid } from 'uuid';
 
 import { Destroyable } from '../../behaviors/Destroyable';
+import { QualityMetricsController } from '../../controllers/QualityMetricsController';
 import { ParticipantFactory } from '../../managers/ParticipantFactory';
 import { filterAs } from '../../operators';
 import { getValueFrom } from '../../utils/getValueFrom';
@@ -115,6 +116,7 @@ export abstract class CallSession extends Destroyable implements CallInterface {
   public abstract get layoutLayers(): LayoutLayer[];
   public abstract get rtcPeerConnection(): RTCPeerConnection | undefined;
   public abstract get signalingEvent$(): Observable<Record<string, unknown>>;
+  public abstract get quality(): QualityMetricsController;
 
   public get direction(): CallDirection {
     return this.options.initOffer ? 'inbound' : 'outbound';
@@ -176,6 +178,7 @@ export class WebRTCCallSession extends CallSession {
   private vertoManager!: WebRTCVertoManagerProvider;
   private callEventsManager!: CallEventsManagerProvider;
   private participantFactory: ParticipantFactory;
+  private qualityMetricsController: QualityMetricsController;
   private _status$: BehaviorSubject<CallStatus>;
   private _answered$ = this.createReplaySubject<boolean>();
 
@@ -213,6 +216,17 @@ export class WebRTCCallSession extends CallSession {
       this.vertoManager,
       deviceController
     );
+
+    // Initialize quality metrics controller
+    this.qualityMetricsController = new QualityMetricsController();
+
+    // Start quality monitoring when call becomes connected
+    this.subscribeTo(this.status$.pipe(filter((status) => status === 'connected')), () => {
+      const pc = this.rtcPeerConnection;
+      if (pc) {
+        this.qualityMetricsController.start(pc);
+      }
+    });
   }
   // eslint-disable-next-line @typescript-eslint/require-await
   public async toggleRaiseHandPriority(): Promise<void> {
@@ -547,6 +561,10 @@ export class WebRTCCallSession extends CallSession {
   public get rtcPeerConnection(): RTCPeerConnection | undefined {
     return this.vertoManager.mainPeerConnection.peerConnection;
   }
+
+  public get quality(): QualityMetricsController {
+    return this.qualityMetricsController;
+  }
   public get signalingEvent$(): Observable<Record<string, unknown>> {
     return this.callEvent$.pipe(
       map((event) => JSON.parse(JSON.stringify(event)) as Record<string, unknown>)
@@ -628,7 +646,7 @@ export class WebRTCCallSession extends CallSession {
   }
 
   public destroy(): void {
-    // TODO: destroy vertoManager and callEventsManager properly
+    this.qualityMetricsController.destroy();
     this.vertoManager.destroy();
     this.callEventsManager.destroy();
     this.participantsMap.clear();
