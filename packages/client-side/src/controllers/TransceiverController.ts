@@ -27,8 +27,8 @@ export interface TransceiverControllerOptions {
   receiveAudio?: boolean;
   receiveVideo?: boolean;
   localStreamController: LocalStreamController;
-  getInputAudioDeviceConstraints: () => MediaTrackConstraints;
-  getInputVideoDeviceConstraints: () => MediaTrackConstraints;
+  getInputAudioDeviceConstraints: () => MediaTrackConstraints | boolean;
+  getInputVideoDeviceConstraints: () => MediaTrackConstraints | boolean;
   getUserMedia: (constraints: MediaStreamConstraints) => Promise<MediaStream>;
 }
 
@@ -91,11 +91,11 @@ export class TransceiverController extends Destroyable {
     return this.options.localStreamController.localStream;
   }
 
-  private get inputAudioDeviceConstraints(): MediaTrackConstraints {
+  private get inputAudioDeviceConstraints(): MediaTrackConstraints | boolean {
     return this.options.getInputAudioDeviceConstraints();
   }
 
-  private get inputVideoDeviceConstraints(): MediaTrackConstraints {
+  private get inputVideoDeviceConstraints(): MediaTrackConstraints | boolean {
     return this.options.getInputVideoDeviceConstraints();
   }
 
@@ -146,7 +146,9 @@ export class TransceiverController extends Destroyable {
     const constraints =
       kind === 'audio' ? this.inputAudioDeviceConstraints : this.inputVideoDeviceConstraints;
 
-    return constraints;
+    // If constraints is a boolean (true/false), return empty object for track constraints
+    // false case means no media of this kind is requested, but that's handled elsewhere
+    return typeof constraints === 'boolean' ? {} : constraints;
   }
 
   public transceiverByKind(kind: 'audio' | 'video' | 'both'): RTCRtpTransceiver[] {

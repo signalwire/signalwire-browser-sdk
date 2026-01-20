@@ -1396,10 +1396,7 @@ client.isConnected$.subscribe((isConnected: boolean) => {
       const toAddress = DOM.toAddressInput.value.trim();
       if (toAddress !== '') {
         try {
-          call = await client.dial(toAddress, {
-            video: true,
-            audio: true
-          });
+          call = await client.dial(toAddress);
           console.log('Call initiated:', call);
           if (call) {
             subscribeToCallObservables(call);

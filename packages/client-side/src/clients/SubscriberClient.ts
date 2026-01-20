@@ -296,6 +296,7 @@ class SubscriberClient extends Destroyable {
       ...buildOptionsFromDestination(destination),
       ...options
     };
+    logger.debug('[SubscriberClient] Dialing with options:', computed_options);
     return this._clientSession.createOutboundCall(destination, computed_options);
   }
 

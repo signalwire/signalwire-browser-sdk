@@ -433,17 +433,21 @@ export class RTCPeerConnectionController extends Destroyable {
     return this._remoteStream$.value;
   }
 
-  private get inputAudioDeviceConstraints(): MediaTrackConstraints {
+  private get inputAudioDeviceConstraints(): MediaTrackConstraints | boolean {
+    if (this.options.audio === false && !this.options.inputAudioDeviceConstraints) {
+      return false;
+    }
     return {
-      ...{ audio: this.options.audio },
       ...this.options.inputAudioDeviceConstraints,
       ...this.deviceController.selectedAudioInputDeviceConstraints
     };
   }
 
-  private get inputVideoDeviceConstraints(): MediaTrackConstraints {
+  private get inputVideoDeviceConstraints(): MediaTrackConstraints | boolean {
+    if (this.options.video === false && !this.options.inputVideoDeviceConstraints) {
+      return false;
+    }
     return {
-      ...{ video: this.options.video },
       ...this.options.inputVideoDeviceConstraints,
       ...this.deviceController.selectedVideoInputDeviceConstraints
     };
