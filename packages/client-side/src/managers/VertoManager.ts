@@ -10,6 +10,7 @@ import {
   VertoAnswer,
   VertoBye,
   VertoByeCauseCodes,
+  VertoInfo,
   VertoInvite,
   VertoModify,
   VertoPong,
@@ -685,6 +686,14 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
     if (rtcPeerConnController) {
       await this.executeVertoBye(rtcPeerConnController, cause);
     }
+  }
+
+  public async sendDigits(dtmf: string): Promise<void> {
+    const vertoInfoMessage = VertoInfo({
+      dialogParams: this.dialogParams(this.mainPeerConnection),
+      dtmf
+    });
+    await this.executeVerto(vertoInfoMessage);
   }
 
   public destroy(): void {

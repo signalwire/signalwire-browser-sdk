@@ -84,7 +84,17 @@ const DOM = {
   messagesCard: document.querySelector<HTMLDivElement>('#messagesCard')!,
   messagesContainer: document.querySelector<HTMLDivElement>('#messagesContainer')!,
   messageInput: document.querySelector<HTMLInputElement>('#messageInput')!,
-  sendMessageButton: document.querySelector<HTMLButtonElement>('#sendMessageButton')!
+  sendMessageButton: document.querySelector<HTMLButtonElement>('#sendMessageButton')!,
+  // Dialpad
+  dialpadCard: document.querySelector<HTMLDivElement>('#dialpadCard')!,
+  dialpadInput: document.querySelector<HTMLInputElement>('#dialpadInput')!,
+  dialpadDigitButtons: document.querySelectorAll<HTMLButtonElement>('.dialpad-digit')!,
+  dialpadSendButton: document.querySelector<HTMLButtonElement>('#dialpadSendButton')!,
+  dialpadSendText: document.querySelector<HTMLSpanElement>('#dialpadSendText')!,
+  dialpadSpinner: document.querySelector<SVGElement>('#dialpadSpinner')!,
+  dialpadErrorButton: document.querySelector<HTMLButtonElement>('#dialpadErrorButton')!,
+  dialpadErrorMessage: document.querySelector<HTMLDivElement>('#dialpadErrorMessage')!,
+  dialpadErrorText: document.querySelector<HTMLParagraphElement>('#dialpadErrorText')!
 } as const;
 
 // Initialize SubscriberClient with hard-coded parameters
@@ -306,6 +316,97 @@ const isScreenShareActive = (call: Call): boolean => {
   return call.self?.screenShareStatus === 'started';
 };
 
+// Helper function to setup the dialpad
+const setupDialpad = (call: Call) => {
+  // Clear the input field
+  DOM.dialpadInput.value = '';
+
+  // Hide any error message
+  DOM.dialpadErrorMessage.classList.add('hidden');
+
+  // Setup digit button click handlers
+  DOM.dialpadDigitButtons.forEach((button) => {
+    button.onclick = async () => {
+      const digit = button.dataset.digit;
+      if (digit) {
+        // Append digit to input
+        DOM.dialpadInput.value += digit;
+
+        // Send the single digit immediately
+        try {
+          showDialpadSpinner(true);
+          await call.sendDigits(digit);
+          hideDialpadError();
+        } catch (error) {
+          showDialpadError('Error sending digit: ' + (error as Error).message);
+        } finally {
+          showDialpadSpinner(false);
+        }
+      }
+    };
+  });
+
+  // Setup SEND button click handler
+  DOM.dialpadSendButton.onclick = async () => {
+    const digits = DOM.dialpadInput.value.trim();
+    if (!digits) {
+      showDialpadError('Please enter digits to send');
+      return;
+    }
+
+    try {
+      showDialpadSpinner(true);
+      await call.sendDigits(digits);
+      hideDialpadError();
+      // Clear the input after successful send
+      DOM.dialpadInput.value = '';
+    } catch (error) {
+      showDialpadError('Error sending digits: ' + (error as Error).message);
+    } finally {
+      showDialpadSpinner(false);
+    }
+  };
+
+  // Setup ERROR button click handler (sends null to trigger error)
+  DOM.dialpadErrorButton.onclick = async () => {
+    try {
+      showDialpadSpinner(true);
+      // @ts-expect-error Intentionally sending null to test error handling
+      await call.sendDigits(null);
+      hideDialpadError();
+    } catch (error) {
+      showDialpadError('Error: Invalid DTMF input - ' + (error as Error).message);
+    } finally {
+      showDialpadSpinner(false);
+    }
+  };
+};
+
+// Helper functions for dialpad UI state
+const showDialpadSpinner = (show: boolean) => {
+  if (show) {
+    DOM.dialpadSpinner.classList.remove('hidden');
+    DOM.dialpadSendText.textContent = 'Sending...';
+    DOM.dialpadSendButton.disabled = true;
+    DOM.dialpadErrorButton.disabled = true;
+  } else {
+    DOM.dialpadSpinner.classList.add('hidden');
+    DOM.dialpadSendText.textContent = 'SEND';
+    DOM.dialpadSendButton.disabled = false;
+    DOM.dialpadErrorButton.disabled = false;
+  }
+};
+
+const showDialpadError = (message: string) => {
+  DOM.dialpadErrorText.textContent = message;
+  DOM.dialpadErrorMessage.classList.remove('hidden');
+};
+
+const hideDialpadError = () => {
+  DOM.dialpadErrorMessage.classList.add('hidden');
+  DOM.dialpadErrorText.textContent = '';
+};
+
 // Helper function to render a message in the messages container
 const renderMessage = (message: TextMessage, container: HTMLDivElement) => {
   const messageElement = document.createElement('div');
@@ -347,6 +448,10 @@ const subscribeToCallObservables = (call: Call) => {
   DOM.selfControlsCard.classList.remove('hidden');
   DOM.floatingCallStatus.classList.remove('hidden');
   DOM.messagesCard.classList.remove('hidden');
+  DOM.dialpadCard.classList.remove('hidden');
+
+  // Setup dialpad functionality
+  setupDialpad(call);
 
   // Enable hangup button
   DOM.hangupButton.disabled = false;
@@ -359,6 +464,7 @@ const subscribeToCallObservables = (call: Call) => {
       DOM.selfControlsCard.classList.add('hidden');
       DOM.floatingCallStatus.classList.add('hidden');
       DOM.messagesCard.classList.add('hidden');
+      DOM.dialpadCard.classList.add('hidden');
       DOM.hangupButton.disabled = true;
       // Cleanup messages subscription
       if (messagesSubscription) {
