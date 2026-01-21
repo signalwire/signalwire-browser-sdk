@@ -690,6 +690,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
 
   public async sendDigits(dtmf: string): Promise<void> {
     const vertoInfoMessage = VertoInfo({
+      sessid: this.webRtcCallSession.id,
       dialogParams: {
         callID: this.webRtcCallSession.id
       },
