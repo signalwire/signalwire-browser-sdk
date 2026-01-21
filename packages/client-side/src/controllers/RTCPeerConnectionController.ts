@@ -259,7 +259,7 @@ export class RTCPeerConnectionController extends Destroyable {
       return false;
     }
 
-    const { localDescription, signalingState, iceGatheringState } = this.peerConnection;
+    const { localDescription, signalingState } = this.peerConnection;
 
     if (!localDescription || !isValidLocalDescription(localDescription.sdp)) {
       return false;
