@@ -73,7 +73,7 @@ export class RTCPeerConnectionController extends Destroyable {
     switchMap(() =>
       // Wait for ICE negotiation before emitting localDescription
       this.iceGatheringController.iceCandidatesState.pipe(
-        filter((iceCandidateState) => iceCandidateState.state !== 'gathering'),
+        filter((iceCandidateState) => !['new', 'gathering'].includes(iceCandidateState.state)),
         tap(() => {
           this.negotiationEnded();
         }),
@@ -261,10 +261,7 @@ export class RTCPeerConnectionController extends Destroyable {
 
     const { localDescription, signalingState, iceGatheringState } = this.peerConnection;
 
-    if (
-      !localDescription ||
-      !(iceGatheringState === 'complete' || isValidLocalDescription(localDescription.sdp))
-    ) {
+    if (!localDescription || !isValidLocalDescription(localDescription.sdp)) {
       return false;
     }
 

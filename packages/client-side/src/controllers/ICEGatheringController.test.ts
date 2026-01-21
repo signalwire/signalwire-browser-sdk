@@ -338,8 +338,9 @@ describe('ICEGatheringController', () => {
         receivedState = state;
       });
 
-      // ICE gathering completes while negotiating
-      mockPeerConnection.simulateICEGatheringStateChange('complete');
+      // Simulate null candidate (end of gathering) which triggers handleICEGatheringComplete
+      mockPeerConnection.iceGatheringState = 'complete';
+      mockPeerConnection.simulateICECandidate(null);
 
       expect(receivedState).not.toBeNull();
       expect(receivedState!.state).toBe('complete');
@@ -423,8 +424,9 @@ describe('ICEGatheringController', () => {
         receivedState = state;
       });
 
-      // Gathering completes before timeout
-      mockPeerConnection.simulateICEGatheringStateChange('complete');
+      // Gathering completes before timeout - simulate null candidate (end of gathering)
+      mockPeerConnection.iceGatheringState = 'complete';
+      mockPeerConnection.simulateICECandidate(null);
 
       expect(receivedState).not.toBeNull();
       expect(receivedState!.state).toBe('complete');
@@ -665,8 +667,9 @@ describe('ICEGatheringController', () => {
         receivedState = state;
       });
 
-      // ICE gathering completes while negotiating
-      mockPeerConnection.simulateICEGatheringStateChange('complete');
+      // ICE gathering completes while negotiating - simulate null candidate (end of gathering)
+      mockPeerConnection.iceGatheringState = 'complete';
+      mockPeerConnection.simulateICECandidate(null);
 
       expect(receivedState).toBeDefined();
       expect(receivedState!.state).toBe('complete');
@@ -687,23 +690,26 @@ describe('ICEGatheringController', () => {
         receivedStates.push(state);
       });
 
-      // Initial subscription may have captured the initial 'gathering' state
+      // Initial subscription may have captured the initial 'new' state
       const initialCount = receivedStates.length;
 
-      // State change while negotiating - should emit 'complete'
-      mockPeerConnection.simulateICEGatheringStateChange('complete');
+      // State change while negotiating - simulate null candidate (end of gathering)
+      mockPeerConnection.iceGatheringState = 'complete';
+      mockPeerConnection.simulateICECandidate(null);
 
       // Should have one more emission (complete)
       expect(receivedStates.length).toBe(initialCount + 1);
       expect(receivedStates[receivedStates.length - 1].state).toBe('complete');
 
-      // 'gathering' doesn't trigger handleICEGatheringComplete, so no emission
+      // 'gathering' state change - should emit 'gathering'
       mockPeerConnection.simulateICEGatheringStateChange('gathering');
-      expect(receivedStates.length).toBe(initialCount + 1);
+      expect(receivedStates.length).toBe(initialCount + 2);
+      expect(receivedStates[receivedStates.length - 1].state).toBe('gathering');
 
       // Complete again - should emit
-      mockPeerConnection.simulateICEGatheringStateChange('complete');
-      expect(receivedStates.length).toBe(initialCount + 2);
+      mockPeerConnection.iceGatheringState = 'complete';
+      mockPeerConnection.simulateICECandidate(null);
+      expect(receivedStates.length).toBe(initialCount + 3);
 
       sub.unsubscribe();
     });

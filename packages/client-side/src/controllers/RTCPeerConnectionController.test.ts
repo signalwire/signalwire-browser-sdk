@@ -909,7 +909,11 @@ describe('RTCPeerConnectionController', () => {
         gatheringMockPeerConnection.iceGatheringState = 'gathering';
         const gatheringEvent = new Event('icegatheringstatechange');
         gatheringMockPeerConnection.onicegatheringstatechange?.(gatheringEvent);
-        gatheringMockPeerConnection.dispatchEvent(gatheringEvent);
+        // Dispatch to event listeners added with addEventListener
+        const listeners = (gatheringMockPeerConnection as any).eventListeners?.get('icegatheringstatechange');
+        if (listeners) {
+          listeners.forEach((listener: EventListener) => listener(gatheringEvent));
+        }
 
         // Send one candidate but stay in gathering state
         const candidate = new MockRTCIceCandidate({
@@ -917,7 +921,13 @@ describe('RTCPeerConnectionController', () => {
           sdpMid: 'audio',
           sdpMLineIndex: 0
         });
-        gatheringMockPeerConnection.onicecandidate?.({ candidate } as RTCPeerConnectionIceEvent);
+        const candidateEvent = { candidate } as RTCPeerConnectionIceEvent;
+        gatheringMockPeerConnection.onicecandidate?.(candidateEvent);
+        // Dispatch to event listeners
+        const candidateListeners = (gatheringMockPeerConnection as any).eventListeners?.get('icecandidate');
+        if (candidateListeners) {
+          candidateListeners.forEach((listener: EventListener) => listener(candidateEvent as any));
+        }
 
         // Complete gathering after a delay (simulating real behavior)
         setTimeout(() => {
@@ -925,10 +935,19 @@ describe('RTCPeerConnectionController', () => {
           gatheringMockPeerConnection.iceGatheringState = 'complete';
           const completeEvent = new Event('icegatheringstatechange');
           gatheringMockPeerConnection.onicegatheringstatechange?.(completeEvent);
-          gatheringMockPeerConnection.dispatchEvent(completeEvent);
+          // Dispatch to event listeners
+          const completeListeners = (gatheringMockPeerConnection as any).eventListeners?.get('icegatheringstatechange');
+          if (completeListeners) {
+            completeListeners.forEach((listener: EventListener) => listener(completeEvent));
+          }
 
           const nullCandidateEvent = { candidate: null } as RTCPeerConnectionIceEvent;
           gatheringMockPeerConnection.onicecandidate?.(nullCandidateEvent);
+          // Dispatch to event listeners
+          const nullCandidateListeners = (gatheringMockPeerConnection as any).eventListeners?.get('icecandidate');
+          if (nullCandidateListeners) {
+            nullCandidateListeners.forEach((listener: EventListener) => listener(nullCandidateEvent as any));
+          }
         }, 100);
       };
 

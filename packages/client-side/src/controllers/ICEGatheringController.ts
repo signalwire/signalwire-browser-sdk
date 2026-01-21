@@ -19,7 +19,7 @@ export interface ICEGatheringControllerOptions {
 }
 
 export interface ICECandidateState {
-  state: 'gathering' | 'complete' | 'timeout';
+  state: 'new' | 'gathering' | 'complete' | 'timeout';
   validSDP: boolean;
 }
 
@@ -34,11 +34,14 @@ export class ICEGatheringController extends Destroyable {
   private onicegatheringstatechangeHandler = () => {
     const { iceGatheringState } = this.peerConnection;
     logger.debug(`[ICEGatheringController] ICE gathering state changed to: ${iceGatheringState}`);
-
-    if (iceGatheringState === 'complete') {
-      this.handleICEGatheringComplete();
+    if (iceGatheringState === 'gathering') {
+      this._iceCandidatesState.next({
+        state: 'gathering',
+        validSDP: false
+      });
     }
   };
+
   private onicecandidateHandler = (event: RTCPeerConnectionIceEvent) => {
     logger.debug('[ICEGatheringController] ICE candidate event received:', event.candidate);
     this.removeTimer('iceCandidateTimer');
@@ -52,26 +55,14 @@ export class ICEGatheringController extends Destroyable {
       }, this.iceCandidateTimeout);
     } else {
       logger.debug('[ICEGatheringController] ICE gathering completed: null candidate received');
+      this.removeTimer('iceGatheringTimer');
 
-      if (this.peerConnection.iceGatheringState !== 'complete') {
-        logger.debug(
-          '[ICEGatheringController] ICE gathering not completed after empty candidate, setting short timeout'
-        );
-        this.removeTimer('iceGatheringTimer');
-        this.iceGatheringTimer = setTimeout(() => {
-          if (this.peerConnection.iceGatheringState !== 'complete') {
-            logger.warn(
-              '[ICEGatheringController] ICE gathering timeout after completion handler, using current SDP'
-            );
-            this.handleICEGatheringTimeout();
-          }
-        }, this.iceGatheringTimeout / 10);
-      }
+      this.handleICEGatheringComplete();
     }
   };
 
   private _iceCandidatesState = this.createBehaviorSubject<ICECandidateState>({
-    state: 'gathering',
+    state: 'new',
     validSDP: false
   });
   constructor(
