@@ -8,12 +8,15 @@ import type { Observable } from 'rxjs';
 
 const logger = getLogger();
 
-export interface LocalStreamControllerOptions extends MediaOptions {
+export interface LocalStreamControllerOptions extends Omit<
+  MediaOptions,
+  'inputAudioDeviceConstraints' | 'inputVideoDeviceConstraints'
+> {
   getUserMedia: (constraints: MediaStreamConstraints) => Promise<MediaStream>;
   getDisplayMedia: (options: DisplayMediaStreamOptions) => Promise<MediaStream>;
   propose: 'main' | 'screenshare' | 'additional-device';
-  inputAudioDeviceConstraints: MediaTrackConstraints;
-  inputVideoDeviceConstraints: MediaTrackConstraints;
+  inputAudioDeviceConstraints?: MediaTrackConstraints | boolean;
+  inputVideoDeviceConstraints?: MediaTrackConstraints | boolean;
 }
 
 export class LocalStreamController extends Destroyable {

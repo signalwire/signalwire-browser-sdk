@@ -158,6 +158,7 @@ export abstract class CallSession extends Destroyable implements CallInterface {
   public abstract toggleIncomingVideo(): Promise<void>;
   public abstract toggleIncomingAudio(): Promise<void>;
   abstract hangup(): Promise<void>;
+  abstract sendDigits(dtmf: string): Promise<void>;
   abstract toggleRaiseHandPriority(): Promise<void>;
 
   public get fromName(): string | undefined {
@@ -581,6 +582,10 @@ export class WebRTCCallSession extends CallSession {
       this._status$.next('destroyed');
       this.destroy();
     }
+  }
+
+  async sendDigits(dtmf: string): Promise<void> {
+    return this.vertoManager.sendDigits(dtmf);
   }
 
   public answer(): void {

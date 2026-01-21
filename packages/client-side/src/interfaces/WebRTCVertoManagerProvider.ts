@@ -22,5 +22,6 @@ export interface WebRTCVertoManagerProvider extends VertoManager {
   readonly signalingStatus$: Observable<SignalingStatus>;
   readonly mainPeerConnection: RTCPeerConnectionController;
   bye(cause?: string): Promise<void>;
+  sendDigits(dtmf: string): Promise<void>;
   destroy(): void;
 }

@@ -5,11 +5,12 @@ import { Destroyable } from '../behaviors/Destroyable';
 import { PreferencesContainer } from '../containers/PreferencesContainer';
 import { RTCPeerConnectionController } from '../controllers/RTCPeerConnectionController';
 import { INVITE_VERSION } from '../core/constants';
-import { DependencyError, InvalidParams } from '../core/errors';
+import { DependencyError, InvalidParams, JSONRPCError } from '../core/errors';
 import {
   VertoAnswer,
   VertoBye,
   VertoByeCauseCodes,
+  VertoInfo,
   VertoInvite,
   VertoModify,
   VertoPong,
@@ -684,6 +685,35 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
     const rtcPeerConnController = this._rtcPeerConnectionsMap.get(this.webRtcCallSession.id);
     if (rtcPeerConnController) {
       await this.executeVertoBye(rtcPeerConnController, cause);
+    }
+  }
+
+  public async sendDigits(dtmf: string): Promise<void> {
+    const vertoInfoMessage = VertoInfo({
+      sessid: this.webRtcCallSession.id,
+      dialogParams: {
+        callID: this.webRtcCallSession.id
+      },
+      dtmf
+    });
+    const response = await this.executeVerto(vertoInfoMessage);
+
+    // Check for error at top level
+    if (response?.error) {
+      throw new JSONRPCError(response.error.code, response.error.message, response.error.data);
+    }
+
+    // Check for nested error in result.result (webrtc.verto wraps the inner response)
+    const innerResult = getValueFrom<{ error?: { code: number; message: string; data?: unknown } }>(
+      response,
+      'result.result'
+    );
+    if (innerResult?.error) {
+      throw new JSONRPCError(
+        innerResult.error.code,
+        innerResult.error.message,
+        innerResult.error.data
+      );
     }
   }
 

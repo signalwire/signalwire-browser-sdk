@@ -1,6 +1,6 @@
 import { BehaviorSubject, Subject } from 'rxjs';
 
-import { HttpRequestError, RequestTimeoutError, UnexpectedError } from '../core/errors';
+import { RequestTimeoutError, UnexpectedError } from '../core/errors';
 import { asyncRetry, increasingDelay } from '../utils/asyncRetry';
 import { getLogger } from '../utils/logger';
 
