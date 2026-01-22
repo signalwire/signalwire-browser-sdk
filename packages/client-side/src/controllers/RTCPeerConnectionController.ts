@@ -72,8 +72,8 @@ export class RTCPeerConnectionController extends Destroyable {
   ).pipe(
     switchMap(() =>
       // Wait for ICE negotiation before emitting localDescription
-      this.iceGatheringController.iceCandidatesState.pipe(
-        filter((iceCandidateState) => !['new', 'gathering'].includes(iceCandidateState.state)),
+      this.iceGatheringController.iceCandidatesState$.pipe(
+        filter((iceCandidateState) => !['new', 'gathering'].includes(iceCandidateState)),
         tap(() => {
           this.negotiationEnded();
         }),

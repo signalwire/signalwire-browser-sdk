@@ -1,4 +1,4 @@
-import { filter, map, tap, withLatestFrom } from 'rxjs';
+import { filter, map, withLatestFrom } from 'rxjs';
 
 import { Destroyable } from '../behaviors/Destroyable';
 import {
@@ -18,8 +18,9 @@ export interface ICEGatheringControllerOptions {
   relayOnly?: boolean;
 }
 
+export type ICEGatheringStates = 'new' | 'gathering' | 'complete' | 'timeout';
 export interface ICECandidateState {
-  state: 'new' | 'gathering' | 'complete' | 'timeout';
+  state: ICEGatheringStates;
   validSDP: boolean;
 }
 
@@ -75,6 +76,24 @@ export class ICEGatheringController extends Destroyable {
     this.iceGatheringTimeout = options.iceGatheringTimeout ?? DEFAULT_ICE_GATHERING_TIMEOUT_MS;
     this.relayOnly = options.relayOnly ?? false;
     // Setup ICE candidate handling
+    this.setupEventListeners();
+    this.subscribeTo(
+      this.peerConnectionControllerNegotiating$.pipe(filter((isNegotiating) => isNegotiating)),
+      (isNegotiating) => {
+        if (isNegotiating) {
+          this.setupEventListeners();
+          this.iceGatheringTimer = setTimeout(() => {
+            if (this.peerConnection.iceGatheringState !== 'complete') {
+              logger.warn('[ICEGatheringController] ICE gathering timeout, using current SDP');
+              this.handleICEGatheringTimeout();
+            }
+          }, this.iceGatheringTimeout);
+        }
+      }
+    );
+  }
+
+  private setupEventListeners() {
     this.peerConnection.removeEventListener('icecandidate', this.onicecandidateHandler);
     this.peerConnection.addEventListener('icecandidate', this.onicecandidateHandler);
 
@@ -87,29 +106,13 @@ export class ICEGatheringController extends Destroyable {
       'icegatheringstatechange',
       this.onicegatheringstatechangeHandler
     );
-    this.subscribeTo(
-      this.peerConnectionControllerNegotiating$.pipe(filter((isNegotiaging) => isNegotiaging)),
-      (isNegotiaging) => {
-        if (isNegotiaging) {
-          this.iceGatheringTimer = setTimeout(() => {
-            if (this.peerConnection.iceGatheringState !== 'complete') {
-              logger.warn('[ICEGatheringController] ICE gathering timeout, using current SDP');
-              this.handleICEGatheringTimeout();
-            }
-          }, this.iceGatheringTimeout);
-        }
-      }
-    );
   }
 
-  public get iceCandidatesState(): Observable<ICECandidateState> {
+  public get iceCandidatesState$(): Observable<ICEGatheringStates> {
     return this._iceCandidatesState.pipe(
       withLatestFrom(this.peerConnectionControllerNegotiating$),
       filter(([_, isNegotiating]) => isNegotiating),
-      map(([state, _]) => state),
-      tap(() => {
-        this.clearAllTimers();
-      })
+      map(([state, _]) => state.state)
     );
   }
 
@@ -132,16 +135,23 @@ export class ICEGatheringController extends Destroyable {
     logger.debug(
       `[ICEGatheringController] Checking ICE gathering state: ${this.peerConnection.iceGatheringState}`
     );
-    const isIceGatheringStateComplete = this.peerConnection.iceGatheringState === 'complete';
 
     logger.debug('[ICEGatheringController] ICE gathering complete');
 
-    if (isIceGatheringStateComplete) {
-      this._iceCandidatesState.next({
-        state: 'complete',
-        validSDP: this.hasValidLocalDescriptionSDP
-      });
-    }
+    this._iceCandidatesState.next({
+      state: 'complete',
+      validSDP: this.hasValidLocalDescriptionSDP
+    });
+    this.stopGathering();
+  }
+
+  private stopGathering(): void {
+    this.peerConnection.removeEventListener(
+      'icegatheringstatechange',
+      this.onicegatheringstatechangeHandler
+    );
+    this.peerConnection.removeEventListener('icecandidate', this.onicecandidateHandler);
+    this.clearAllTimers();
   }
 
   private handleICEGatheringTimeout(): void {
@@ -154,6 +164,7 @@ export class ICEGatheringController extends Destroyable {
         state: 'timeout',
         validSDP: validSDP
       });
+      this.stopGathering();
     } else {
       logger.debug('### ICE gathering timeout\n', this.peerConnection.localDescription?.sdp);
     }
@@ -175,6 +186,7 @@ export class ICEGatheringController extends Destroyable {
         state: 'timeout',
         validSDP: validSDP
       });
+      this.stopGathering();
     }
   }
 
@@ -198,6 +210,8 @@ export class ICEGatheringController extends Destroyable {
   }
 
   private clearAllTimers(): void {
+    logger.debug('[ICEGatheringController] Clearing all timers');
+
     this.removeTimer('iceGatheringTimer');
     this.removeTimer('iceCandidateTimer');
   }
