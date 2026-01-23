@@ -4,6 +4,7 @@ import { Destroyable } from '../../behaviors/Destroyable';
 import { PreferencesContainer } from '../../containers/PreferencesContainer';
 import { filterNull } from '../../operators/filterNull';
 import { getLogger } from '../../utils/logger';
+import { SelfCapabilities } from '../capabilities';
 import { UnimplementedError } from '../errors';
 import { toggleDeafMethod, toggleHandraiseMethod } from '../RPCMessages/utils';
 
@@ -29,17 +30,12 @@ export type ExecuteMethod = <T extends JSONRPCResponse = JSONRPCResponse>(
   args: Record<string, unknown>
 ) => Promise<T>;
 
-export class Capabilities extends Destroyable {
-  // Define capabilities properties and methods here
-}
-
 type ParticipantState = Member & { position: LayoutLayer };
 
 const initialState: Partial<ParticipantState> = {};
 
 export class Participant extends Destroyable {
   public readonly id!: string;
-  public capabilities!: Capabilities;
   private _state$ = this.createBehaviorSubject<Partial<ParticipantState>>(initialState);
   constructor(
     id: string,
@@ -437,6 +433,12 @@ export class Participant extends Destroyable {
 }
 
 export class SelfParticipant extends Participant {
+  /**
+   * Capabilities for this participant.
+   * Contains all capability flags as both observables and values.
+   */
+  public readonly capabilities: SelfCapabilities;
+
   constructor(
     id: string,
     executeMethod: ExecuteMethod,
@@ -444,6 +446,12 @@ export class SelfParticipant extends Participant {
     deviceController: Device
   ) {
     super(id, executeMethod, deviceController);
+    this.capabilities = new SelfCapabilities();
+  }
+
+  public override destroy(): void {
+    this.capabilities.destroy();
+    super.destroy();
   }
 
   public async startScreenShare(): Promise<void> {

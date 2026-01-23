@@ -264,6 +264,10 @@ export abstract class WebRTCCallEventManager extends CallEventsManagers {
 
       this.updateParticipants(sessionState.members);
 
+      // Update capabilities on the self participant
+      // This must happen after updateParticipants to ensure self exists
+      this._self$.value?.capabilities.updateFromRaw(capabilities);
+
       this.updateLayouts();
     });
     this.subscribeTo(this.memberUpdates$, (member) => {
