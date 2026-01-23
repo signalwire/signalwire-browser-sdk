@@ -8,13 +8,15 @@ import { test, expect } from '@playwright/test';
 
 test.describe('sw-call-media component', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/test-harness.html');
+    await page.goto('/tests/test-harness.html');
+    // Wait for the page to fully load and testFixtures to be available
+    await page.waitForFunction(() => (window as any).testFixtures !== undefined, { timeout: 10000 });
   });
 
   test('renders and displays remote video stream when call.remoteStream$ emits', async ({ page }) => {
     // Create call-media element
     await page.evaluate(() => {
-      const callMedia = document.createElement('call-media');
+      const callMedia = document.createElement('sw-call-media');
       callMedia.id = 'test-call-media';
       document.getElementById('test-container')?.appendChild(callMedia);
     });
@@ -62,9 +64,9 @@ test.describe('sw-call-media component', () => {
   test('provides call context to child sw-participants component', async ({ page }) => {
     // Create nested component structure
     await page.evaluate(() => {
-      const callMedia = document.createElement('call-media');
+      const callMedia = document.createElement('sw-call-media');
       callMedia.id = 'test-call-media';
-      const participants = document.createElement('participants');
+      const participants = document.createElement('sw-participants');
       participants.id = 'test-participants';
       callMedia.appendChild(participants);
       document.getElementById('test-container')?.appendChild(callMedia);
@@ -109,7 +111,7 @@ test.describe('sw-call-media component', () => {
 
     // Create call-media with video
     await page.evaluate(() => {
-      const callMedia = document.createElement('call-media');
+      const callMedia = document.createElement('sw-call-media');
       callMedia.id = 'test-call-media';
       document.getElementById('test-container')?.appendChild(callMedia);
 
@@ -124,21 +126,25 @@ test.describe('sw-call-media component', () => {
     // Wait for resize observer to process
     await page.waitForTimeout(300);
 
-    // Check padding-wrapper has aspect ratio styles
-    const paddingStyle = await page.evaluate(() => {
+    // Check padding-wrapper has dimension styles for aspect ratio
+    const wrapperStyles = await page.evaluate(() => {
       const callMedia = document.getElementById('test-call-media') as any;
       const paddingWrapper = callMedia.shadowRoot?.querySelector('.padding-wrapper');
-      return paddingWrapper?.style.paddingBottom || '';
+      return {
+        width: paddingWrapper?.style.width || '',
+        height: paddingWrapper?.style.height || '',
+      };
     });
 
-    // Should have some padding-bottom value for aspect ratio
-    expect(paddingStyle).toMatch(/%$/);
+    // Should have width and height values set for proper sizing
+    expect(wrapperStyles.width).toMatch(/px$/);
+    expect(wrapperStyles.height).toMatch(/px$/);
   });
 
   test('cleans up subscriptions when disconnected', async ({ page }) => {
     // Create and setup component
     await page.evaluate(() => {
-      const callMedia = document.createElement('call-media');
+      const callMedia = document.createElement('sw-call-media');
       callMedia.id = 'test-call-media';
       document.getElementById('test-container')?.appendChild(callMedia);
 
@@ -175,7 +181,7 @@ test.describe('sw-call-media component', () => {
 
   test('handles null/undefined stream gracefully', async ({ page }) => {
     await page.evaluate(() => {
-      const callMedia = document.createElement('call-media');
+      const callMedia = document.createElement('sw-call-media');
       callMedia.id = 'test-call-media';
       document.getElementById('test-container')?.appendChild(callMedia);
 

@@ -17,7 +17,7 @@ import { Subscription } from 'rxjs'
 import type { Call, LayoutLayer } from '../types/index.js'
 import { callContext } from '../context/call-context.js'
 
-@customElement('self-media')
+@customElement('sw-self-media')
 export class SelfMedia extends LitElement {
   static styles = css`
     :host {
@@ -71,6 +71,19 @@ export class SelfMedia extends LitElement {
   connectedCallback() {
     super.connectedCallback()
     this.setupSubscriptions()
+  }
+
+  /**
+   * Lifecycle: React to property/context changes
+   */
+  protected updated(changedProperties: Map<string, unknown>): void {
+    super.updated(changedProperties)
+    if (changedProperties.has('_call') && this._call) {
+      // Clean up old subscriptions first
+      this.cleanupSubscriptions()
+      // Set up new subscriptions
+      this.setupSubscriptions()
+    }
   }
 
   /**
@@ -140,7 +153,7 @@ export class SelfMedia extends LitElement {
       height: ${layer.height}%;
       opacity: ${layer.visible ? 1 : 0};
       overflow: hidden;
-      transition: opacity 0.3s ease;
+      transition: top 0.3s ease, left 0.3s ease, width 0.3s ease, height 0.3s ease, opacity 0.3s ease;
       pointer-events: none;
     `
 
@@ -149,9 +162,10 @@ export class SelfMedia extends LitElement {
       : ''
 
     return html`
-      <div class="local-overlay" style="${style}">
+      <div class="local-overlay" part="container" style="${style}">
         <video
           class="local-video"
+          part="video"
           style="width: 100%; height: 100%; object-fit: cover; ${videoStyle}"
           autoplay
           playsinline
@@ -169,6 +183,6 @@ export class SelfMedia extends LitElement {
  */
 declare global {
   interface HTMLElementTagNameMap {
-    'self-media': SelfMedia
+    'sw-self-media': SelfMedia
   }
 }

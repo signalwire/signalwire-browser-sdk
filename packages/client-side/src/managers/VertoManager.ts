@@ -325,6 +325,20 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
     }
   }
 
+  private get RTCPeerConnectionConfig() {
+    return {
+      iceServers:
+          this.webRtcCallSession.clientSession.iceServers ??
+          PreferencesContainer.instance.iceServers,
+        relayOnly:
+          PreferencesContainer.instance.relayOnly ||
+          PreferencesContainer.instance.disableUdpIceServers,
+        disableUdpIceServers: PreferencesContainer.instance.disableUdpIceServers,
+        iceCandidateTimeout: PreferencesContainer.instance.iceCandidateTimeout,
+        iceGatheringTimeout: PreferencesContainer.instance.iceGatheringTimeout
+    }
+  }
+
   private initMainPeerConnection() {
     //if (this.webRtcCallSession.direction === 'outbound') {
     const { options } = this.webRtcCallSession;
@@ -340,15 +354,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
         inputVideoStream: options.inputVideoStream,
         receiveAudio: options.receiveAudio,
         receiveVideo: options.receiveVideo,
-        iceServers:
-          this.webRtcCallSession.clientSession.iceServers ??
-          PreferencesContainer.instance.iceServers,
-        relayOnly:
-          PreferencesContainer.instance.relayOnly ||
-          PreferencesContainer.instance.disableUdpIceServers,
-        disableUdpIceServers: PreferencesContainer.instance.disableUdpIceServers,
-        iceCandidateTimeout: PreferencesContainer.instance.iceCandidateTimeout,
-        iceGatheringTimeout: PreferencesContainer.instance.iceGatheringTimeout
+        ...this.RTCPeerConnectionConfig
       },
       options.initOffer
     );
@@ -394,7 +400,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
             });
             void this.sendLocalDescriptionOnceAccepted(vertoMessageRequest, rtcPeerConnController);
           }
-        } else if (initial) {
+        } else if (initial && rtcPeerConnController) {
           this._signalingStatus$.next('trying');
           const vertoMessageRequest = VertoInvite({
             dialogParams,
@@ -437,8 +443,8 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
     }
     const optionalsParams = {
       callID: rtcPeerConnController.id,
-
-      node_id: this._nodeId$.value ?? '',
+      // don't send a node_id `verto.invite` 
+      node_id: initial ? '' : this._nodeId$.value ?? '',
       subscribe
     };
     return optionalsParams;
@@ -579,7 +585,10 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
     let rtcPeerConnController: RTCPeerConnectionController | null = null;
     try {
       this._screenShareStatus$.next('starting');
-      rtcPeerConnController = new RTCPeerConnectionController(options);
+      rtcPeerConnController = new RTCPeerConnectionController({ 
+        ...options,
+        ...this.RTCPeerConnectionConfig, 
+        propose });
       this.setupLocalDescriptionHandler(rtcPeerConnController);
       if (propose === 'screenshare') {
         this._screenShareId = rtcPeerConnController.id;

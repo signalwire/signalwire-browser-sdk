@@ -9,7 +9,7 @@ import { UnimplementedError } from '../errors';
 import { toggleDeafMethod, toggleHandraiseMethod } from '../RPCMessages/utils';
 
 import type { SelectDeviceOptions } from './types/participant.types';
-import type { Device } from '../../interfaces/Device';
+import type { DeviceController } from '../../interfaces/DeviceController';
 import type { VertoManager } from '../../interfaces/VertoManager';
 import type { ScreenShareStatus } from '../../managers/types/verto-manager.types';
 import type { JSONRPCResponse } from '../RPCMessages/types/base';
@@ -40,7 +40,7 @@ export class Participant extends Destroyable {
   constructor(
     id: string,
     protected executeMethod: ExecuteMethod,
-    protected deviceController: Device
+    protected deviceController: DeviceController
   ) {
     super();
     this.id = id;
@@ -443,7 +443,7 @@ export class SelfParticipant extends Participant {
     id: string,
     executeMethod: ExecuteMethod,
     private vertoManager: VertoManager,
-    deviceController: Device
+    deviceController: DeviceController
   ) {
     super(id, executeMethod, deviceController);
     this.capabilities = new SelfCapabilities();

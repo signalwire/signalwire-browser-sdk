@@ -19,7 +19,7 @@ import { Subscription } from 'rxjs'
 import type { Call, LayoutLayer } from '../types/index.js'
 import { callContext } from '../context/call-context.js'
 
-@customElement('participants')
+@customElement('sw-participants')
 export class Participants extends LitElement {
   static styles = css`
     :host {
@@ -59,6 +59,19 @@ export class Participants extends LitElement {
   connectedCallback() {
     super.connectedCallback()
     this.setupSubscriptions()
+  }
+
+  /**
+   * Lifecycle: React to property/context changes
+   */
+  protected updated(changedProperties: Map<string, unknown>): void {
+    super.updated(changedProperties)
+    if (changedProperties.has('_call') && this._call) {
+      // Clean up old subscriptions first
+      this.cleanupSubscriptions()
+      // Set up new subscriptions
+      this.setupSubscriptions()
+    }
   }
 
   /**
@@ -120,13 +133,14 @@ export class Participants extends LitElement {
       height: ${layer.height}%;
       opacity: ${layer.visible ? 1 : 0};
       overflow: hidden;
-      transition: opacity 0.3s ease;
+      transition: top 0.3s ease, left 0.3s ease, width 0.3s ease, height 0.3s ease, opacity 0.3s ease;
       pointer-events: none;
     `
 
     return html`
-      <div class="member-overlay member-overlay-${layer.member_id}" style="${style}">
-        <!-- Member overlay content -->
+      <div class="member-overlay member-overlay-${layer.member_id}" part="overlay" style="${style}">
+        <span class="member-name" part="name"></span>
+        <span class="member-indicators" part="indicators"></span>
       </div>
     `
   }
@@ -147,6 +161,6 @@ export class Participants extends LitElement {
  */
 declare global {
   interface HTMLElementTagNameMap {
-    'participants': Participants
+    'sw-participants': Participants
   }
 }

@@ -2,7 +2,7 @@ import { getLogger } from '../utils/logger';
 
 import type { StorageManager } from './StorageManager';
 import type { MediaDirections } from '../core/types/media.types';
-import type { Device } from '../interfaces/Device';
+import type { DeviceController } from '../interfaces/DeviceController';
 
 const logger = getLogger();
 interface AttachableCall {
@@ -37,7 +37,7 @@ export class AttachManager {
 
   constructor(
     private readonly storage: StorageManager,
-    private readonly deviceController: Device,
+    private readonly deviceController: DeviceController,
     private readonly reconnectCallsTimeout: number,
     attachedCallsKey: string
   ) {

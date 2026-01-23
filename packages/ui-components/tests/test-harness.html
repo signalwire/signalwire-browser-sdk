@@ -203,12 +203,159 @@
       ];
     }
 
+    // Create mock audio stream with oscillator for audio level testing
+    function createMockAudioStream(options = {}) {
+      const { frequency = 440, volume = 0.5 } = options;
+      try {
+        const audioContext = new AudioContext();
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        const dest = audioContext.createMediaStreamDestination();
+
+        oscillator.frequency.value = frequency;
+        gainNode.gain.value = volume;
+
+        oscillator.connect(gainNode);
+        gainNode.connect(dest);
+        oscillator.start();
+
+        // Return stream with context for control
+        const stream = dest.stream;
+        stream._audioContext = audioContext;
+        stream._oscillator = oscillator;
+        stream._gainNode = gainNode;
+        return stream;
+      } catch (e) {
+        console.warn('Could not create audio stream:', e);
+        return null;
+      }
+    }
+
+    // Create mock SelfParticipant for call controls testing
+    function createMockSelfParticipant(options = {}) {
+      const {
+        id = 'self-user',
+        audioMuted = false,
+        videoMuted = false,
+        screenShareStatus = 'inactive',
+      } = options;
+
+      const audioMuted$ = new BehaviorSubject(audioMuted);
+      const videoMuted$ = new BehaviorSubject(videoMuted);
+      const screenShareStatus$ = new BehaviorSubject(screenShareStatus);
+
+      return {
+        id,
+        audioMuted$,
+        videoMuted$,
+        screenShareStatus$,
+        mute: async () => {
+          audioMuted$.next(true);
+          console.log('Audio muted');
+        },
+        unmute: async () => {
+          audioMuted$.next(false);
+          console.log('Audio unmuted');
+        },
+        muteVideo: async () => {
+          videoMuted$.next(true);
+          console.log('Video muted');
+        },
+        unmuteVideo: async () => {
+          videoMuted$.next(false);
+          console.log('Video unmuted');
+        },
+        startScreenShare: async () => {
+          screenShareStatus$.next('active');
+          console.log('Screen share started');
+        },
+        stopScreenShare: async () => {
+          screenShareStatus$.next('inactive');
+          console.log('Screen share stopped');
+        },
+      };
+    }
+
+    // Create mock Call with controls support
+    function createMockCallWithControls(options = {}) {
+      const {
+        selfId = 'self-user',
+        initialRemoteStream = null,
+        initialLocalStream = null,
+        initialLayoutLayers = [],
+        capabilities = ['selfMuteAudio', 'selfMuteVideo', 'screenShare'],
+      } = options;
+
+      const self = createMockSelfParticipant({ id: selfId });
+      const capabilities$ = new BehaviorSubject(capabilities);
+
+      return {
+        self,
+        remoteStream$: new BehaviorSubject(initialRemoteStream),
+        localStream$: new BehaviorSubject(initialLocalStream),
+        layoutLayers$: new BehaviorSubject(initialLayoutLayers),
+        capabilities$,
+        hangup: async () => {
+          console.log('Call ended');
+        },
+      };
+    }
+
+    // Create mock DeviceController for device selector testing
+    function createMockDeviceController(options = {}) {
+      const {
+        audioInputDevices = [
+          { deviceId: 'mic-1', label: 'Built-in Microphone', kind: 'audioinput' },
+          { deviceId: 'mic-2', label: 'USB Microphone', kind: 'audioinput' },
+          { deviceId: 'mic-3', label: 'Bluetooth Headset Microphone', kind: 'audioinput' },
+        ],
+        videoInputDevices = [
+          { deviceId: 'cam-1', label: 'Built-in Webcam', kind: 'videoinput' },
+          { deviceId: 'cam-2', label: 'USB Camera', kind: 'videoinput' },
+        ],
+        audioOutputDevices = [
+          { deviceId: 'spk-1', label: 'Built-in Speakers', kind: 'audiooutput' },
+          { deviceId: 'spk-2', label: 'Bluetooth Headset', kind: 'audiooutput' },
+          { deviceId: 'spk-3', label: 'HDMI Audio Output', kind: 'audiooutput' },
+        ],
+      } = options;
+
+      const selectedAudioInput = new BehaviorSubject(audioInputDevices[0] || null);
+      const selectedVideoInput = new BehaviorSubject(videoInputDevices[0] || null);
+      const selectedAudioOutput = new BehaviorSubject(audioOutputDevices[0] || null);
+
+      return {
+        audioInputDevices$: new BehaviorSubject(audioInputDevices),
+        videoInputDevices$: new BehaviorSubject(videoInputDevices),
+        audioOutputDevices$: new BehaviorSubject(audioOutputDevices),
+        selectedAudioInputDevice$: selectedAudioInput,
+        selectedVideoInputDevice$: selectedVideoInput,
+        selectedAudioOutputDevice$: selectedAudioOutput,
+        selectAudioInputDevice: (device) => {
+          selectedAudioInput.next(device);
+          console.log('Selected audio input:', device.label);
+        },
+        selectVideoInputDevice: (device) => {
+          selectedVideoInput.next(device);
+          console.log('Selected video input:', device.label);
+        },
+        selectAudioOutputDevice: (device) => {
+          selectedAudioOutput.next(device);
+          console.log('Selected audio output:', device.label);
+        },
+      };
+    }
+
     // Expose test fixtures
     window.testFixtures = {
       createMockMediaStream,
       createMockLayoutLayer,
       createMockCall,
       createTestParticipantsLayout,
+      createMockAudioStream,
+      createMockDeviceController,
+      createMockSelfParticipant,
+      createMockCallWithControls,
     };
 
     // Interactive controls
@@ -224,9 +371,9 @@
       const container = document.getElementById('test-container');
       container.innerHTML = '';
 
-      callMedia = document.createElement('call-media');
-      const participants = document.createElement('participants');
-      const selfMedia = document.createElement('self-media');
+      callMedia = document.createElement('sw-call-media');
+      const participants = document.createElement('sw-participants');
+      const selfMedia = document.createElement('sw-self-media');
       selfMedia.mirror = true;
 
       participants.appendChild(selfMedia);

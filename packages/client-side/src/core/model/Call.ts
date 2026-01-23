@@ -23,7 +23,7 @@ import {
 import type { Address } from './Address';
 import type { Participant, SelfParticipant } from './Participant';
 import type { CallSessionProvider } from '../../interfaces/CallSessionProvider';
-import type { Device } from '../../interfaces/Device';
+import type { DeviceController } from '../../interfaces/DeviceController';
 import type { JSONRPCParams } from '../RPCMessages';
 import type { CallStatus, CallOptions, CallInterface } from './types/call.types';
 import type { CallEventsManagerProvider } from '../../interfaces/CallEventsManagerProvider';
@@ -72,7 +72,7 @@ export interface CallInitialization {
   /**
    * Device controller for media device access
    */
-  deviceController?: Device;
+  deviceController?: DeviceController;
 }
 
 export abstract class CallSession extends Destroyable implements CallInterface {
@@ -124,7 +124,7 @@ export abstract class CallSession extends Destroyable implements CallInterface {
     return from([this.address]);
   }
 
-  public abstract createParticipant(memberId: string): Participant | SelfParticipant;
+  public abstract createParticipant(memberId: string, selfId?: string | null): Participant | SelfParticipant;
 
   abstract toggleLock(): Promise<void>;
   abstract toggleHold(): Promise<void>;
@@ -421,8 +421,10 @@ export class WebRTCCallSession extends CallSession {
   }
 
   /** @internal */
-  public createParticipant(memberId: string): Participant | SelfParticipant {
-    if (memberId === this.vertoManager.selfId) {
+  public createParticipant(memberId: string, selfId?: string | null): Participant | SelfParticipant {
+    // Use provided selfId (from call.joined event) or fall back to vertoManager.selfId
+    const effectiveSelfId = selfId ?? this.vertoManager.selfId;
+    if (memberId === effectiveSelfId) {
       return this.participantFactory.createSelfParticipant(memberId);
     }
     return this.participantFactory.createParticipant(memberId);

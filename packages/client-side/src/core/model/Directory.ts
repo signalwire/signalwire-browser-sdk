@@ -33,6 +33,8 @@ export interface Directory extends AddressProvider<Address> {
    */
   readonly loading$: Observable<boolean>;
 
+  readonly loading: boolean;
+
   /**
    * Load more addresses from the server
    * Only loads if `hasMore` is true

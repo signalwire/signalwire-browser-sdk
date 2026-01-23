@@ -25,7 +25,7 @@ import type {
 } from '../core/types/common.types';
 import type { MediaOptions } from '../core/types/media.types';
 import type { Storage } from '../dependencies/interfaces';
-import type { Device } from '../interfaces/Device';
+import type { DeviceController } from '../interfaces/DeviceController';
 import type { OutboundCallCallProvider } from '../managers/AttachManager';
 
 const logger = getLogger();
@@ -66,17 +66,18 @@ const buildOptionsFromDestination = (destination: string | Address): DialOptions
 
   return {};
 };
-class SubscriberClient extends Destroyable {
+class SubscriberClient extends Destroyable implements DeviceController{
   public preferences = new ClientPreferences();
   public subscriber!: Subscriber;
   private _directory?: Directory;
   private _transport!: TransportManager;
   private _clientSession!: ClientSessionManager;
   private _publicSession!: ClientSession;
-  private _deviceController!: Device;
+  private _deviceController!: DeviceController;
   private _attachManager?: AttachManager;
   private _isConnected$ = this.createBehaviorSubject<boolean>(false);
   private _isRegistered$ = this.createBehaviorSubject<boolean>(false);
+  private _errors$ = this.createSubject<Error>();
   private _options: SubscriberClientOptions = {};
 
   constructor(credentials: SDKCredential, options: SubscriberClientOptions = {}) {
@@ -99,6 +100,9 @@ class SubscriberClient extends Destroyable {
     if (!this._options.skipDeviceMonitoring) {
       this._deviceController.enableDeviceMonitoring();
     }
+    this.subscribeTo(this._deviceController.errors$, (error) => {
+      this._errors$.next(error);
+    });
 
     this.validateCredentials(credentials);
 
@@ -106,6 +110,7 @@ class SubscriberClient extends Destroyable {
       logger.error('[SubscriberClient] Initialization error:', error);
     });
   }
+  
 
   private validateCredentials(credentials: SDKCredential) {
     if (credentials.token) {
@@ -254,6 +259,10 @@ class SubscriberClient extends Destroyable {
     return this._isConnected$.asObservable();
   }
 
+  public get errors$(): Observable<Error> {
+    return this._errors$.asObservable();
+  }
+
   public async disconnect(): Promise<void> {
     await this._clientSession.disconnect();
     this._clientSession.destroy();
@@ -300,6 +309,12 @@ class SubscriberClient extends Destroyable {
     return this._clientSession.createOutboundCall(destination, computed_options);
   }
 
+  public get session(): ClientSession {
+    return this._publicSession;
+  }
+
+  // DeviceController interface implementation
+
   public get audioInputDevices$(): Observable<MediaDeviceInfo[]> {
     return this._deviceController.audioInputDevices$;
   }
@@ -324,9 +339,54 @@ class SubscriberClient extends Destroyable {
     return this._deviceController.videoInputDevices;
   }
 
-  public get session(): ClientSession {
-    return this._publicSession;
+  public get selectedAudioInputDevice$(): Observable<MediaDeviceInfo | null> {
+    return this._deviceController.selectedAudioInputDevice$;
   }
-}
+  public get selectedAudioOutputDevice$(): Observable<MediaDeviceInfo | null> {
+    return this._deviceController.selectedAudioOutputDevice$;
+  }
+  public get selectedVideoInputDevice$(): Observable<MediaDeviceInfo | null> {
+    return this._deviceController.selectedVideoInputDevice$;
+  }
+  public get selectedAudioInputDevice(): MediaDeviceInfo | null {
+    return this._deviceController.selectedAudioInputDevice;
+  }
+  public get selectedAudioOutputDevice(): MediaDeviceInfo | null {
+    return this._deviceController.selectedAudioOutputDevice;
+  }
+  public get selectedVideoInputDevice(): MediaDeviceInfo | null {
+    return this._deviceController.selectedVideoInputDevice;
+  }
+  public get selectedAudioInputDeviceConstraints(): MediaTrackConstraints {
+    return this._deviceController.selectedAudioInputDeviceConstraints;
+  }
+  public get selectedVideoInputDeviceConstraints(): MediaTrackConstraints {
+    return this._deviceController.selectedVideoInputDeviceConstraints;
+  }
 
+  public deviceInfoToConstraints(deviceInfo: MediaDeviceInfo | null): MediaTrackConstraints {
+    return this._deviceController.deviceInfoToConstraints(deviceInfo);
+  }
+
+  public setSelectedAudioInputDevice(device: MediaDeviceInfo | null): void {
+    this._deviceController.setSelectedAudioInputDevice(device);
+  }
+
+  public setSelectedVideoInputDevice(device: MediaDeviceInfo | null): void {  
+    this._deviceController.setSelectedVideoInputDevice(device);
+  }
+
+  public setSelectedAudioOutputDevice(device: MediaDeviceInfo | null): void {
+    this._deviceController.setSelectedAudioOutputDevice(device);
+  }
+
+  public enableDeviceMonitoring(): void {
+    this._deviceController.enableDeviceMonitoring();
+  }
+
+  public disableDeviceMonitoring(): void {
+    this._deviceController.disableDeviceMonitoring();
+  }
+  
+}
 export { SubscriberClient };

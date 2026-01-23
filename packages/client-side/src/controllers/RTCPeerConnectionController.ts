@@ -15,7 +15,7 @@ import {
 } from 'rxjs';
 import { v4 as uuid } from 'uuid';
 
-import { DeviceController } from './DeviceController';
+import { NavigatorDeviceController } from './NavigatorDeviceController';
 import { ICEGatheringController } from './ICEGatheringController';
 import { LocalStreamController } from './LocalStreamController';
 import { TransceiverController } from './TransceiverController';
@@ -63,7 +63,7 @@ export class RTCPeerConnectionController extends Destroyable {
   public firstSDPExchangeCompleted = false;
   public sdpInit?: RTCSessionDescriptionInit;
   private negotiationNeeded$ = this.createSubject<void>();
-  private deviceController = new DeviceController();
+  private deviceController = new NavigatorDeviceController();
   private localStreamController: LocalStreamController;
   // Transceiver controller - initialized lazily when peerConnection is created
   private transceiverController?: TransceiverController;
@@ -192,7 +192,7 @@ export class RTCPeerConnectionController extends Destroyable {
       throw error;
     }
   };
-  private _isNegotiating = this.createBehaviorSubject<boolean>(false);
+  private _isNegotiating$ = this.createBehaviorSubject<boolean>(false);
   private _iceGatheringController?: ICEGatheringController;
   private _memberId: string | null = null;
   private _type: RTCPeerConnectionType;
@@ -294,11 +294,11 @@ export class RTCPeerConnectionController extends Destroyable {
   }
 
   public get isNegotiating$(): Observable<boolean> {
-    return this._isNegotiating.asObservable();
+    return this._isNegotiating$.asObservable();
   }
 
   public get isNegotiating(): boolean {
-    return this._isNegotiating.value;
+    return this._isNegotiating$.value;
   }
 
   public updateMediaDevicesOptions(options: MediaOptions): void {
@@ -598,7 +598,7 @@ export class RTCPeerConnectionController extends Destroyable {
       return;
     }
 
-    this._isNegotiating.next(true);
+    this._isNegotiating$.next(true);
     logger.debug('[RTCPeerConnectionController] Starting negotiation.');
 
     try {
@@ -673,7 +673,7 @@ export class RTCPeerConnectionController extends Destroyable {
       throw new DependencyError('SDP initialization parameters are not set');
     }
 
-    this._isNegotiating.next(true);
+    this._isNegotiating$.next(true);
     await this._setRemoteDescription(this.sdpInit);
 
     const { answerOptions } = this;
@@ -777,7 +777,7 @@ export class RTCPeerConnectionController extends Destroyable {
   }
 
   private negotiationEnded() {
-    this._isNegotiating.next(false);
+    this._isNegotiating$.next(false);
   }
 
   public restarIce(): void {

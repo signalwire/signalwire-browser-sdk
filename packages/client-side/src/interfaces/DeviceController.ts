@@ -4,7 +4,7 @@ import type { Observable } from 'rxjs';
  * Device interface for media device management
  * Provides access to media devices and device selection
  */
-export interface Device {
+export interface DeviceController {
   // Observable getters for device lists
   readonly audioInputDevices$: Observable<MediaDeviceInfo[]>;
   readonly audioOutputDevices$: Observable<MediaDeviceInfo[]>;

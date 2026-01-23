@@ -46,3 +46,28 @@ export interface Call {
   localStream$: Observable<MediaStream | null>;
   layoutLayers$: Observable<LayoutLayer[]>;
 }
+
+/**
+ * Device info interface matching MediaDeviceInfo structure
+ */
+export interface DeviceInfo {
+  deviceId: string;
+  label: string;
+  kind: 'audioinput' | 'audiooutput' | 'videoinput';
+}
+
+/**
+ * DeviceController interface for observing device lists
+ */
+export interface DeviceController {
+  audioInputDevices$: Observable<DeviceInfo[]>;
+  videoInputDevices$: Observable<DeviceInfo[]>;
+  audioOutputDevices$: Observable<DeviceInfo[]>;
+  selectedAudioInputDevice$?: Observable<DeviceInfo | null>;
+  selectedVideoInputDevice$?: Observable<DeviceInfo | null>;
+  selectedAudioOutputDevice$?: Observable<DeviceInfo | null>;
+  selectAudioInputDevice?: (device: DeviceInfo) => void;
+  selectVideoInputDevice?: (device: DeviceInfo) => void;
+  selectAudioOutputDevice?: (device: DeviceInfo) => void;
+  getLocalStream?: () => Promise<MediaStream>;
+}

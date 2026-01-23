@@ -1,0 +1,15 @@
+{
+    "browser": {
+      "browserName": "chromium",
+      "launchOptions": {
+        "headless": false,
+        "args": [
+          "--use-fake-ui-for-media-stream",
+          "--use-fake-device-for-media-stream"
+        ]
+      },
+      "contextOptions": {
+        "permissions": ["camera", "microphone"]
+      }
+    }
+  }

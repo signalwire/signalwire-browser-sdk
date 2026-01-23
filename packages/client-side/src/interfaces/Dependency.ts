@@ -1,5 +1,5 @@
 import type { ConversationsProvider } from './Conversations';
-import type { Device } from './Device';
+import type { DeviceController } from './DeviceController';
 import type { Subscriber } from '../core/model/Subscriber';
 import type {
   NodeSocketAdapter,
@@ -21,7 +21,7 @@ export interface Dependency {
   readonly http: HTTPRequestManager;
   conversationManager: ConversationsProvider;
   WebSocket: WebSocketAdapter | NodeSocketAdapter;
-  readonly deviceController: Device;
+  readonly deviceController: DeviceController;
   credential: SDKCredential;
   readonly relayHost: string;
   readonly apiHost: string;

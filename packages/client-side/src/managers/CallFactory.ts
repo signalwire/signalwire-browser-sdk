@@ -6,7 +6,7 @@ import type { AttachManager } from './AttachManager';
 import type { Address } from '../core/model/Address';
 import type { CallOptions } from '../core/model/types/call.types';
 import type { CallSessionProvider } from '../interfaces/CallSessionProvider';
-import type { Device } from '../interfaces/Device';
+import type { DeviceController } from '../interfaces/DeviceController';
 
 /**
  * Factory for creating WebRTCCallSession instances with proper manager wiring.
@@ -15,7 +15,7 @@ import type { Device } from '../interfaces/Device';
 export class CallFactory {
   constructor(
     private sessionManager: CallSessionProvider,
-    private deviceController: Device,
+    private deviceController: DeviceController,
     private attachManager: AttachManager
   ) {}
 

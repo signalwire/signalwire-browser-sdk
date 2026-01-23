@@ -97,3 +97,4 @@ local-sat.ts
 specs/
 claude-notes/
 *.local/
+.playwright-mcp/

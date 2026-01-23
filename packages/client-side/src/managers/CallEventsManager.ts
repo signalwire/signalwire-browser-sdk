@@ -358,7 +358,8 @@ export abstract class WebRTCCallEventManager extends CallEventsManagers {
 
   private upsertParticipant(member: Member | MemberTalkingInfo) {
     if (!(member.member_id in this._participants$.value)) {
-      const newParticipant = this.webRtcCallSession.createParticipant(member.member_id);
+      // Pass selfId from call.joined event to ensure correct self participant identification
+      const newParticipant = this.webRtcCallSession.createParticipant(member.member_id, this.selfId);
 
       this._participants$.next({
         ...this._participants$.value,
@@ -416,7 +417,8 @@ export abstract class WebRTCCallEventManager extends CallEventsManagers {
     );
   }
 
-  public destroy(): void {
+  
+  public override destroy(): void {
     const participants = Object.values(this._participants$.value);
     participants.forEach((participant) => {
       participant.destroy();

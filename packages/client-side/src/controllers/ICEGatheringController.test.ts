@@ -205,8 +205,8 @@ describe('ICEGatheringController', () => {
       );
 
       // Subscribe to capture timeout emission
-      const receivedStates: Array<{ state: string; validSDP: boolean }> = [];
-      const sub = controller.iceCandidatesState.subscribe((state) => {
+      const receivedStates: string[] = [];
+      const sub = controller.iceCandidatesState$.subscribe((state) => {
         receivedStates.push(state);
       });
 
@@ -217,9 +217,8 @@ describe('ICEGatheringController', () => {
       vi.advanceTimersByTime(6100);
 
       // The gathering timer should have fired and emitted a timeout state
-      const timeoutState = receivedStates.find((s) => s.state === 'timeout');
+      const timeoutState = receivedStates.find((s) => s === 'timeout');
       expect(timeoutState).toBeDefined();
-      expect(timeoutState!.validSDP).toBe(true);
 
       sub.unsubscribe();
     });
@@ -231,8 +230,8 @@ describe('ICEGatheringController', () => {
       );
 
       // Subscribe to check no emissions occur
-      const receivedStates: Array<{ state: string; validSDP: boolean }> = [];
-      const sub = controller.iceCandidatesState.subscribe((state) => {
+      const receivedStates: string[] = [];
+      const sub = controller.iceCandidatesState$.subscribe((state) => {
         receivedStates.push(state);
       });
 
@@ -243,7 +242,7 @@ describe('ICEGatheringController', () => {
       vi.advanceTimersByTime(6100);
 
       // No timeout should have been triggered (filter blocks when not negotiating)
-      const timeoutState = receivedStates.find((s) => s.state === 'timeout');
+      const timeoutState = receivedStates.find((s) => s === 'timeout');
       expect(timeoutState).toBeUndefined();
 
       sub.unsubscribe();
@@ -288,9 +287,9 @@ describe('ICEGatheringController', () => {
         `v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=candidate:2 1 UDP 1694498815 203.0.113.1 50001 typ srflx\r\n`
       );
 
-      // Subscribe to iceCandidatesState
-      let receivedState: { state: string; validSDP: boolean } | null = null;
-      const sub = controller.iceCandidatesState.subscribe((state) => {
+      // Subscribe to iceCandidatesState$
+      let receivedState: string | null = null;
+      const sub = controller.iceCandidatesState$.subscribe((state) => {
         receivedState = state;
       });
 
@@ -304,8 +303,7 @@ describe('ICEGatheringController', () => {
       vi.advanceTimersByTime(700);
 
       expect(receivedState).not.toBeNull();
-      expect(receivedState!.state).toBe('timeout');
-      expect(receivedState!.validSDP).toBe(true);
+      expect(receivedState).toBe('timeout');
 
       sub.unsubscribe();
     });
@@ -333,8 +331,8 @@ describe('ICEGatheringController', () => {
       isNegotiating$.next(true);
 
       // Subscribe
-      let receivedState: { state: string; validSDP: boolean } | null = null;
-      const sub = controller.iceCandidatesState.subscribe((state) => {
+      let receivedState: string | null = null;
+      const sub = controller.iceCandidatesState$.subscribe((state) => {
         receivedState = state;
       });
 
@@ -343,7 +341,7 @@ describe('ICEGatheringController', () => {
       mockPeerConnection.simulateICECandidate(null);
 
       expect(receivedState).not.toBeNull();
-      expect(receivedState!.state).toBe('complete');
+      expect(receivedState).toBe('complete');
 
       sub.unsubscribe();
     });
@@ -356,8 +354,8 @@ describe('ICEGatheringController', () => {
 
       // Not negotiating (default is false)
       // Subscribe
-      let receivedState: { state: string; validSDP: boolean } | null = null;
-      const sub = controller.iceCandidatesState.subscribe((state) => {
+      let receivedState: string | null = null;
+      const sub = controller.iceCandidatesState$.subscribe((state) => {
         receivedState = state;
       });
 
@@ -391,8 +389,8 @@ describe('ICEGatheringController', () => {
 
       // Subscribe BEFORE starting negotiation to avoid the tap clearing the timer
       // when the initial BehaviorSubject value passes through
-      const receivedStates: Array<{ state: string; validSDP: boolean }> = [];
-      const sub = controller.iceCandidatesState.subscribe((state) => {
+      const receivedStates: string[] = [];
+      const sub = controller.iceCandidatesState$.subscribe((state) => {
         receivedStates.push(state);
       });
 
@@ -402,10 +400,9 @@ describe('ICEGatheringController', () => {
       vi.advanceTimersByTime(6100);
 
       // Should have received the timeout state
-      const timeoutState = receivedStates.find((s) => s.state === 'timeout');
+      const timeoutState = receivedStates.find((s) => s === 'timeout');
       expect(timeoutState).toBeDefined();
-      expect(timeoutState!.state).toBe('timeout');
-      expect(timeoutState!.validSDP).toBe(true);
+      expect(timeoutState).toBe('timeout');
 
       sub.unsubscribe();
     });
@@ -419,8 +416,8 @@ describe('ICEGatheringController', () => {
       isNegotiating$.next(true);
 
       // Subscribe
-      let receivedState: { state: string; validSDP: boolean } | null = null;
-      const sub = controller.iceCandidatesState.subscribe((state) => {
+      let receivedState: string | null = null;
+      const sub = controller.iceCandidatesState$.subscribe((state) => {
         receivedState = state;
       });
 
@@ -429,7 +426,7 @@ describe('ICEGatheringController', () => {
       mockPeerConnection.simulateICECandidate(null);
 
       expect(receivedState).not.toBeNull();
-      expect(receivedState!.state).toBe('complete');
+      expect(receivedState).toBe('complete');
 
       sub.unsubscribe();
     });
@@ -439,8 +436,8 @@ describe('ICEGatheringController', () => {
       isNegotiating$.next(true);
 
       // Subscribe and track all states
-      const receivedStates: Array<{ state: string; validSDP: boolean }> = [];
-      const sub = controller.iceCandidatesState.subscribe((state) => {
+      const receivedStates: string[] = [];
+      const sub = controller.iceCandidatesState$.subscribe((state) => {
         receivedStates.push(state);
       });
 
@@ -455,7 +452,7 @@ describe('ICEGatheringController', () => {
       // The observable should not have emitted a timeout state (SDP is invalid)
       // The handleICEGatheringTimeout only calls _iceCandidatesState.next when validSDP is true
       // We may have received the initial 'gathering' state, but not a 'timeout' state
-      const timeoutState = receivedStates.find((s) => s.state === 'timeout');
+      const timeoutState = receivedStates.find((s) => s === 'timeout');
       expect(timeoutState).toBeUndefined();
 
       sub.unsubscribe();
@@ -492,16 +489,15 @@ describe('ICEGatheringController', () => {
       isNegotiating$.next(true);
 
       // Subscribe
-      let receivedState: { state: string; validSDP: boolean } | null = null;
-      const sub = controller.iceCandidatesState.subscribe((state) => {
+      let receivedState: string | null = null;
+      const sub = controller.iceCandidatesState$.subscribe((state) => {
         receivedState = state;
       });
 
       controller.handleICECandidateTimeout();
 
       expect(receivedState).not.toBeNull();
-      expect(receivedState!.state).toBe('timeout');
-      expect(receivedState!.validSDP).toBe(true);
+      expect(receivedState).toBe('timeout');
 
       sub.unsubscribe();
     });
@@ -513,17 +509,15 @@ describe('ICEGatheringController', () => {
       isNegotiating$.next(true);
 
       // Subscribe
-      let receivedState: { state: string; validSDP: boolean } | null = null;
-      const sub = controller.iceCandidatesState.subscribe((state) => {
+      let receivedState: string | null = null;
+      const sub = controller.iceCandidatesState$.subscribe((state) => {
         receivedState = state;
       });
 
       controller.handleICECandidateTimeout();
 
       expect(receivedState).not.toBeNull();
-      expect(receivedState!.state).toBe('timeout');
-      // validSDP will be false since no SDP set
-      expect(receivedState!.validSDP).toBe(false);
+      expect(receivedState).toBe('timeout');
 
       sub.unsubscribe();
     });
@@ -643,7 +637,7 @@ describe('ICEGatheringController', () => {
       );
 
       let emitted = false;
-      const sub = controller.iceCandidatesState.subscribe(() => {
+      const sub = controller.iceCandidatesState$.subscribe(() => {
         emitted = true;
       });
 
@@ -662,8 +656,8 @@ describe('ICEGatheringController', () => {
         `v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=candidate:2 1 UDP 1694498815 203.0.113.1 50001 typ srflx\r\n`
       );
 
-      let receivedState: { state: string; validSDP: boolean } | null = null;
-      const sub = controller.iceCandidatesState.subscribe((state) => {
+      let receivedState: string | null = null;
+      const sub = controller.iceCandidatesState$.subscribe((state) => {
         receivedState = state;
       });
 
@@ -672,7 +666,7 @@ describe('ICEGatheringController', () => {
       mockPeerConnection.simulateICECandidate(null);
 
       expect(receivedState).toBeDefined();
-      expect(receivedState!.state).toBe('complete');
+      expect(receivedState).toBe('complete');
 
       sub.unsubscribe();
     });
@@ -685,31 +679,27 @@ describe('ICEGatheringController', () => {
         `v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=candidate:2 1 UDP 1694498815 203.0.113.1 50001 typ srflx\r\n`
       );
 
-      const receivedStates: Array<{ state: string; validSDP: boolean }> = [];
-      const sub = controller.iceCandidatesState.subscribe((state) => {
+      const receivedStates: string[] = [];
+      const sub = controller.iceCandidatesState$.subscribe((state) => {
         receivedStates.push(state);
       });
 
       // Initial subscription may have captured the initial 'new' state
       const initialCount = receivedStates.length;
 
+      // 'gathering' state change - should emit 'gathering'
+      mockPeerConnection.simulateICEGatheringStateChange('gathering');
+      expect(receivedStates.length).toBe(initialCount + 1);
+      expect(receivedStates[receivedStates.length - 1]).toBe('gathering');
+
       // State change while negotiating - simulate null candidate (end of gathering)
+      // Note: After complete, event listeners are removed, so no more emissions will occur
       mockPeerConnection.iceGatheringState = 'complete';
       mockPeerConnection.simulateICECandidate(null);
 
       // Should have one more emission (complete)
-      expect(receivedStates.length).toBe(initialCount + 1);
-      expect(receivedStates[receivedStates.length - 1].state).toBe('complete');
-
-      // 'gathering' state change - should emit 'gathering'
-      mockPeerConnection.simulateICEGatheringStateChange('gathering');
       expect(receivedStates.length).toBe(initialCount + 2);
-      expect(receivedStates[receivedStates.length - 1].state).toBe('gathering');
-
-      // Complete again - should emit
-      mockPeerConnection.iceGatheringState = 'complete';
-      mockPeerConnection.simulateICECandidate(null);
-      expect(receivedStates.length).toBe(initialCount + 3);
+      expect(receivedStates[receivedStates.length - 1]).toBe('complete');
 
       sub.unsubscribe();
     });
@@ -758,13 +748,13 @@ describe('ICEGatheringController', () => {
       );
 
       const completions: string[] = [];
-      controller.iceCandidatesState.subscribe({
-        complete: () => completions.push('iceCandidatesState')
+      controller.iceCandidatesState$.subscribe({
+        complete: () => completions.push('iceCandidatesState$')
       });
 
       controller.destroy();
 
-      expect(completions).toContain('iceCandidatesState');
+      expect(completions).toContain('iceCandidatesState$');
     });
   });
 });

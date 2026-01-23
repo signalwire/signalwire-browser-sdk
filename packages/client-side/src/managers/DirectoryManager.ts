@@ -82,6 +82,10 @@ export class DirectoryManager extends Destroyable implements Directory {
     );
     this.initSubscriptions();
   }
+  
+  public get loading(): boolean {
+    return this._statesCollection.loading;
+  }
 
   private initSubscriptions(): void {
     this.subscribeTo(this._statesCollection.updated$, () => {

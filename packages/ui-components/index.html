@@ -56,16 +56,109 @@
       </div>
 
       <div class="video-container">
-        <call-media id="call-media-test">
-          <participants>
-            <self-media id="self-media-test" mirror></self-media>
-          </participants>
-        </call-media>
+        <sw-call-media id="call-media-test">
+          <sw-participants>
+            <sw-self-media id="self-media-test" mirror></sw-self-media>
+          </sw-participants>
+        </sw-call-media>
       </div>
 
       <p id="call-status" style="color: #666;">
         Click "Start Mock Call" to initialize...
       </p>
+    </div>
+
+    <div class="demo-section">
+      <h2>Call Controls</h2>
+      <p>Test the call controls component with mock Call object:</p>
+
+      <div class="controls">
+        <button id="init-controls-call">Initialize Call</button>
+        <button id="toggle-capabilities">Toggle Screen Share Capability</button>
+        <button id="clear-controls-call">Clear Call</button>
+      </div>
+
+      <div style="background: #1a1a1a; padding: 20px; border-radius: 8px; margin: 20px 0;">
+        <sw-call-controls id="call-controls-test"></sw-call-controls>
+      </div>
+
+      <div id="controls-event-log" style="margin-top: 20px; padding: 10px; background: #f5f5f5; border-radius: 4px; font-family: monospace; font-size: 12px; max-height: 200px; overflow-y: auto;">
+        Event log will appear here...
+      </div>
+
+      <p id="controls-status" style="color: #666;">
+        Click "Initialize Call" to set up a mock call...
+      </p>
+    </div>
+
+    <div class="demo-section">
+      <h2>Call Status</h2>
+      <p>Test the call status component with mock Call object:</p>
+
+      <div class="controls">
+        <button id="init-status-call">Initialize Call</button>
+        <button id="status-connecting">Connecting</button>
+        <button id="status-ringing">Ringing</button>
+        <button id="status-connected">Connected</button>
+        <button id="status-disconnecting">Disconnecting</button>
+        <button id="status-disconnected">Disconnected</button>
+      </div>
+
+      <div style="margin: 20px 0; padding: 20px; background: #f5f5f5; border-radius: 8px;">
+        <sw-call-status id="call-status-test"></sw-call-status>
+      </div>
+
+      <p id="status-component-status" style="color: #666;">
+        Click "Initialize Call" to set up a mock call...
+      </p>
+    </div>
+
+    <div class="demo-section">
+      <h2>Directory</h2>
+      <p>Test the directory component with mock addresses:</p>
+
+      <div class="controls">
+        <button id="setup-directory">Setup Mock Directory</button>
+        <button id="add-addresses">Add More Addresses</button>
+      </div>
+
+      <div style="margin: 20px 0; max-width: 400px;">
+        <sw-directory id="directory-test"></sw-directory>
+      </div>
+
+      <div id="directory-event-log" style="margin-top: 20px; padding: 10px; background: #f5f5f5; border-radius: 4px; font-family: monospace; font-size: 12px; max-height: 150px; overflow-y: auto;">
+        Directory events will appear here...
+      </div>
+    </div>
+
+    <div class="demo-section">
+      <h2>Click to Call</h2>
+      <p>Test the click-to-call widget:</p>
+
+      <div class="controls">
+        <button id="setup-click-to-call">Setup Mock Client</button>
+      </div>
+
+      <div style="margin: 20px 0; display: flex; gap: 20px;">
+        <sw-click-to-call id="click-to-call-test" destination="sip:support@example.com" label="Call Support"></sw-click-to-call>
+      </div>
+
+      <div id="click-to-call-event-log" style="margin-top: 20px; padding: 10px; background: #f5f5f5; border-radius: 4px; font-family: monospace; font-size: 12px; max-height: 150px; overflow-y: auto;">
+        Click-to-call events will appear here...
+      </div>
+    </div>
+
+    <div class="demo-section">
+      <h2>Dialpad</h2>
+      <p>Test the dialpad component for entering phone numbers and DTMF:</p>
+
+      <div style="margin: 20px 0; display: flex; gap: 20px;">
+        <sw-dialpad id="dialpad-test" show-call-button></sw-dialpad>
+      </div>
+
+      <div id="dialpad-event-log" style="margin-top: 20px; padding: 10px; background: #f5f5f5; border-radius: 4px; font-family: monospace; font-size: 12px; max-height: 150px; overflow-y: auto;">
+        Dialpad events will appear here...
+      </div>
     </div>
 
     <div class="demo-section">
@@ -223,6 +316,326 @@
           localStreamSubject.next(createMockVideoStream('local'));
           statusElement.textContent = 'Streams restored';
         }
+      });
+
+      // ========== Call Controls Demo ==========
+      const callControlsElement = document.getElementById('call-controls-test');
+      const controlsStatusElement = document.getElementById('controls-status');
+      const eventLogElement = document.getElementById('controls-event-log');
+
+      let controlsCall = null;
+      let audioMutedSubject = null;
+      let videoMutedSubject = null;
+      let screenShareStatusSubject = null;
+      let capabilitiesSubject = null;
+
+      function logEvent(eventName, detail = {}) {
+        const timestamp = new Date().toLocaleTimeString();
+        const detailStr = Object.keys(detail).length > 0 ? JSON.stringify(detail) : '';
+        const entry = document.createElement('div');
+        entry.textContent = `[${timestamp}] ${eventName} ${detailStr}`;
+        eventLogElement.insertBefore(entry, eventLogElement.firstChild);
+        console.log(`Event: ${eventName}`, detail);
+      }
+
+      function initializeControlsCall() {
+        audioMutedSubject = new BehaviorSubject(false);
+        videoMutedSubject = new BehaviorSubject(false);
+        screenShareStatusSubject = new BehaviorSubject('inactive');
+        capabilitiesSubject = new BehaviorSubject(['selfMuteAudio', 'selfMuteVideo', 'screenShare']);
+
+        const selfParticipant = {
+          id: 'self-123',
+          audioMuted$: audioMutedSubject.asObservable(),
+          videoMuted$: videoMutedSubject.asObservable(),
+          screenShareStatus$: screenShareStatusSubject.asObservable(),
+          mute: async () => {
+            audioMutedSubject.next(true);
+            logEvent('self.mute() called');
+          },
+          unmute: async () => {
+            audioMutedSubject.next(false);
+            logEvent('self.unmute() called');
+          },
+          muteVideo: async () => {
+            videoMutedSubject.next(true);
+            logEvent('self.muteVideo() called');
+          },
+          unmuteVideo: async () => {
+            videoMutedSubject.next(false);
+            logEvent('self.unmuteVideo() called');
+          },
+          startScreenShare: async () => {
+            screenShareStatusSubject.next('active');
+            logEvent('self.startScreenShare() called');
+          },
+          stopScreenShare: async () => {
+            screenShareStatusSubject.next('inactive');
+            logEvent('self.stopScreenShare() called');
+          }
+        };
+
+        controlsCall = {
+          self: selfParticipant,
+          capabilities$: capabilitiesSubject.asObservable(),
+          hangup: async () => {
+            logEvent('call.hangup() called');
+            controlsStatusElement.textContent = 'Call ended via hangup';
+          }
+        };
+
+        callControlsElement.call = controlsCall;
+        controlsStatusElement.textContent = 'Call initialized with full capabilities';
+        logEvent('Call initialized', { capabilities: capabilitiesSubject.value });
+      }
+
+      // Event listeners for call controls
+      callControlsElement.addEventListener('sw-mute-audio', (e) => {
+        logEvent('sw-mute-audio', e.detail);
+      });
+
+      callControlsElement.addEventListener('sw-mute-video', (e) => {
+        logEvent('sw-mute-video', e.detail);
+      });
+
+      callControlsElement.addEventListener('sw-screen-share', (e) => {
+        logEvent('sw-screen-share', e.detail);
+      });
+
+      callControlsElement.addEventListener('sw-hangup', (e) => {
+        logEvent('sw-hangup', e.detail || {});
+      });
+
+      document.getElementById('init-controls-call').addEventListener('click', () => {
+        initializeControlsCall();
+      });
+
+      document.getElementById('toggle-capabilities').addEventListener('click', () => {
+        if (!capabilitiesSubject) {
+          controlsStatusElement.textContent = 'Initialize call first!';
+          return;
+        }
+
+        const currentCaps = capabilitiesSubject.value;
+        if (currentCaps.includes('screenShare')) {
+          // Remove screenShare capability
+          capabilitiesSubject.next(['selfMuteAudio', 'selfMuteVideo']);
+          controlsStatusElement.textContent = 'Screen share capability removed';
+          logEvent('Capabilities updated', { capabilities: ['selfMuteAudio', 'selfMuteVideo'] });
+        } else {
+          // Add screenShare capability back
+          capabilitiesSubject.next(['selfMuteAudio', 'selfMuteVideo', 'screenShare']);
+          controlsStatusElement.textContent = 'Screen share capability restored';
+          logEvent('Capabilities updated', { capabilities: ['selfMuteAudio', 'selfMuteVideo', 'screenShare'] });
+        }
+      });
+
+      document.getElementById('clear-controls-call').addEventListener('click', () => {
+        callControlsElement.call = null;
+        controlsCall = null;
+        audioMutedSubject = null;
+        videoMutedSubject = null;
+        screenShareStatusSubject = null;
+        capabilitiesSubject = null;
+        controlsStatusElement.textContent = 'Call cleared (null)';
+        logEvent('Call cleared');
+      });
+
+      // ========== Call Status Demo ==========
+      const callStatusElement = document.getElementById('call-status-test');
+      const statusComponentStatus = document.getElementById('status-component-status');
+
+      let statusCall = null;
+      let statusSubject = null;
+
+      function initializeStatusCall() {
+        statusSubject = new BehaviorSubject('idle');
+
+        statusCall = {
+          status$: statusSubject.asObservable()
+        };
+
+        callStatusElement.call = statusCall;
+        statusComponentStatus.textContent = 'Call initialized with idle status';
+        console.log('Status call created');
+      }
+
+      document.getElementById('init-status-call').addEventListener('click', () => {
+        initializeStatusCall();
+      });
+
+      document.getElementById('status-connecting').addEventListener('click', () => {
+        if (!statusSubject) {
+          statusComponentStatus.textContent = 'Initialize call first!';
+          return;
+        }
+        statusSubject.next('connecting');
+        statusComponentStatus.textContent = 'Status set to: connecting';
+      });
+
+      document.getElementById('status-ringing').addEventListener('click', () => {
+        if (!statusSubject) {
+          statusComponentStatus.textContent = 'Initialize call first!';
+          return;
+        }
+        statusSubject.next('ringing');
+        statusComponentStatus.textContent = 'Status set to: ringing';
+      });
+
+      document.getElementById('status-connected').addEventListener('click', () => {
+        if (!statusSubject) {
+          statusComponentStatus.textContent = 'Initialize call first!';
+          return;
+        }
+        statusSubject.next('connected');
+        statusComponentStatus.textContent = 'Status set to: connected (duration timer started)';
+      });
+
+      document.getElementById('status-disconnecting').addEventListener('click', () => {
+        if (!statusSubject) {
+          statusComponentStatus.textContent = 'Initialize call first!';
+          return;
+        }
+        statusSubject.next('disconnecting');
+        statusComponentStatus.textContent = 'Status set to: disconnecting';
+      });
+
+      document.getElementById('status-disconnected').addEventListener('click', () => {
+        if (!statusSubject) {
+          statusComponentStatus.textContent = 'Initialize call first!';
+          return;
+        }
+        statusSubject.next('disconnected');
+        statusComponentStatus.textContent = 'Status set to: disconnected';
+      });
+
+      // ========== Dialpad Demo ==========
+      const dialpadElement = document.getElementById('dialpad-test');
+      const dialpadEventLog = document.getElementById('dialpad-event-log');
+
+      function logDialpadEvent(eventName, detail) {
+        const time = new Date().toLocaleTimeString();
+        const entry = document.createElement('div');
+        entry.textContent = `[${time}] ${eventName}: ${JSON.stringify(detail)}`;
+        dialpadEventLog.insertBefore(entry, dialpadEventLog.firstChild);
+      }
+
+      dialpadElement.addEventListener('sw-digit-press', (e) => {
+        logDialpadEvent('sw-digit-press', e.detail);
+      });
+
+      dialpadElement.addEventListener('sw-backspace', (e) => {
+        logDialpadEvent('sw-backspace', e.detail);
+      });
+
+      dialpadElement.addEventListener('sw-dial', (e) => {
+        logDialpadEvent('sw-dial', e.detail);
+        alert(`Dialing: ${e.detail.digits}`);
+      });
+
+      // ========== Click to Call Demo ==========
+      const clickToCallElement = document.getElementById('click-to-call-test');
+      const clickToCallEventLog = document.getElementById('click-to-call-event-log');
+
+      function logClickToCallEvent(eventName, detail) {
+        const time = new Date().toLocaleTimeString();
+        const entry = document.createElement('div');
+        entry.textContent = `[${time}] ${eventName}: ${JSON.stringify(detail || {})}`;
+        clickToCallEventLog.insertBefore(entry, clickToCallEventLog.firstChild);
+      }
+
+      document.getElementById('setup-click-to-call').addEventListener('click', () => {
+        // Create mock client
+        const mockClient = {
+          dial: async (destination, options) => {
+            console.log('Mock dial called:', destination, options);
+            const statusSubject = new BehaviorSubject('connecting');
+            const audioMutedSubject = new BehaviorSubject(false);
+
+            // Simulate connection after 1 second
+            setTimeout(() => {
+              statusSubject.next('connected');
+            }, 1000);
+
+            return {
+              status$: statusSubject.asObservable(),
+              hangup: async () => {
+                statusSubject.next('disconnected');
+              },
+              self: {
+                audioMuted$: audioMutedSubject.asObservable(),
+                mute: async () => audioMutedSubject.next(true),
+                unmute: async () => audioMutedSubject.next(false),
+              }
+            };
+          }
+        };
+
+        clickToCallElement.client = mockClient;
+        logClickToCallEvent('setup', { message: 'Mock client configured' });
+      });
+
+      clickToCallElement.addEventListener('sw-dial', (e) => {
+        logClickToCallEvent('sw-dial', e.detail);
+      });
+
+      clickToCallElement.addEventListener('sw-hangup', (e) => {
+        logClickToCallEvent('sw-hangup', e.detail);
+      });
+
+      clickToCallElement.addEventListener('sw-mute-toggle', (e) => {
+        logClickToCallEvent('sw-mute-toggle', e.detail);
+      });
+
+      // ========== Directory Demo ==========
+      const directoryElement = document.getElementById('directory-test');
+      const directoryEventLog = document.getElementById('directory-event-log');
+      let addressesSubject = null;
+
+      function logDirectoryEvent(eventName, detail) {
+        const time = new Date().toLocaleTimeString();
+        const entry = document.createElement('div');
+        entry.textContent = `[${time}] ${eventName}: ${JSON.stringify(detail || {})}`;
+        directoryEventLog.insertBefore(entry, directoryEventLog.firstChild);
+      }
+
+      document.getElementById('setup-directory').addEventListener('click', () => {
+        addressesSubject = new BehaviorSubject([
+          { id: '1', name: 'Support Team', displayName: 'Support Team', type: 'room', channels: { audio: true, video: true } },
+          { id: '2', name: 'John Smith', displayName: 'John Smith', type: 'person', channels: { audio: true, video: false } },
+          { id: '3', name: 'Conference Room A', displayName: 'Conference Room A', type: 'room', channels: { audio: true, video: true } },
+        ]);
+
+        const mockDirectory = {
+          addresses$: addressesSubject.asObservable(),
+          loading$: new BehaviorSubject(false).asObservable(),
+          hasMore$: new BehaviorSubject(true).asObservable(),
+        };
+
+        directoryElement.directory = mockDirectory;
+        logDirectoryEvent('setup', { message: 'Mock directory configured with 3 addresses' });
+      });
+
+      document.getElementById('add-addresses').addEventListener('click', () => {
+        if (!addressesSubject) {
+          logDirectoryEvent('error', { message: 'Setup directory first!' });
+          return;
+        }
+        const current = addressesSubject.getValue();
+        const newAddresses = [
+          ...current,
+          { id: String(current.length + 1), name: `User ${current.length + 1}`, displayName: `User ${current.length + 1}`, type: 'person', channels: { audio: true, video: true } },
+        ];
+        addressesSubject.next(newAddresses);
+        logDirectoryEvent('add', { count: newAddresses.length });
+      });
+
+      directoryElement.addEventListener('sw-address-select', (e) => {
+        logDirectoryEvent('sw-address-select', e.detail);
+      });
+
+      directoryElement.addEventListener('sw-dial', (e) => {
+        logDirectoryEvent('sw-dial', e.detail);
       });
     </script>
   </body>

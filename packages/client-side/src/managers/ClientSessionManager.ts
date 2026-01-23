@@ -51,7 +51,7 @@ import type { VertoInviteParams } from '../core/RPCMessages/types/verto';
 import type { SDKCredential, JSONSerializable } from '../core/types/common.types';
 import type { PendingRPCOptions } from '../core/utils';
 import type { CallSessionProvider } from '../interfaces/CallSessionProvider';
-import type { Device } from '../interfaces/Device';
+import type { DeviceController } from '../interfaces/DeviceController';
 import type { Observable } from 'rxjs';
 
 const logger = getLogger();
@@ -99,7 +99,7 @@ export class ClientSessionManager extends Destroyable implements CallSessionProv
     private transport: TransportManager,
     private readonly storage: StorageManager,
     private readonly authorizationStateKey: string,
-    deviceController: Device,
+    deviceController: DeviceController,
     attachManager: AttachManager
   ) {
     super();

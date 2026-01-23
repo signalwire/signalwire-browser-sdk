@@ -1,5 +1,5 @@
 import { PreferencesContainer } from './PreferencesContainer';
-import { DeviceController } from '../controllers/DeviceController';
+import { NavigatorDeviceController } from '../controllers/NavigatorDeviceController';
 import { DependencyError } from '../core/errors';
 import { DefaultLocalStorage } from '../dependencies/DefaultLocalStorage';
 import { AttachManager } from '../managers/AttachManager';
@@ -15,7 +15,7 @@ import type {
 import type { Storage } from '../dependencies/interfaces';
 import type { ConversationsProvider } from '../interfaces/Conversations';
 import type { Dependency } from '../interfaces/Dependency';
-import type { Device } from '../interfaces/Device';
+import type { DeviceController } from '../interfaces/DeviceController';
 
 export class DependencyContainer implements Dependency {
   static get instance(): Dependency {
@@ -49,7 +49,7 @@ export class DependencyContainer implements Dependency {
   private _baseURL: string = this.apiHost;
   private _credential: SDKCredential = {};
   private _httpRequestManager?: HTTPRequestManager;
-  private _deviceController?: DeviceController;
+  private _deviceController?: NavigatorDeviceController;
   private _attachManager?: AttachManager;
 
   private constructor() {
@@ -105,8 +105,8 @@ export class DependencyContainer implements Dependency {
     this._webSocketConstructor = WebSocketConstructor;
   }
 
-  public get deviceController(): Device {
-    this._deviceController ??= new DeviceController();
+  public get deviceController(): DeviceController {
+    this._deviceController ??= new NavigatorDeviceController();
     return this._deviceController;
   }
 

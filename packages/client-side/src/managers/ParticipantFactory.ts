@@ -1,6 +1,6 @@
 import { Participant, SelfParticipant, type ExecuteMethod } from '../core/model/Participant';
 
-import type { Device } from '../interfaces/Device';
+import type { DeviceController } from '../interfaces/DeviceController';
 import type { VertoManager } from '../interfaces/VertoManager';
 
 /**
@@ -11,7 +11,7 @@ export class ParticipantFactory {
   constructor(
     private executeMethod: ExecuteMethod,
     private vertoManager: VertoManager,
-    private deviceController: Device
+    private deviceController: DeviceController
   ) {}
 
   /**

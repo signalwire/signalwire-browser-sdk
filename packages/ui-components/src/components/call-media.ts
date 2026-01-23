@@ -24,13 +24,19 @@ import { callContext } from '../context/call-context.js'
 import { debounce } from '../utils/debounce.js'
 import { waitForVideoReady, attachMediaStream, detachMediaStream } from '../utils/video.js'
 
-@customElement('call-media')
+@customElement('sw-call-media')
 export class CallMedia extends LitElement {
   static styles = css`
     :host {
+      /* CSS Custom Properties for theming */
+      --sw-color-primary: #044cf6;
+      --sw-color-background: #000000;
+      --sw-border-radius: 0px;
+
       display: block;
       width: 100%;
       height: 100%;
+      overflow: hidden;
     }
 
     .mcu-content {
@@ -41,13 +47,16 @@ export class CallMedia extends LitElement {
       display: flex;
       align-items: center;
       justify-content: center;
+      background-color: var(--sw-color-background);
+      border-radius: var(--sw-border-radius);
+      overflow: hidden;
     }
 
     .padding-wrapper {
-      padding-bottom: 56.25%; /* Default 16:9 */
       position: relative;
-      width: 100%;
-      transition: padding-bottom 0.3s ease;
+      max-width: 100%;
+      max-height: 100%;
+      transition: width 0.3s ease, height 0.3s ease;
     }
 
     .mcu-wrapper {
@@ -56,12 +65,15 @@ export class CallMedia extends LitElement {
       left: 0;
       right: 0;
       bottom: 0;
+      border-radius: var(--sw-border-radius);
+      overflow: hidden;
     }
 
     .mcu-video {
       width: 100%;
-      max-height: 100%;
+      height: 100%;
       display: block;
+      object-fit: contain;
     }
 
     .mcu-layers {
@@ -108,12 +120,32 @@ export class CallMedia extends LitElement {
   private videoResizeHandler?: () => void
 
   /**
+   * Window resize event handler reference for cleanup
+   */
+  private windowResizeHandler?: () => void
+
+  /**
    * Lifecycle: Component connected to DOM
    */
   connectedCallback() {
     super.connectedCallback()
     this._providedCall = this.call
     this.setupSubscriptions()
+  }
+
+  /**
+   * Lifecycle: React to property changes
+   */
+  protected updated(changedProperties: Map<string, unknown>): void {
+    super.updated(changedProperties)
+    if (changedProperties.has('call') && this.call) {
+      // Clean up old subscriptions first
+      this.cleanupSubscriptions()
+      // Update context for child components
+      this._providedCall = this.call
+      // Set up new subscriptions
+      this.setupSubscriptions()
+    }
   }
 
   /**
@@ -176,56 +208,138 @@ export class CallMedia extends LitElement {
 
     if (!video || !paddingWrapper) return
 
-    // Observe the component host element
+    // Store references for the update function
+    this._videoElement = video
+    this._paddingWrapper = paddingWrapper
+
+    // Observe the host element for container size changes
     this.resizeObserver = new ResizeObserver(
-      debounce((entries) => {
-        for (const entry of entries) {
-          const { width, height } = entry.contentRect
-          this.updatePaddingWrapper(width, height, video, paddingWrapper)
-        }
-      }, 100)
+      debounce(() => {
+        this.recalculateDimensions()
+      }, 50)
     )
 
     this.resizeObserver.observe(this)
 
-    // Also listen for video intrinsic dimension changes
+    // Listen for video intrinsic dimension changes (when media orientation flips)
     this.videoResizeHandler = () => {
-      const { clientWidth, clientHeight } = this
-      this.updatePaddingWrapper(clientWidth, clientHeight, video, paddingWrapper)
+      this.recalculateDimensions()
     }
 
     video.addEventListener('resize', this.videoResizeHandler)
-  }
 
-  /**
-   * Update padding wrapper for aspect ratio
-   */
-  private updatePaddingWrapper(
-    containerWidth: number,
-    containerHeight: number,
-    video: HTMLVideoElement,
-    paddingWrapper: HTMLDivElement
-  ): void {
-    if (!video.videoWidth || !video.videoHeight) return
-
-    const videoRatio = video.videoWidth / video.videoHeight
-    const containerRatio = containerWidth / containerHeight
-
-    // Calculate width to maintain aspect ratio
-    if (videoRatio > containerRatio) {
-      paddingWrapper.style.width = '100%'
-    } else {
-      paddingWrapper.style.width = `${containerHeight * videoRatio}px`
+    // Listen for window/viewport resize changes
+    // Use requestAnimationFrame to ensure layout has settled before reading dimensions
+    this.windowResizeHandler = () => {
+      requestAnimationFrame(() => {
+        this.recalculateDimensions()
+      })
     }
 
-    // Calculate padding bottom (aspect ratio trick)
-    const maxPaddingBottom = (video.videoHeight / video.videoWidth) * 100
-    const pb = (containerHeight / containerWidth) * 100
-    paddingWrapper.style.paddingBottom = `${Math.min(pb, maxPaddingBottom)}%`
+    window.addEventListener('resize', this.windowResizeHandler)
+
+    // Initial calculation
+    this.recalculateDimensions()
   }
 
   /**
-   * Cleanup ResizeObserver
+   * Video element reference for dimension calculations
+   */
+  private _videoElement?: HTMLVideoElement
+
+  /**
+   * Padding wrapper reference for dimension calculations
+   */
+  private _paddingWrapper?: HTMLDivElement
+
+  /**
+   * Recalculate and apply dimensions based on viewport, container, and video sizes.
+   * Video should never grow bigger than the visible area.
+   * When container bleeds viewport, scale proportionally to maintain container's aspect ratio.
+   * Uses "contain" fitting algorithm - compares aspect ratios to determine constraint.
+   */
+  private recalculateDimensions(): void {
+    const video = this._videoElement
+    const paddingWrapper = this._paddingWrapper
+
+    if (!video || !paddingWrapper) return
+    if (!video.videoWidth || !video.videoHeight) return
+
+    // Get viewport dimensions
+    const viewportWidth = window.innerWidth
+    const viewportHeight = window.innerHeight
+
+    // Get container's bounding rect (actual rendered position and size)
+    const containerRect = this.getBoundingClientRect()
+    const containerWidth = containerRect.width
+    const containerHeight = containerRect.height
+
+    if (containerWidth <= 0 || containerHeight <= 0) return
+
+    // Calculate scale factors for each dimension
+    // This tells us how much the container would need to shrink to fit in viewport
+    const scaleX = Math.min(1, (viewportWidth - containerRect.left) / containerWidth)
+    const scaleY = Math.min(1, (viewportHeight - containerRect.top) / containerHeight)
+
+    // Use the minimum scale to maintain proportionality
+    // This ensures the container's aspect ratio is preserved when scaling down
+    const scale = Math.min(scaleX, scaleY)
+
+    // Calculate available space by applying scale to container dimensions
+    const maxWidth = containerWidth * scale
+    const maxHeight = containerHeight * scale
+
+    if (maxWidth <= 0 || maxHeight <= 0) return
+
+    const videoWidth = video.videoWidth
+    const videoHeight = video.videoHeight
+
+    // Calculate aspect ratios
+    const videoAspectRatio = videoWidth / videoHeight
+    const availableAspectRatio = maxWidth / maxHeight
+
+    let finalWidth: number
+    let finalHeight: number
+
+    // "Contain" algorithm: compare aspect ratios to determine which dimension constrains
+    if (videoAspectRatio > availableAspectRatio) {
+      // Video is wider than available space - constrain by width
+      finalWidth = maxWidth
+      finalHeight = finalWidth / videoAspectRatio
+    } else {
+      // Video is taller than available space - constrain by height
+      finalHeight = maxHeight
+      finalWidth = finalHeight * videoAspectRatio
+    }
+
+    // Calculate offset to center video in the visible area of the container
+    // When container bleeds viewport, the visible center is different from container center
+    const visibleLeft = Math.max(0, containerRect.left)
+    const visibleTop = Math.max(0, containerRect.top)
+    const visibleRight = Math.min(viewportWidth, containerRect.right)
+    const visibleBottom = Math.min(viewportHeight, containerRect.bottom)
+
+    // Center of the visible area (in viewport coordinates)
+    const visibleCenterX = (visibleLeft + visibleRight) / 2
+    const visibleCenterY = (visibleTop + visibleBottom) / 2
+
+    // Center of the container (in viewport coordinates)
+    const containerCenterX = containerRect.left + containerWidth / 2
+    const containerCenterY = containerRect.top + containerHeight / 2
+
+    // Offset needed to shift from container center to visible center
+    const offsetX = visibleCenterX - containerCenterX
+    const offsetY = visibleCenterY - containerCenterY
+
+    // Apply the calculated dimensions and offset
+    paddingWrapper.style.width = `${finalWidth}px`
+    paddingWrapper.style.height = `${finalHeight}px`
+    paddingWrapper.style.paddingBottom = '0'
+    paddingWrapper.style.transform = `translate(${offsetX}px, ${offsetY}px)`
+  }
+
+  /**
+   * Cleanup ResizeObserver and event listeners
    */
   private cleanupResizeObserver(): void {
     if (this.resizeObserver) {
@@ -237,6 +351,11 @@ export class CallMedia extends LitElement {
     if (video && this.videoResizeHandler) {
       video.removeEventListener('resize', this.videoResizeHandler)
       this.videoResizeHandler = undefined
+    }
+
+    if (this.windowResizeHandler) {
+      window.removeEventListener('resize', this.windowResizeHandler)
+      this.windowResizeHandler = undefined
     }
   }
 
@@ -255,11 +374,12 @@ export class CallMedia extends LitElement {
    */
   render() {
     return html`
-      <div class="mcu-content">
+      <div class="mcu-content" part="container">
         <div class="padding-wrapper">
           <div class="mcu-wrapper">
             <video
               class="mcu-video"
+              part="video"
               autoplay
               playsinline
               muted
@@ -280,6 +400,6 @@ export class CallMedia extends LitElement {
  */
 declare global {
   interface HTMLElementTagNameMap {
-    'call-media': CallMedia
+    'sw-call-media': CallMedia
   }
 }
