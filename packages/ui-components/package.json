@@ -18,11 +18,21 @@
   ],
   "scripts": {
     "dev": "vite",
+    "dev:test": "vite --port 3000",
     "build": "tsc --project tsconfig.build.json && vite build",
     "preview": "vite preview",
     "type-check": "tsc --noEmit",
     "lint": "eslint src --ext .ts",
-    "format": "prettier --write \"src/**/*.ts\""
+    "format": "prettier --write \"src/**/*.ts\"",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:debug": "playwright test --debug",
+    "test:e2e:ui": "playwright test --ui",
+    "test:coverage": "vitest run --coverage",
+    "validate:tests": "python3 scripts/validate.py test_suite.json"
   },
   "keywords": [
     "lit",
@@ -38,11 +48,15 @@
     "@lit/context": "^1.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.56.1",
     "@types/node": "^20.19.24",
+    "@vitest/coverage-v8": "^3.2.4",
     "typescript": "^5.9.3",
     "vite": "^6.0.5",
+    "vitest": "^3.2.4",
     "prettier": "^3.6.2",
     "eslint": "^9.39.1",
-    "@typescript-eslint/eslint-plugin": "^8.46.3"
+    "@typescript-eslint/eslint-plugin": "^8.46.3",
+    "happy-dom": "^18.0.1"
   }
 }

@@ -1,0 +1,92 @@
+# Claude Progress Report - UI Components Test Specification
+
+## Date: 2026-01-23
+
+## Summary
+Created comprehensive test requirements specification for the @signalwire/ui-components library based on the app_spec.txt Product Requirements Document.
+
+## Completed Tasks
+
+### 1. Test Suite JSON (test_suite.json)
+- Created 45 end-to-end test cases covering all WebComponents
+- Categories: 33 functional tests, 12 style tests
+- Long tests (10+ steps): 3 tests (6.7% - meets 5% requirement)
+- All tests start with "passes": false
+
+### 2. Test Coverage Areas
+The test suite covers:
+- **sw-call-media**: Remote video rendering, context provision, aspect ratio, cleanup
+- **sw-participants**: Participant overlays, positioning, visibility, exclusion of self
+- **sw-self-media**: Local video, mirror mode, self-layer positioning
+- **Context propagation**: @lit/context provider/consumer patterns
+- **Observable handling**: RxJS subscription management, memory leak prevention
+- **Styling**: Shadow DOM encapsulation, CSS custom properties, transitions
+- **Accessibility**: WCAG 2.1 AA compliance, keyboard navigation
+- **Performance**: 60fps during updates, debouncing
+
+### 3. Project Structure Created
+```
+packages/ui-components/
+├── tests/
+│   ├── e2e/
+│   │   └── call-media.spec.ts       # Sample Playwright test
+│   ├── fixtures/
+│   │   └── mock-call.ts             # Mock Call objects for testing
+│   └── test-harness.html            # Interactive test page
+├── scripts/
+│   └── validate.py                  # Test suite JSON validator
+├── playwright.config.ts             # Playwright configuration
+├── vitest.config.ts                 # Vitest unit test configuration
+├── .env.example                     # Environment variables template
+├── init_dev.sh                      # Development environment script
+├── init.sh                          # Production test environment script
+└── test_suite.json                  # Test requirements specification
+```
+
+### 4. Package.json Updates
+Added scripts:
+- `npm run test` - Run vitest unit tests
+- `npm run test:e2e` - Run Playwright e2e tests
+- `npm run test:e2e:headed` - Run e2e tests with visible browser
+- `npm run test:e2e:ui` - Run e2e tests with Playwright UI
+- `npm run test:coverage` - Run tests with coverage report
+- `npm run validate:tests` - Validate test_suite.json
+
+### 5. Development & Testing Environment
+- Playwright configured for Chrome, Firefox, WebKit, and mobile
+- Fake media streams enabled for testing without real camera/mic
+- Vitest configured with happy-dom for unit testing
+- Coverage thresholds: 80% lines/functions/statements, 75% branches
+
+## Files Created/Modified
+1. `test_suite.json` - CREATED - Test requirements specification
+2. `scripts/validate.py` - CREATED - Test suite validator
+3. `tests/e2e/call-media.spec.ts` - CREATED - Sample e2e test
+4. `tests/fixtures/mock-call.ts` - CREATED - Mock fixtures
+5. `tests/test-harness.html` - CREATED - Interactive test page
+6. `playwright.config.ts` - CREATED - Playwright config
+7. `vitest.config.ts` - CREATED - Vitest config
+8. `.env.example` - CREATED - Environment template
+9. `init_dev.sh` - CREATED - Dev environment script
+10. `init.sh` - CREATED - Test environment script
+11. `package.json` - MODIFIED - Added test scripts and dependencies
+
+## Validation Status
+✅ test_suite.json passes validation
+- Total tests: 45
+- Functional: 33
+- Style: 12
+- Long tests (10+): 3 (6.7%)
+
+## Next Steps for Future Sessions
+1. Implement remaining Playwright e2e tests based on test_suite.json
+2. Add unit tests for utility functions (debounce, video utils)
+3. Add unit tests for individual component classes
+4. Run full test suite and mark passing tests in test_suite.json
+5. Consider adding visual regression tests with Playwright screenshots
+
+## How to Continue
+1. Run `./init_dev.sh` to start development server
+2. Open http://localhost:3000/tests/test-harness.html for manual testing
+3. Run `npm run test:e2e` to execute Playwright tests
+4. Run `npm run validate:tests` to validate test_suite.json
