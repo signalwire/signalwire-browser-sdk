@@ -17,8 +17,8 @@ const server = http.createServer((req, res) => {
   if (req.url === '/' || req.url === '/index.html') {
     filePath = path.join(__dirname, 'test-page.html');
   } else if (req.url.startsWith('/dist/')) {
-    // Serve browser bundle and sourcemaps from client-side package dist directory
-    filePath = path.join(__dirname, '..', 'packages', 'client-side', req.url);
+    // Serve browser bundle and sourcemaps from main package dist directory
+    filePath = path.join(__dirname, '..', 'packages', 'main', req.url);
   } else {
     res.writeHead(404);
     res.end('Not Found');

@@ -27,15 +27,15 @@ A production-quality demonstration application showcasing all UI components from
 npm install
 
 # Build dependencies
-npm run build:client-side
-npm run build:ui-components
+npm run build:main
+npm run build:web-components
 ```
 
 ### Running the Demo
 
 ```bash
 # Start the development server
-npm run dev:welcome-demo
+npm run dev:web-components-demo
 
 # Or from this directory
 npm run dev
@@ -199,7 +199,7 @@ client.session.incomingCalls$.subscribe(calls => {
 ## Project Structure
 
 ```
-packages/welcome-demo/
+packages/web-components-demo/
 ├── src/
 │   ├── main.js                    # Entry point
 │   ├── components/

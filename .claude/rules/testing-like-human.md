@@ -4,7 +4,7 @@ You should you the **like-human-testing** skill to test like a human.
 
 ## Dev Server
   - Check if server is running: `curl -s -o /dev/null -w "%{http_code}" http://localhost:3000`
-  - If not running, start in background: `npm run dev:welcome-demo &`
+  - If not running, start in background: `npm run dev:web-components-demo &`
   - Wait for server: `npx wait-on http://localhost:3000`
 
 ## App Credentials

@@ -61,7 +61,7 @@ All 11 required UI components are implemented and working:
 | ParticipantControls | `sw-participant-controls` | ✓ | CallView.js |
 
 #### Build Status:
-- `npm run build:ui-components` - ✅ PASS
+- `npm run build:web-components` - ✅ PASS
 - `npm run build -w @signalwire/web-components-demo` - ✅ PASS
 
 #### Implementation Plan Status:
@@ -543,7 +543,7 @@ New tests verified and marked passing:
 
 2. **Created project file structure**
    ```
-   packages/welcome-demo/
+   packages/web-components-demo/
    ├── index.html
    ├── package.json
    ├── vite.config.js
@@ -601,13 +601,13 @@ New tests verified and marked passing:
 
 1. **Start development environment:**
    ```bash
-   cd packages/welcome-demo
+   cd packages/web-components-demo
    npm run dev
    ```
 
 2. **Run tests:**
    ```bash
-   cd packages/welcome-demo
+   cd packages/web-components-demo
    ./init.sh
    ```
 
@@ -871,7 +871,7 @@ The screen share functionality was found to be **already fully implemented** in 
    - "Share Screen" / "Stop Sharing" tooltips
    - `sw-screen-share` event dispatched
 
-2. **SDK Support (client-side package):**
+2. **SDK Support (main package):**
    - `SelfParticipant.startScreenShare()` - Starts screen sharing
    - `SelfParticipant.stopScreenShare()` - Stops screen sharing
    - `SelfParticipant.screenShareStatus$` - Observable for status tracking
@@ -1162,7 +1162,7 @@ All implementation tasks from `implementation-plan.md` are **COMPLETE**.
    - Panel slides out from sidebar correctly
 
 ### Build Status:
-- `npm run build:ui-components` - ✅ PASS
+- `npm run build:web-components` - ✅ PASS
 - `npm run build -w @signalwire/web-components-demo` - ✅ PASS
 
 ### Implementation Plan Status:
@@ -1231,7 +1231,7 @@ Performed verification of completed implementation tasks. All tasks remain worki
    - Delete button for backspace
 
 ### Build Status:
-- `npm run build:ui-components` - ✅ PASS
+- `npm run build:web-components` - ✅ PASS
 - `npm run build -w @signalwire/web-components-demo` - ✅ PASS
 
 ### Implementation Plan Status:

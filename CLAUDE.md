@@ -12,18 +12,18 @@ This is a **SignalWire TypeScript Monorepo** - a TypeScript-based WebRTC communi
 
 ```bash
 npm install                    # Install all workspace dependencies
-npm run dev:client-side       # Dev mode for client-side library
-npm run dev:ui-components      # Dev mode for UI components
-npm run dev:full-demo          # Dev mode for demo application
+npm run dev:main       # Dev mode for main library
+npm run dev:web-components      # Dev mode for UI components
+npm run dev:kitchen-sink-demo          # Dev mode for demo application
 ```
 
 ### Building
 
 ```bash
 npm run build                  # Build all packages
-npm run build:client-side     # Build client-side library only
-npm run build:ui-components    # Build UI components only
-npm run build:full-demo        # Build demo application only
+npm run build:main     # Build main library only
+npm run build:web-components    # Build UI components only
+npm run build:kitchen-sink-demo        # Build demo application only
 ```
 
 ### Testing
@@ -35,13 +35,13 @@ npm run test:coverage          # Run tests with coverage report
 npm run test:integration       # Build and run Playwright integration tests
 
 # Run a single test file
-npx vitest packages/client-side/src/controllers/WebSocketController.test.ts
+npx vitest packages/main/src/controllers/WebSocketController.test.ts
 ```
 
 ### Code Quality
 
 ```bash
-npm run lint                   # ESLint on client-side/src
+npm run lint                   # ESLint on main/src
 npm run lint:fix               # Auto-fix lint issues
 npm run format                 # Prettier formatting
 npm run type-check             # TypeScript type checking
@@ -51,11 +51,11 @@ npm run type-check             # TypeScript type checking
 
 ### Monorepo Structure (npm workspaces)
 
-- **`packages/client-side`** (`@signalwire/signalwire-js`) - Core WebRTC library
-- **`packages/ui-components`** (`@signalwire/web-components`) - Lit-based web components
-- **`packages/full-demo`** (`@signalwire/kitchen-sink-js`) - Demo application
+- **`packages/main`** (`@signalwire/signalwire-js`) - Core WebRTC library
+- **`packages/web-components`** (`@signalwire/web-components`) - Lit-based web components
+- **`packages/kitchen-sink-demo`** (`@signalwire/kitchen-sink-js`) - Demo application
 
-### Core Library Architecture (`packages/client-side`)
+### Core Library Architecture (`packages/main`)
 
 The library follows a **reactive architecture** with RxJS observables throughout:
 
@@ -87,7 +87,7 @@ SubscriberClient (entry point)
 4. `WebRTCVertoManager` handles Verto signaling (invite, answer, bye, modify)
 5. `RTCPeerConnectionController` manages WebRTC peer connections and media streams
 
-### UI Components (`packages/ui-components`)
+### UI Components (`packages/web-components`)
 
 Lit-based web components using `@lit/context` for sharing call state:
 

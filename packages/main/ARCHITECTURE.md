@@ -1,6 +1,6 @@
 # Architecture Guidelines
 
-This document outlines the architecture patterns and dependency rules for the SignalWire Client-Side library.
+This document outlines the architecture patterns and dependency rules for the SignalWire main library.
 
 ## Core Principles
 

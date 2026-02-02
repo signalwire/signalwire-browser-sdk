@@ -5,7 +5,7 @@ export default defineConfig({
     globals: true,
     environment: 'happy-dom',
     setupFiles: ['./tests/setup.ts'],
-    include: ['packages/client-side/**/*.{test,spec}.ts'],
+    include: ['packages/main/**/*.{test,spec}.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html', 'lcov'],
@@ -15,8 +15,8 @@ export default defineConfig({
         'tests/',
         '**/*.test.ts',
         '**/*.spec.ts',
-        'packages/full-demo/',
-        'packages/ui-components/'
+        'packages/kitchen-sink-demo/',
+        'packages/web-components/'
       ],
       thresholds: {
         lines: 80,

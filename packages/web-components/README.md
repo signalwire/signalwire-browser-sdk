@@ -814,7 +814,7 @@ npm test
 ## Project Structure
 
 ```
-ui-components/
+web-components/
 ├── src/
 │   ├── components/           # UI components
 │   │   ├── call-media.ts

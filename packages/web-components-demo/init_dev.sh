@@ -21,7 +21,7 @@ fi
 echo "Installing dependencies..."
 cd ../..
 npm install
-cd packages/welcome-demo
+cd packages/web-components-demo
 
 # Build dependent packages
 echo "Building dependent packages..."

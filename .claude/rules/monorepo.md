@@ -10,17 +10,17 @@ bug in the SDK preventing the example apps to work properly or add new use-cases
 
 ## Packages
 
-- `packages/client-side` Signalwire WebRTC Browser SDK
-- `packages/ui-components` Signalwire Web Components for the WebRTC Browser SDK
-- `packages/full-demo` Kitchen sink demo to test features under development (not use the Web components)
-- `packages/welcome-demo` Polished demo using the SDK and the Web -components
+- `packages/main` Signalwire WebRTC Browser SDK
+- `packages/web-components` Signalwire Web Components for the WebRTC Browser SDK
+- `packages/kitchen-sink-demo` Kitchen sink demo to test features under development (not use the Web components)
+- `packages/web-components-demo` Polished demo using the SDK and the Web -components
 
-## **`packages/client-side` and `packages/ui-components`**
+## **`packages/main` and `packages/web-components`**
 - Production Quality work
 - No lint errors
 - No console logs(except test implementations) 
 
-## **`packages/full-demo` and `packages/welcome-demo`**
+## **`packages/kitchen-sink-demo` and `packages/web-components-demo`**
 - sample code (Keep it simple)
 - keep it clean
 - add comments to facilitate the SDK learning 

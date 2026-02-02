@@ -8,9 +8,9 @@ A TypeScript-based WebRTC communication SDK using RxJS observables for reactive 
 
 | Package                                               | Description                               |
 | ----------------------------------------------------- | ----------------------------------------- |
-| [`@signalwire/signalwire-js`](packages/client-side)     | Core WebRTC library with RxJS observables |
-| [`@signalwire/web-components`](packages/ui-components) | Lit-based web components for call UI      |
-| [`@signalwire/kitchen-sink-js`](packages/full-demo)         | Demo application                          |
+| [`@signalwire/signalwire-js`](packages/main)     | Core WebRTC library with RxJS observables |
+| [`@signalwire/web-components`](packages/web-components) | Lit-based web components for call UI      |
+| [`@signalwire/kitchen-sink-js`](packages/kitchen-sink-demo)         | Demo application                          |
 
 ## Quick Start
 
@@ -27,9 +27,9 @@ npm install
 npm run dev
 
 # Or start individual packages
-npm run dev:client-side       # Core library
-npm run dev:ui-components      # UI components
-npm run dev:full-demo          # Demo app
+npm run dev:main       # Core library
+npm run dev:web-components      # UI components
+npm run dev:kitchen-sink-demo          # Demo app
 ```
 
 ### Building

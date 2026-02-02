@@ -2,13 +2,13 @@
   "files": [],
   "references": [
     {
-      "path": "packages/client-side"
+      "path": "packages/main"
     },
     {
-      "path": "packages/ui-components"
+      "path": "packages/web-components"
     },
     {
-      "path": "packages/full-demo"
+      "path": "packages/kitchen-sink-demo"
     }
   ]
 }

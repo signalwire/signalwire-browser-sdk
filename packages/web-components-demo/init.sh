@@ -18,7 +18,7 @@ fi
 echo "Installing dependencies..."
 cd ../..
 npm ci
-cd packages/welcome-demo
+cd packages/web-components-demo
 
 # Build all packages for production
 echo "Building packages for production..."

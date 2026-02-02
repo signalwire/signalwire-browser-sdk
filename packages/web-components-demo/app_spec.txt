@@ -14,7 +14,7 @@ SignalWire WebRTC Demo Application - A professional demonstration app showcasing
       - No external UI frameworks
    </frontend>
    <backend>
-      - None required - client-side only application
+      - None required - main only application
       - Token URL fetch performed directly by browser (assumes CORS-enabled endpoints)
    </backend>
 </tech_stack>

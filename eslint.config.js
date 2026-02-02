@@ -26,8 +26,8 @@ export default tseslint.config(
       '**/*.config.ts',
       '**/playwright-report/**',
       '**/test-results/**',
-      'packages/full-demo/**',
-      'packages/ui-components/**',
+      'packages/kitchen-sink-demo/**',
+      'packages/web-components/**',
       '**/*.test.ts',
       '**/*.spec.ts'
     ]
@@ -38,7 +38,7 @@ export default tseslint.config(
     files: ['**/*.ts', '**/*.tsx'],
     languageOptions: {
       parserOptions: {
-        project: './packages/client-side/tsconfig.json',
+        project: './packages/main/tsconfig.json',
         tsconfigRootDir: import.meta.dirname
       }
     },
