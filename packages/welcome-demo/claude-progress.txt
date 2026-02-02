@@ -62,7 +62,7 @@ All 11 required UI components are implemented and working:
 
 #### Build Status:
 - `npm run build:ui-components` - ✅ PASS
-- `npm run build -w @signalwire/welcome-demo` - ✅ PASS
+- `npm run build -w @signalwire/web-components-demo` - ✅ PASS
 
 #### Implementation Plan Status:
 **ALL TASKS COMPLETED!**
@@ -72,7 +72,7 @@ All 11 required UI components are implemented and working:
 - Phase 4: Task 4.1 - ✅ DONE
 
 #### Conclusion:
-The Welcome Demo application is complete and showcases all 11 required UI components from `@signalwire/ui-components`. No new issues found during verification.
+The Welcome Demo application is complete and showcases all 11 required UI components from `@signalwire/web-components`. No new issues found during verification.
 
 ---
 
@@ -625,7 +625,7 @@ New tests verified and marked passing:
 
 ### Known Limitations
 
-- UI components depend on @signalwire/ui-components being built
+- UI components depend on @signalwire/web-components being built
 - Some SDK method calls are based on expected API (may need adjustment)
 - Test file only covers welcome-modal so far
 
@@ -711,7 +711,7 @@ New tests verified and marked passing:
 #### Feature Implemented: Click-to-Call View
 
 **New View Created: ClickToCallView.js**
-- Showcases `sw-click-to-call` component from @signalwire/ui-components
+- Showcases `sw-click-to-call` component from @signalwire/web-components
 - Provides a simple one-click call experience to pre-configured destinations
 
 **Configuration Panel:**
@@ -789,7 +789,7 @@ New tests verified and marked passing:
 - Audio/video mute indicators with real-time updates via observables
 
 **Participant Controls Panel Features:**
-- Uses `sw-participant-controls` component from @signalwire/ui-components
+- Uses `sw-participant-controls` component from @signalwire/web-components
 - Capabilities configured: memberMuteAudio, memberMuteVideo, memberRemove
 - Volume slider enabled (showVolume: true)
 - Dark theme styling
@@ -1163,7 +1163,7 @@ All implementation tasks from `implementation-plan.md` are **COMPLETE**.
 
 ### Build Status:
 - `npm run build:ui-components` - ✅ PASS
-- `npm run build -w @signalwire/welcome-demo` - ✅ PASS
+- `npm run build -w @signalwire/web-components-demo` - ✅ PASS
 
 ### Implementation Plan Status:
 **ALL TASKS COMPLETED!**
@@ -1188,7 +1188,7 @@ All implementation tasks from `implementation-plan.md` are **COMPLETE**.
 | ParticipantControls | `sw-participant-controls` | ✓ | CallView.js |
 
 ### Conclusion:
-The Welcome Demo application is **COMPLETE** and showcases all 11 required UI components from `@signalwire/ui-components`. All tasks have been verified through browser testing with real authentication.
+The Welcome Demo application is **COMPLETE** and showcases all 11 required UI components from `@signalwire/web-components`. All tasks have been verified through browser testing with real authentication.
 
 ---
 
@@ -1232,7 +1232,7 @@ Performed verification of completed implementation tasks. All tasks remain worki
 
 ### Build Status:
 - `npm run build:ui-components` - ✅ PASS
-- `npm run build -w @signalwire/welcome-demo` - ✅ PASS
+- `npm run build -w @signalwire/web-components-demo` - ✅ PASS
 
 ### Implementation Plan Status:
 **ALL TASKS REMAIN COMPLETED!**
@@ -1257,4 +1257,4 @@ Performed verification of completed implementation tasks. All tasks remain worki
 | ParticipantControls | `sw-participant-controls` | ✓ | CallView.js |
 
 ### Conclusion:
-The Welcome Demo application is **COMPLETE** and all 11 required UI components from `@signalwire/ui-components` are properly showcased. No issues found during verification. No new work needed.
+The Welcome Demo application is **COMPLETE** and all 11 required UI components from `@signalwire/web-components` are properly showcased. No issues found during verification. No new work needed.

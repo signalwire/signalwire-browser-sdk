@@ -8,7 +8,7 @@
  * 3. Audio-only mode option
  * 4. Widget states: idle, connecting, connected
  *
- * @see sw-click-to-call component from @signalwire/ui-components
+ * @see sw-click-to-call component from @signalwire/web-components
  */
 
 // Default configuration values

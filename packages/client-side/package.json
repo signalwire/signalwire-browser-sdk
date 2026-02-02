@@ -1,7 +1,7 @@
 {
-  "name": "@signalwire/client-side",
-  "version": "1.0.0",
-  "description": "SignalWire Observable WebRTC Library",
+  "name": "@signalwire/signalwire-js",
+  "version": "10.0.0",
+  "description": "SignalWire Browser SDK",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",

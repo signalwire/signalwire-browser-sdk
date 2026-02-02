@@ -51,9 +51,9 @@ npm run type-check             # TypeScript type checking
 
 ### Monorepo Structure (npm workspaces)
 
-- **`packages/client-side`** (`@signalwire/client-side`) - Core WebRTC library
-- **`packages/ui-components`** (`@signalwire/ui-components`) - Lit-based web components
-- **`packages/full-demo`** (`@signalwire/full-demo`) - Demo application
+- **`packages/client-side`** (`@signalwire/signalwire-js`) - Core WebRTC library
+- **`packages/ui-components`** (`@signalwire/web-components`) - Lit-based web components
+- **`packages/full-demo`** (`@signalwire/kitchen-sink-js`) - Demo application
 
 ### Core Library Architecture (`packages/client-side`)
 

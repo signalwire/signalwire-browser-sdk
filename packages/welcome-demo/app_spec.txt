@@ -1,15 +1,15 @@
 <product_requirements_document>
 
 <overview>
-SignalWire WebRTC Demo Application - A professional demonstration app showcasing the @signalwire/client-side SDK and @signalwire/ui-components packages. The application provides a complete WebRTC communication experience including subscriber authentication, device management, directory-based calling, and dialpad functionality. Built with vanilla JavaScript and HTML templates, it serves as both a functional communication tool and a reference implementation for developers integrating SignalWire's WebRTC capabilities.
+SignalWire WebRTC Demo Application - A professional demonstration app showcasing the @signalwire/signalwire-js SDK and @signalwire/web-components packages. The application provides a complete WebRTC communication experience including subscriber authentication, device management, directory-based calling, and dialpad functionality. Built with vanilla JavaScript and HTML templates, it serves as both a functional communication tool and a reference implementation for developers integrating SignalWire's WebRTC capabilities.
 </overview>
 
 <tech_stack>
    <frontend>
       - Vanilla JavaScript (ES modules) with HTML template tags for component rendering
       - Vite as development server and build tool
-      - @signalwire/client-side SDK for WebRTC communication
-      - @signalwire/ui-components for pre-built Web Components
+      - @signalwire/signalwire-js SDK for WebRTC communication
+      - @signalwire/web-components for pre-built Web Components
       - CSS custom properties for theming
       - No external UI frameworks
    </frontend>

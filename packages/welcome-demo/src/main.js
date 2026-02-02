@@ -2,7 +2,7 @@
  * SignalWire WebRTC Demo Application
  * Main entry point
  *
- * This demo showcases all UI components from @signalwire/ui-components:
+ * This demo showcases all UI components from @signalwire/web-components:
  * - sw-call-media: Remote video display
  * - sw-self-media: Local video preview (mirrored)
  * - sw-call-controls: Mute audio, mute video, screen share, hangup
@@ -20,7 +20,7 @@
 
 // Import UI components library - this registers all custom elements globally
 // After this import, you can use <sw-call-media>, <sw-directory>, etc. in HTML
-import '@signalwire/ui-components';
+import '@signalwire/web-components';
 
 // Import application modules
 import { AppState } from './utils/state.js';

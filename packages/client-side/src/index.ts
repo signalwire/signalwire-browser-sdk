@@ -1,5 +1,5 @@
 /**
- * Public API entry point for @signalwire/client-side
+ * Public API entry point for @signalwire/signalwire-js
  *
  * IMPORTANT: This file should NEVER be imported by internal modules.
  * Internal modules must import directly from source files.

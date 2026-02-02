@@ -1,9 +1,9 @@
 {
-  "name": "@signalwire/welcome-demo",
+  "name": "@signalwire/web-components-demo",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "SignalWire WebRTC Demo Application showcasing the @signalwire/client-side SDK and UI components",
+  "description": "SignalWire WebRTC Demo Application showcasing the @signalwire/signalwire-js SDK and UI components",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -14,11 +14,12 @@
     "test:debug": "playwright test --debug"
   },
   "dependencies": {
-    "@signalwire/client-side": "*",
-    "@signalwire/ui-components": "*"
+    "@signalwire/signalwire-js": "*",
+    "@signalwire/web-components": "*",
+    "happy-dom": "20.4.0"
   },
   "devDependencies": {
-    "vite": "^5.0.0",
-    "@playwright/test": "^1.40.0"
+    "@playwright/test": "^1.40.0",
+    "vite": "^7.3.1"
   }
 }

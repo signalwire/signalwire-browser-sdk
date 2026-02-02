@@ -1,4 +1,4 @@
-# @signalwire/ui-components
+# @signalwire/web-components
 
 UI Components library built with Lit for SignalWire TypeScript SDK.
 
@@ -15,16 +15,16 @@ UI Components library built with Lit for SignalWire TypeScript SDK.
 ## Installation
 
 ```bash
-npm install @signalwire/ui-components
+npm install @signalwire/web-components
 ```
 
 ## Quick Start
 
 ```typescript
-import '@signalwire/ui-components';
+import '@signalwire/web-components';
 
 // Or import specific components
-import { CallMedia, CallControls, SelfMedia } from '@signalwire/ui-components';
+import { CallMedia, CallControls, SelfMedia } from '@signalwire/web-components';
 ```
 
 ```html
@@ -660,7 +660,7 @@ import type {
   LayoutLayer,
   DeviceInfo,
   Address
-} from '@signalwire/ui-components';
+} from '@signalwire/web-components';
 
 // Call object interface
 interface Call {
@@ -756,8 +756,8 @@ interface Address {
   </div>
 
   <script type="module">
-    import '@signalwire/ui-components';
-    import { SubscriberClient } from '@signalwire/client-side';
+    import '@signalwire/web-components';
+    import { SubscriberClient } from '@signalwire/signalwire-js';
 
     const client = new SubscriberClient({
       host: 'your-signalwire-space.signalwire.com',

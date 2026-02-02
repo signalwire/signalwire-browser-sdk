@@ -7,7 +7,7 @@ import {
   type Participant,
   type Address,
   type TextMessage
-} from '@signalwire/client-side';
+} from '@signalwire/signalwire-js';
 
 const DOM = {
   statusElement: document.querySelector<HTMLSpanElement>('#status')!,

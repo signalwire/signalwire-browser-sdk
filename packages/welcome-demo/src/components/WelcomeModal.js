@@ -3,7 +3,7 @@
  * Handles authentication flow with token or URL input
  */
 
-import { SubscriberClient } from '@signalwire/client-side';
+import { SubscriberClient } from '@signalwire/signalwire-js';
 
 let isRendered = false;
 

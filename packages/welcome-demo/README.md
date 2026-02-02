@@ -1,6 +1,6 @@
 # SignalWire WebRTC Demo
 
-A production-quality demonstration application showcasing all UI components from `@signalwire/ui-components` integrated with the `@signalwire/client-side` SDK.
+A production-quality demonstration application showcasing all UI components from `@signalwire/web-components` integrated with the `@signalwire/signalwire-js` SDK.
 
 ## Features
 
@@ -45,7 +45,7 @@ Open http://localhost:5173 in your browser and enter your SAT token to connect.
 
 ## UI Components Showcased
 
-This demo showcases all 11 UI components from `@signalwire/ui-components`:
+This demo showcases all 11 UI components from `@signalwire/web-components`:
 
 | Component | Tag Name | Location | Description |
 |-----------|----------|----------|-------------|
@@ -66,7 +66,7 @@ This demo showcases all 11 UI components from `@signalwire/ui-components`:
 ### 1. Authentication & SDK Initialization
 
 ```javascript
-import { SubscriberClient } from '@signalwire/client-side';
+import { SubscriberClient } from '@signalwire/signalwire-js';
 
 // Create client with SAT token
 const client = new SubscriberClient({ token: satToken });

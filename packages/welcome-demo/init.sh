@@ -22,8 +22,8 @@ cd packages/welcome-demo
 
 # Build all packages for production
 echo "Building packages for production..."
-npm run --workspace=@signalwire/client-side build 2>/dev/null || true
-npm run --workspace=@signalwire/ui-components build 2>/dev/null || true
+npm run --workspace=@signalwire/signalwire-js build 2>/dev/null || true
+npm run --workspace=@signalwire/web-components build 2>/dev/null || true
 npm run build
 
 # Install Playwright browsers

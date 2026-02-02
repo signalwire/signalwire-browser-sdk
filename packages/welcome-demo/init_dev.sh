@@ -25,8 +25,8 @@ cd packages/welcome-demo
 
 # Build dependent packages
 echo "Building dependent packages..."
-npm run --workspace=@signalwire/client-side build 2>/dev/null || true
-npm run --workspace=@signalwire/ui-components build 2>/dev/null || true
+npm run --workspace=@signalwire/signalwire-js build 2>/dev/null || true
+npm run --workspace=@signalwire/web-components build 2>/dev/null || true
 
 # Start development server
 echo ""

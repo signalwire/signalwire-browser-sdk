@@ -1,5 +1,5 @@
 {
-  "name": "@signalwire/full-demo",
+  "name": "@signalwire/kitchen-sink-js",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@signalwire/client-side": "*",
+    "@signalwire/signalwire-js": "*",
     "rxjs": "^7.8.2",
     "@signalwire/js": "^3.29.1"
   },

@@ -1,5 +1,5 @@
 {
-  "name": "@signalwire/ui-components",
+  "name": "@signalwire/web-components",
   "version": "0.1.0",
   "description": "UI components library built with Lit",
   "type": "module",
@@ -43,20 +43,20 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@lit/context": "^1.1.0",
     "lit": "^3.2.1",
-    "rxjs": "^7.8.2",
-    "@lit/context": "^1.1.0"
+    "rxjs": "^7.8.2"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",
     "@types/node": "^20.19.24",
+    "@typescript-eslint/eslint-plugin": "^8.46.3",
     "@vitest/coverage-v8": "^3.2.4",
+    "eslint": "^9.39.1",
+    "happy-dom": "^20.4.0",
+    "prettier": "^3.6.2",
     "typescript": "^5.9.3",
     "vite": "^6.0.5",
-    "vitest": "^3.2.4",
-    "prettier": "^3.6.2",
-    "eslint": "^9.39.1",
-    "@typescript-eslint/eslint-plugin": "^8.46.3",
-    "happy-dom": "^18.0.1"
+    "vitest": "^3.2.4"
   }
 }

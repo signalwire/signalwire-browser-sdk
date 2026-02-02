@@ -8,9 +8,9 @@ A TypeScript-based WebRTC communication SDK using RxJS observables for reactive 
 
 | Package                                               | Description                               |
 | ----------------------------------------------------- | ----------------------------------------- |
-| [`@signalwire/client-side`](packages/client-side)     | Core WebRTC library with RxJS observables |
-| [`@signalwire/ui-components`](packages/ui-components) | Lit-based web components for call UI      |
-| [`@signalwire/full-demo`](packages/full-demo)         | Demo application                          |
+| [`@signalwire/signalwire-js`](packages/client-side)     | Core WebRTC library with RxJS observables |
+| [`@signalwire/web-components`](packages/ui-components) | Lit-based web components for call UI      |
+| [`@signalwire/kitchen-sink-js`](packages/full-demo)         | Demo application                          |
 
 ## Quick Start
 
@@ -43,7 +43,7 @@ npm run build                  # Build all packages
 ### Basic Example
 
 ```typescript
-import { SubscriberClient } from '@signalwire/client-side';
+import { SubscriberClient } from '@signalwire/signalwire-js';
 
 // Initialize client with a Subscriber Access Token (SAT)
 const client = new SubscriberClient({ token: 'your-sat-token' });
@@ -74,7 +74,7 @@ await call.hangup();
 
 ```html
 <script type="module">
-  import '@signalwire/ui-components';
+  import '@signalwire/web-components';
 </script>
 
 <!-- Display remote video -->
