@@ -18,6 +18,7 @@ import {
 } from '../core/RPCMessages';
 import {
   isVertoAnswerInnerParams,
+  isVertoAttachMessage,
   isVertoByeMessage,
   isVertoMediaParamsInnerParams,
   isVertoPingInnerParams
@@ -39,6 +40,7 @@ import type {
 import type { JSONRPCResponse } from '../core/RPCMessages/types/base';
 import type {
   VertoAnswerParams,
+  VertoAttachParams,
   VertoByeCause,
   VertoByeParams,
   VertoMediaParamsParams,
@@ -235,6 +237,13 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
     );
   }
 
+  private get vertoAttach$() {
+    return this.webRtcCallSession.webrtcMessages$.pipe(
+      filterAs(isVertoAttachMessage, 'params'),
+      takeUntil(this.destroyed$)
+    );
+  }
+
   private get vertoPing$() {
     return this.webRtcCallSession.webrtcMessages$.pipe(
       filterAs(isVertoPingInnerParams, 'params'),
@@ -359,11 +368,30 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
     );
     this.setupLocalDescriptionHandler(rtcPeerConnController);
     this.setupVertoByeHandler();
+    this.setupVertoAttachHandler();
     this.initObservables(rtcPeerConnController);
     this._rtcPeerConnectionsMap.set(rtcPeerConnController.id, rtcPeerConnController);
     this._rtcPeerConnections$.next(Array.from(this._rtcPeerConnectionsMap.values()));
     //}
   }
+
+  private setupVertoAttachHandler(): void {
+    this.subscribeTo(this.vertoAttach$, async (vertoAttach: VertoAttachParams) => {
+      logger.debug('[WebRTCManager] Received Verto attach event:', vertoAttach);
+      const { callID } = vertoAttach;
+      await this.attachManager.attach({
+        id: callID,
+        to: vertoAttach.callee_id_number,
+        mediaDirections: {
+          audio: 'sendrecv',
+          // this might be changed in future to support video attach, but this feature was originally supposed in the non-video SDK.
+          video: 'inactive'
+        }
+      });
+      await this.attachManager.reattachCalls();
+    });
+  }
+
   initObservables(rtcPeerConnController: RTCPeerConnectionController): void {
     this.mediaDirections$ = rtcPeerConnController.connectionState$.pipe(
       filter((state) => state === 'connected'),
@@ -420,7 +448,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
 
   private setupVertoByeHandler() {
     this.subscribeTo(this.vertoBye$, () => {
-      void this.attachManager.dettach(this.webRtcCallSession);
+      void this.attachManager.detach(this.webRtcCallSession);
       this.callSession?.destroy();
     });
   }
@@ -690,7 +718,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
     }
   }
   public async bye(cause?: VertoByeCause): Promise<void> {
-    void this.attachManager.dettach(this.webRtcCallSession);
+    void this.attachManager.detach(this.webRtcCallSession);
     const rtcPeerConnController = this._rtcPeerConnectionsMap.get(this.webRtcCallSession.id);
     if (rtcPeerConnController) {
       await this.executeVertoBye(rtcPeerConnController, cause);

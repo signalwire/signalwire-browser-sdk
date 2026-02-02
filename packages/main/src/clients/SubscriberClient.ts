@@ -25,7 +25,6 @@ import type {
 import type { MediaOptions } from '../core/types/media.types';
 import type { CredentialsProvider, Storage } from '../dependencies/interfaces';
 import type { DeviceController } from '../interfaces/DeviceController';
-import type { OutboundCallCallProvider } from '../managers/AttachManager';
 
 const logger = getLogger();
 
@@ -192,7 +191,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
     }
     try {
       await this.waitAuthentication();
-      await this._attachManager.reattachCalls(this._clientSession as OutboundCallCallProvider);
+      await this._attachManager.reattachCalls();
     } catch (error) {
       logger.error('[SubscriberClient] Failed to reattach calls:', error);
     }
@@ -319,7 +318,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
       await this._transport.execute(RPCExecute({ method: 'subscriber.offline', params: {} }));
       this._isRegistered$.next(false);
     } catch (error) {
-      logger.error('[SubscriberClient] Failedt to unregister subscriber:', error);
+      logger.error('[SubscriberClient] Failed to unregister subscriber:', error);
       throw error;
     }
   }

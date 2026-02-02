@@ -125,6 +125,7 @@ export interface CallOptions extends MediaOptions {
   readonly fromName?: string;
   readonly from?: string;
   readonly toName?: string;
+  readonly displayDirection?: string;
   readonly userVariables?: Record<string, unknown>;
 }
 

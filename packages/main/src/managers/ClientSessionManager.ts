@@ -68,10 +68,6 @@ const getAddressSearchURI = (options: CallOptions): string => {
   return name;
 };
 
-export interface CreateCallOptions extends CallOptions {
-  displayDirection?: string;
-}
-
 export class ClientSessionManager extends Destroyable implements CallSessionProvider {
   private callFactory: CallFactory;
   private callCreateTimeout = 6000;
@@ -103,6 +99,7 @@ export class ClientSessionManager extends Destroyable implements CallSessionProv
     attachManager: AttachManager
   ) {
     super();
+    attachManager.setSession(this);
     this.callFactory = new CallFactory(this, deviceController, attachManager);
     this.initialized$ = defer(() => from(this.init())).pipe(
       shareReplay(1),
@@ -425,7 +422,7 @@ export class ClientSessionManager extends Destroyable implements CallSessionProv
 
   public async createOutboundCall(
     destination: string | Address,
-    options: CreateCallOptions = {}
+    options: CallOptions = {}
   ): Promise<Call> {
     const destinationURI =
       destination instanceof Address ? destination.defaultChannel : destination;
@@ -455,7 +452,7 @@ export class ClientSessionManager extends Destroyable implements CallSessionProv
     }
   }
 
-  private async createCall(options: CreateCallOptions = {}): Promise<WebRTCCall> {
+  private async createCall(options: CallOptions = {}): Promise<WebRTCCall> {
     try {
       if (!this._directory) {
         throw new DependencyError('Directory not initialized');

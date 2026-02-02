@@ -11,6 +11,8 @@ import type {
   VertoAnswerMessage,
   VertoAnswerParams,
   VertoAnswerResultMessage,
+  VertoAttachMessage,
+  VertoAttachParams,
   VertoByeMessage,
   VertoByeParams,
   VertoInviteMessage,
@@ -95,6 +97,12 @@ export function isVertoAnswerResultMessage(value: unknown): value is VertoAnswer
     hasProperty(msg.result, 'method') &&
     msg.result.method === 'verto.answer'
   );
+}
+
+export function isVertoAttachMessage(value: unknown): value is VertoAttachMessage {
+  if (!isVertoMethodMessage(value)) return false;
+  const msg = value as unknown as Record<string, unknown>;
+  return msg.method === 'verto.attach';
 }
 
 // =============================================================================
@@ -197,6 +205,51 @@ export function isVertoByeParamsGuard(value: unknown): value is VertoByeParams {
   return isObject(value) && hasProperty(value, 'callID') && typeof value.callID === 'string';
 }
 
+export function isVertoAttachParamsGuard(value: unknown): value is VertoAttachParams {
+  return (
+    isObject(value) &&
+    hasProperty(value, 'callID') &&
+    typeof value.callID === 'string' &&
+    hasProperty(value, 'callee_id_number') &&
+    typeof value.callee_id_number === 'string' &&
+    hasProperty(value, 'callee_id_name') &&
+    typeof value.callee_id_name === 'string' &&
+    hasProperty(value, 'caller_id_number') &&
+    typeof value.caller_id_number === 'string' &&
+    hasProperty(value, 'caller_id_name') &&
+    typeof value.caller_id_name === 'string'
+  );
+}
+
+// Duplicate guards for backwards compatibility (without "Guard" suffix)
+export function isVertoAnswerParams(value: unknown): value is VertoAnswerParams {
+  return isVertoAnswerParamsGuard(value);
+}
+
+export function isVertoMediaParamsParams(value: unknown): value is VertoMediaParamsParams {
+  return isVertoMediaParamsParamsGuard(value);
+}
+
+export function isVertoPingParams(value: unknown): value is VertoPingParams {
+  return isVertoPingParamsGuard(value);
+}
+
+export function isVertoPongParams(value: unknown): value is VertoPongParams {
+  return isVertoPongParamsGuard(value);
+}
+
+export function isVertoInviteParams(value: unknown): value is VertoInviteParams {
+  return isVertoInviteParamsGuard(value);
+}
+
+export function isVertoByeParams(value: unknown): value is VertoByeParams {
+  return isVertoByeParamsGuard(value);
+}
+
+export function isVertoAttachParams(value: unknown): value is VertoAttachParams {
+  return isVertoAttachParamsGuard(value);
+}
+
 // =============================================================================
 // VERTO METHOD TYPE MAPPING
 // =============================================================================
@@ -229,6 +282,7 @@ export const VertoParamsTypeMap = {
   'verto.ping': isVertoPingParamsGuard,
   'verto.pong': isVertoPongParamsGuard,
   'verto.invite': isVertoInviteParamsGuard,
+  'verto.attach': isVertoAttachParamsGuard,
   'verto.bye': isVertoByeParamsGuard
 } as const;
 
@@ -245,6 +299,7 @@ export function getVertoParamsGuard(
       | VertoPongParams
       | VertoInviteParams
       | VertoByeParams
+      | VertoAttachParams
     >
   | undefined {
   return VertoParamsTypeMap[method as VertoMethodType];

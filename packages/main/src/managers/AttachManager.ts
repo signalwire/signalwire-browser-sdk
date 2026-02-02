@@ -1,6 +1,8 @@
 import { getLogger } from '../utils/logger';
 
 import type { StorageManager } from './StorageManager';
+import type { Address } from '../core/model/Address';
+import type { CallInterface, CallOptions } from '../core/model/types/call.types';
 import type { MediaDirections } from '../core/types/media.types';
 import type { DeviceController } from '../interfaces/DeviceController';
 
@@ -11,17 +13,8 @@ interface AttachableCall {
   mediaDirections: MediaDirections;
 }
 
-interface CreateCallOptions {
-  callId?: string;
-  receiveAudio?: boolean;
-  receiveVideo?: boolean;
-  inputAudioDeviceConstraints?: MediaStreamConstraints;
-  inputVideoDeviceConstraints?: MediaStreamConstraints;
-  reattach?: boolean;
-}
-
 export interface OutboundCallCallProvider {
-  createOutboundCall(destination: string, options: CreateCallOptions): Promise<unknown>;
+  createOutboundCall(destination: string | Address, options?: CallOptions): Promise<CallInterface>;
 }
 
 interface Attachment {
@@ -33,15 +26,18 @@ interface Attachment {
 }
 
 export class AttachManager {
-  private attachKey: string;
+  private session!: OutboundCallCallProvider;
 
   constructor(
     private readonly storage: StorageManager,
+
     private readonly deviceController: DeviceController,
     private readonly reconnectCallsTimeout: number,
-    attachedCallsKey: string
-  ) {
-    this.attachKey = attachedCallsKey;
+    private attachKey: string
+  ) {}
+
+  public setSession(session: OutboundCallCallProvider): void {
+    this.session = session;
   }
 
   private async readAttached(): Promise<Record<string, Attachment>> {
@@ -69,8 +65,14 @@ export class AttachManager {
     const attachment = {
       destination: call.to,
       mediaDirections: call.mediaDirections,
-      audioInputDevice: this.deviceController.selectedAudioInputDevice,
-      videoInputDevice: this.deviceController.selectedVideoInputDevice,
+      audioInputDevice:
+        call.mediaDirections.audio !== 'inactive'
+          ? this.deviceController.selectedAudioInputDevice
+          : null,
+      videoInputDevice:
+        call.mediaDirections.video !== 'inactive'
+          ? this.deviceController.selectedVideoInputDevice
+          : null,
       attachedAt: Date.now()
     };
     const attached = await this.readAttached();
@@ -78,7 +80,7 @@ export class AttachManager {
     await this.writeAttached(attached);
   }
 
-  public async dettach(call: AttachableCall): Promise<void> {
+  public async detach(call: AttachableCall): Promise<void> {
     const attached = await this.readAttached();
     delete attached[call.id];
     await this.writeAttached(attached);
@@ -88,21 +90,21 @@ export class AttachManager {
     await this.writeAttached({});
   }
 
-  public async reattachCalls(session: OutboundCallCallProvider): Promise<void> {
+  public async reattachCalls(): Promise<void> {
     const attached = await this.readAttached();
 
-    await this.dettachExpired();
+    await this.detachExpired();
 
     for (const [callId, attachment] of Object.entries(attached)) {
       const { destination } = attachment;
 
       const options = this.buildCallOptions(attachment);
 
-      await session.createOutboundCall(destination, { callId, ...options });
+      await this.session.createOutboundCall(destination, { callId, ...options });
     }
   }
 
-  private buildCallOptions(attachment: Attachment): CreateCallOptions {
+  private buildCallOptions(attachment: Attachment): CallOptions {
     const { audio: audioDirection, video: videoDirection } = attachment.mediaDirections;
     const { audioInputDevice, videoInputDevice } = attachment;
     const receiveAudio = audioDirection.includes('recv');
@@ -124,7 +126,7 @@ export class AttachManager {
     };
   }
 
-  private async dettachExpired() {
+  private async detachExpired() {
     const attached = await this.readAttached();
 
     const expired = Object.entries(attached).filter(([, attachment]) => {

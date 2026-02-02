@@ -93,6 +93,14 @@ export interface VertoByeParams {
   cause: VertoByeCause;
 }
 
+export interface VertoAttachParams {
+  callID: string;
+  callee_id_number: string;
+  callee_id_name: string;
+  caller_id_number: string;
+  caller_id_name: string;
+}
+
 export interface VertoAnswerResultParams {
   method: 'verto.answer';
 }
@@ -126,6 +134,11 @@ export interface VertoInviteMessage extends VertoMethodMessage<VertoInviteParams
 export interface VertoByeMessage extends VertoMethodMessage<VertoByeParams> {
   method: 'verto.bye';
   params: VertoByeParams;
+}
+
+export interface VertoAttachMessage extends VertoMethodMessage<VertoAttachParams> {
+  method: 'verto.attach';
+  params: VertoAttachParams;
 }
 
 export interface VertoAnswerResultMessage extends VertoMethodMessage {
