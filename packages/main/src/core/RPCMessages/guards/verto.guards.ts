@@ -197,31 +197,6 @@ export function isVertoByeParamsGuard(value: unknown): value is VertoByeParams {
   return isObject(value) && hasProperty(value, 'callID') && typeof value.callID === 'string';
 }
 
-// Duplicate guards for backwards compatibility (without "Guard" suffix)
-export function isVertoAnswerParams(value: unknown): value is VertoAnswerParams {
-  return isVertoAnswerParamsGuard(value);
-}
-
-export function isVertoMediaParamsParams(value: unknown): value is VertoMediaParamsParams {
-  return isVertoMediaParamsParamsGuard(value);
-}
-
-export function isVertoPingParams(value: unknown): value is VertoPingParams {
-  return isVertoPingParamsGuard(value);
-}
-
-export function isVertoPongParams(value: unknown): value is VertoPongParams {
-  return isVertoPongParamsGuard(value);
-}
-
-export function isVertoInviteParams(value: unknown): value is VertoInviteParams {
-  return isVertoInviteParamsGuard(value);
-}
-
-export function isVertoByeParams(value: unknown): value is VertoByeParams {
-  return isVertoByeParamsGuard(value);
-}
-
 // =============================================================================
 // VERTO METHOD TYPE MAPPING
 // =============================================================================
