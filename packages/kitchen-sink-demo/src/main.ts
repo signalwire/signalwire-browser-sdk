@@ -2,6 +2,7 @@ import { filter, type Subscription } from 'rxjs';
 import './style.css';
 // You need to create this local-sat.ts file exporting a valid Subscriber Access Token (SAT)
 import {
+  StaticCredentialProvider,
   SubscriberClient,
   type Call,
   type Participant,
@@ -115,11 +116,12 @@ const DOM = {
 
 // Initialize SubscriberClient with hard-coded parameters
 //@ts-expect-error SAT_TOKEN is injected by vite config
-const client = new SubscriberClient({ token: SAT_TOKEN });
+const credentialProvider = new StaticCredentialProvider({ token: SAT_TOKEN });
+const client = new SubscriberClient(credentialProvider);
 //@ts-expect-error
 window.client = client;
 
-let call: Call | null = null;
+let call: Call| null = null;
 // Update status
 const statusElement = DOM.statusElement;
 const clientInfoElement = DOM.clientInfoElement;

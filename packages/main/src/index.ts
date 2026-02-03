@@ -13,6 +13,10 @@
 
 export { SubscriberClient } from './clients/SubscriberClient';
 
+export { embeddableCall } from './utils/embeddableCall';
+
+export { StaticCredentialProvider } from './dependencies/StaticCredentialProvider';
+
 // ============================================================================
 // Domain Model Classes (exported as values for instanceof and type guards)
 // ============================================================================

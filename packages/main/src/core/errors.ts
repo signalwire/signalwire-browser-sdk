@@ -50,9 +50,17 @@ export class RequestTimeoutError extends Error {
   }
 }
 
+export class RequestError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'RequestError';
+  }
+}
+
 export class InvalidListenerError extends Error {
   constructor() {
     super('listener is not a function');
+    this.name = 'InvalidListenerError';
   }
 }
 

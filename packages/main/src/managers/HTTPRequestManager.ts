@@ -205,12 +205,6 @@ export class HTTPRequestManager {
         '[HTTPRequestManager] Using Bearer token auth, token length:',
         this.credential.token.length
       );
-    } else if (this.credential.secret) {
-      const { projectId, projectToken } = this.credential.secret;
-      const credentials = `${projectId}:${projectToken}`;
-      const base64Credentials = this.base64Encode(credentials);
-      headers.Authorization = `Basic ${base64Credentials}`;
-      logger.debug('[HTTPRequestManager] Using Basic auth');
     } else {
       logger.warn('[HTTPRequestManager] No credentials available for authentication');
     }
@@ -237,21 +231,4 @@ export class HTTPRequestManager {
       url: response.url
     };
   }
-
-  /* eslint-disable */
-  private base64Encode(str: string): string {
-    // Node.js environment
-
-    if (typeof (globalThis as any).Buffer !== 'undefined') {
-      return (globalThis as any).Buffer.from(str).toString('base64');
-    }
-
-    // Browser environment
-    if (typeof btoa !== 'undefined') {
-      return btoa(str);
-    }
-    // Fallback - should not happen in normal environments
-    throw new UnexpectedError('No base64 encoding method available');
-  }
-  /* eslint-enable */
 }

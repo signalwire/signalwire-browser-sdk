@@ -12,7 +12,6 @@ import { ClientSessionManager, ClientSession } from '../managers/ClientSessionMa
 import { ConversationsManager } from '../managers/ConversationsManager';
 import { DirectoryManager } from '../managers/DirectoryManager';
 import { TransportManager } from '../managers/TransportManager';
-import { isBrowser } from '../utils/isBrowser';
 import { getLogger } from '../utils/logger';
 
 import type { Address } from '../core/model/Address';
@@ -24,7 +23,7 @@ import type {
   WebSocketAdapter
 } from '../core/types/common.types';
 import type { MediaOptions } from '../core/types/media.types';
-import type { Storage } from '../dependencies/interfaces';
+import type { CredentialsProvider, Storage } from '../dependencies/interfaces';
 import type { DeviceController } from '../interfaces/DeviceController';
 import type { OutboundCallCallProvider } from '../managers/AttachManager';
 
@@ -66,7 +65,7 @@ const buildOptionsFromDestination = (destination: string | Address): DialOptions
 
   return {};
 };
-class SubscriberClient extends Destroyable implements DeviceController{
+class SubscriberClient extends Destroyable implements DeviceController {
   public preferences = new ClientPreferences();
   public subscriber!: Subscriber;
   private _directory?: Directory;
@@ -79,8 +78,9 @@ class SubscriberClient extends Destroyable implements DeviceController{
   private _isRegistered$ = this.createBehaviorSubject<boolean>(false);
   private _errors$ = this.createSubject<Error>();
   private _options: SubscriberClientOptions = {};
+  private _refreshTimerId?: ReturnType<typeof setTimeout>;
 
-  constructor(credentials: SDKCredential, options: SubscriberClientOptions = {}) {
+  constructor(credentialsProvider: CredentialsProvider, options: SubscriberClientOptions = {}) {
     super();
     this._options = {
       ...PreferencesContainer.instance.defaultSubscriberClientOptions,
@@ -104,36 +104,60 @@ class SubscriberClient extends Destroyable implements DeviceController{
       this._errors$.next(error);
     });
 
-    this.validateCredentials(credentials);
-
-    this.init().catch((error) => {
+    this.validateCredentials(credentialsProvider).then(() => {
+      this.init().catch((error) => {
+        logger.error('[SubscriberClient] Initialization error:', error);
+        this._errors$.next(error);
+      });
+    }).catch((error) => {
       logger.error('[SubscriberClient] Initialization error:', error);
+      this._errors$.next(error);
     });
   }
-  
 
-  private validateCredentials(credentials: SDKCredential) {
-    if (credentials.token) {
+
+  private async validateCredentials(credentialsProvider: CredentialsProvider, credentials?: SDKCredential): Promise<void> {
+    const _credentials = credentials ?? await credentialsProvider.authenticate();
+    if (_credentials.token) {
       try {
-        const decodeHeader: JWTHeader = jwtDecode(credentials.token, { header: true });
+        const decodeHeader: JWTHeader = jwtDecode(_credentials.token, { header: true });
         DependencyContainer.instance.ch = decodeHeader.ch;
       } catch (error) {
         logger.error('[SubscriberClient] Invalid JWT token provided in credentials:', error);
         throw new InvalidCredentialsError('Invalid JWT token provided in credentials.');
       }
     }
-    if (credentials.secret) {
-      if (isBrowser()) {
-        logger.warn(
-          '[SubscriberClient] Secret provided in credentials while running in browser environment.'
-        );
-      }
-    }
-    if (!credentials.token && !credentials.secret && !credentials.authorizationState) {
+    if (!_credentials.token && !_credentials.authorizationState) {
       logger.error('[SubscriberClient] No valid authentication credentials provided.');
       throw new InvalidCredentialsError('No valid authentication credentials provided.');
     }
-    DependencyContainer.instance.credential = credentials;
+
+    if (_credentials.expiry_at && _credentials.expiry_at < Date.now()) {
+      logger.error('[SubscriberClient] Provided credentials have expired.');
+      throw new InvalidCredentialsError('Provided credentials have expired.');
+    }
+
+    if (_credentials.expiry_at && credentialsProvider.refresh) {
+      const refreshInterval = Math.max((_credentials.expiry_at - Date.now() - 5000), 1000);
+      this._refreshTimerId = setTimeout(async () => {
+        try {
+          const newCredentials = await credentialsProvider.refresh!();
+          DependencyContainer.instance.credential = newCredentials;
+          logger.info('[SubscriberClient] Credentials refreshed successfully.');
+          // Schedule next refresh
+          this.validateCredentials(credentialsProvider, newCredentials).catch((error) => {
+            logger.error('[SubscriberClient] Credential refresh error:', error);
+            this._errors$.next(error as Error);
+          });
+        } catch (error) {
+          logger.error('[SubscriberClient] Credential refresh failed:', error);
+          this._errors$.next(error as Error);
+        }
+      }, refreshInterval);
+    }
+
+    DependencyContainer.instance.credential = _credentials;
+
   }
 
   private async init() {
@@ -186,7 +210,7 @@ class SubscriberClient extends Destroyable implements DeviceController{
     } catch (error) {
       logger.error(
         `[SubscriberClient] Failed to fetch subscriber information: ${error instanceof Error ? error.message : 'Unknown error'}. ` +
-          `This usually means the subscriber token is invalid or expired.`
+        `This usually means the subscriber token is invalid or expired.`
       );
       throw new UnexpectedError('Error to fetching subscriber information');
     }
@@ -372,7 +396,7 @@ class SubscriberClient extends Destroyable implements DeviceController{
     this._deviceController.setSelectedAudioInputDevice(device);
   }
 
-  public setSelectedVideoInputDevice(device: MediaDeviceInfo | null): void {  
+  public setSelectedVideoInputDevice(device: MediaDeviceInfo | null): void {
     this._deviceController.setSelectedVideoInputDevice(device);
   }
 
@@ -387,6 +411,13 @@ class SubscriberClient extends Destroyable implements DeviceController{
   public disableDeviceMonitoring(): void {
     this._deviceController.disableDeviceMonitoring();
   }
-  
+
+  public override destroy(): void {
+    if (this._refreshTimerId) {
+      clearTimeout(this._refreshTimerId);
+      this._refreshTimerId = undefined;
+    }
+    super.destroy();
+  }
 }
 export { SubscriberClient };
