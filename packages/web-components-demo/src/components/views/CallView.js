@@ -36,8 +36,9 @@ export function renderCallView(container, state) {
       </div>
 
       <div class="call-media-container">
-        <sw-call-media class="remote-media"></sw-call-media>
-        <sw-participants class="participants-overlay"></sw-participants>
+        <sw-call-media class="remote-media">
+          <sw-participants class="participants-overlay"></sw-participants>
+        </sw-call-media>
         <sw-self-media class="self-media" mirrored></sw-self-media>
       </div>
 
@@ -147,10 +148,8 @@ export function renderCallView(container, state) {
     }
 
     .participants-overlay {
-      position: absolute;
-      top: var(--space-md);
-      left: var(--space-md);
-      z-index: 10;
+      /* Positioned within sw-call-media's .mcu-layers slot */
+      /* No additional positioning needed - overlays use percentage-based positioning from layoutLayers */
     }
 
     .self-media {
@@ -431,10 +430,7 @@ export function renderCallView(container, state) {
         aspect-ratio: auto;
       }
 
-      .participants-overlay {
-        top: var(--space-sm);
-        left: var(--space-sm);
-      }
+      /* participants-overlay is now inside sw-call-media, no positioning overrides needed */
     }
 
     /* Large desktop (>1200px) - ensure video doesn't get too stretched */
