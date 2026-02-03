@@ -38,8 +38,8 @@ export function renderCallView(container, state) {
       <div class="call-media-container">
         <sw-call-media class="remote-media">
           <sw-participants class="participants-overlay"></sw-participants>
+          <sw-self-media class="self-media" mirrored></sw-self-media>
         </sw-call-media>
-        <sw-self-media class="self-media" mirrored></sw-self-media>
       </div>
 
       <!-- Participant List Panel (slides in from left) -->
@@ -153,15 +153,17 @@ export function renderCallView(container, state) {
     }
 
     .self-media {
+      /* Positioned within sw-call-media's .mcu-layers slot */
       position: absolute;
-      bottom: var(--space-lg);
-      right: var(--space-lg);
+      bottom: 16px;
+      right: 16px;
       width: 200px;
       height: 150px;
       border-radius: 8px;
       overflow: hidden;
       box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
       z-index: 10;
+      pointer-events: auto; /* Enable interaction since parent .mcu-layers has pointer-events: none */
     }
 
     .call-footer {
@@ -382,11 +384,11 @@ export function renderCallView(container, state) {
     /* Responsive adjustments - Tablet (768px - 1024px) */
     @media (min-width: 768px) and (max-width: 1024px) {
       .self-media {
-        /* Intermediate size for tablet */
+        /* Intermediate size for tablet - positioned within sw-call-media slot */
         width: 160px;
         height: 120px;
-        bottom: var(--space-md);
-        right: var(--space-md);
+        bottom: 12px;
+        right: 12px;
       }
 
       .call-header {
@@ -406,10 +408,11 @@ export function renderCallView(container, state) {
     /* Responsive adjustments - Mobile (<768px) */
     @media (max-width: 767px) {
       .self-media {
+        /* Smaller size for mobile - positioned within sw-call-media slot */
         width: 120px;
         height: 90px;
-        bottom: var(--space-md);
-        right: var(--space-md);
+        bottom: 8px;
+        right: 8px;
       }
 
       .participants-panel,
