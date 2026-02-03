@@ -46,6 +46,19 @@ export class SelfMedia extends LitElement {
   private _call?: Call
 
   /**
+   * Public call property for direct assignment (when not nested in sw-call-media)
+   */
+  @property({ attribute: false })
+  set call(value: Call | undefined) {
+    this._call = value
+    this.cleanupSubscriptions()
+    this.setupSubscriptions()
+  }
+  get call(): Call | undefined {
+    return this._call
+  }
+
+  /**
    * Current local stream value from observable
    */
   private _localStreamValue: MediaStream | null = null
@@ -54,11 +67,6 @@ export class SelfMedia extends LitElement {
    * Current layout layers value from observable
    */
   private _layoutLayersValue: LayoutLayer[] = []
-
-  /**
-   * Self member ID for finding self layer
-   */
-  private _selfId?: string
 
   /**
    * RxJS subscriptions for cleanup
@@ -102,8 +110,6 @@ export class SelfMedia extends LitElement {
     // This allows component to react when call becomes available
     if (!this._call) return
 
-    this._selfId = this._call.self?.id
-
     // Subscribe to local stream
     this.subscriptions.push(
       this._call.localStream$.subscribe((stream) => {
@@ -133,7 +139,9 @@ export class SelfMedia extends LitElement {
    * Find self layer in layout layers
    */
   private getSelfLayer(): LayoutLayer | undefined {
-    return this._layoutLayersValue.find(layer => layer.member_id === this._selfId)
+    // Get selfId dynamically from call.self to handle cases where self is available after subscription setup
+    const selfId = this._call?.self?.id
+    return this._layoutLayersValue.find(layer => layer.member_id === selfId)
   }
 
   /**

@@ -28,6 +28,15 @@ export class Participants extends LitElement {
 
     .member-overlay {
       box-sizing: border-box;
+      /* Thick inset box-shadow with semi-transparent background for debugging */
+      box-shadow: inset 0 0 0 8px rgba(255, 0, 0, 0.8);
+      background-color: rgba(255, 0, 0, 0.1);
+    }
+
+    .member-overlay.is-self {
+      /* Self overlay uses blue border to distinguish from other participants */
+      box-shadow: inset 0 0 0 8px rgba(0, 0, 255, 0.8);
+      background-color: rgba(0, 0, 255, 0.1);
     }
   `
 
@@ -39,14 +48,22 @@ export class Participants extends LitElement {
   private _call?: Call
 
   /**
+   * Public call property for direct assignment (when not nested in sw-call-media)
+   */
+  @property({ attribute: false })
+  set call(value: Call | undefined) {
+    this._call = value
+    this.cleanupSubscriptions()
+    this.setupSubscriptions()
+  }
+  get call(): Call | undefined {
+    return this._call
+  }
+
+  /**
    * Current layout layers value from observable
    */
   private _layoutLayersValue: LayoutLayer[] = []
-
-  /**
-   * Self member ID for filtering
-   */
-  private _selfId?: string
 
   /**
    * RxJS subscriptions for cleanup
@@ -90,8 +107,6 @@ export class Participants extends LitElement {
     // This allows component to react when call becomes available
     if (!this._call) return
 
-    this._selfId = this._call.self?.id
-
     this.subscriptions.push(
       this._call.layoutLayers$.subscribe((layers) => {
         this._layoutLayersValue = layers
@@ -109,22 +124,25 @@ export class Participants extends LitElement {
   }
 
   /**
-   * Render member overlays (excluding self)
+   * Render member overlays for all participants
    */
   private renderMemberOverlays() {
     if (!this._layoutLayersValue || this._layoutLayersValue.length === 0) {
       return null
     }
 
+    // Get selfId dynamically from call.self to handle cases where self is available after subscription setup
+    const selfId = this._call?.self?.id
+
     return this._layoutLayersValue
-      .filter(layer => layer.member_id && layer.member_id !== this._selfId)
-      .map(layer => this.renderOverlay(layer))
+      .filter(layer => layer.member_id)
+      .map(layer => this.renderOverlay(layer, layer.member_id === selfId))
   }
 
   /**
    * Render individual member overlay
    */
-  private renderOverlay(layer: LayoutLayer) {
+  private renderOverlay(layer: LayoutLayer, isSelf: boolean = false) {
     const style = `
       position: absolute;
       top: ${layer.y}%;
@@ -134,13 +152,17 @@ export class Participants extends LitElement {
       opacity: ${layer.visible ? 1 : 0};
       overflow: hidden;
       transition: top 0.3s ease, left 0.3s ease, width 0.3s ease, height 0.3s ease, opacity 0.3s ease;
-      pointer-events: none;
+      pointer-events: auto;
+      z-index: 10;
     `
 
+    const classes = `member-overlay member-overlay-${layer.member_id}${isSelf ? ' is-self' : ''}`
+
     return html`
-      <div class="member-overlay member-overlay-${layer.member_id}" part="overlay" style="${style}">
+      <div class="${classes}" part="overlay" style="${style}">
         <span class="member-name" part="name"></span>
         <span class="member-indicators" part="indicators"></span>
+        <slot name="controls-${layer.member_id}"></slot>
       </div>
     `
   }
