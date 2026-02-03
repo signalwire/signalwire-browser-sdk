@@ -35,6 +35,24 @@ export interface LayoutLayer {
 }
 
 /**
+ * Participant interface for call participants
+ */
+export interface Participant {
+  id: string;
+  name?: string;
+  name$?: Observable<string>;
+  audioMuted?: boolean;
+  audioMuted$?: Observable<boolean>;
+  videoMuted?: boolean;
+  videoMuted$?: Observable<boolean>;
+  mute?(): Promise<void>;
+  unmute?(): Promise<void>;
+  muteVideo?(): Promise<void>;
+  unmuteVideo?(): Promise<void>;
+  remove?(): Promise<void>;
+}
+
+/**
  * Call interface for web components
  * Simplified version matching the observables used by components
  */
@@ -45,6 +63,7 @@ export interface Call {
   remoteStream$: Observable<MediaStream | null>;
   localStream$: Observable<MediaStream | null>;
   layoutLayers$: Observable<LayoutLayer[]>;
+  participants$?: Observable<Participant[]>;
 }
 
 /**
