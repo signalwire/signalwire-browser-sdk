@@ -17,6 +17,7 @@ import { customElement, property, state } from 'lit/decorators.js'
 import { consume } from '@lit/context'
 import { Subscription } from 'rxjs'
 import type { Call, LayoutLayer, Participant } from '../types/index.js'
+import { getSelfId, castParticipants } from '../types/index.js'
 import { callContext } from '../context/call-context.js'
 
 @customElement('sw-participants')
@@ -223,7 +224,7 @@ export class Participants extends LitElement {
     if (this._call.participants$) {
       this.subscriptions.push(
         this._call.participants$.subscribe((participants) => {
-          this._participantsValue = participants
+          this._participantsValue = castParticipants(participants)
           this.requestUpdate()
         })
       )
@@ -348,7 +349,7 @@ export class Participants extends LitElement {
     }
 
     // Get selfId dynamically from call.self to handle cases where self is available after subscription setup
-    const selfId = this._call?.self?.id
+    const selfId = getSelfId(this._call)
 
     return this._layoutLayersValue
       .filter(layer => layer.member_id)

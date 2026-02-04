@@ -15,6 +15,7 @@ import { customElement, property } from 'lit/decorators.js'
 import { consume } from '@lit/context'
 import { Subscription } from 'rxjs'
 import type { Call, LayoutLayer } from '../types/index.js'
+import { getSelfId } from '../types/index.js'
 import { callContext } from '../context/call-context.js'
 
 @customElement('sw-self-media')
@@ -140,7 +141,7 @@ export class SelfMedia extends LitElement {
    */
   private getSelfLayer(): LayoutLayer | undefined {
     // Get selfId dynamically from call.self to handle cases where self is available after subscription setup
-    const selfId = this._call?.self?.id
+    const selfId = getSelfId(this._call)
     return this._layoutLayersValue.find(layer => layer.member_id === selfId)
   }
 

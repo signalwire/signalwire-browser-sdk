@@ -26,7 +26,7 @@ import type { Participant, SelfParticipant } from './Participant';
 import type { CallSessionProvider } from '../../interfaces/CallSessionProvider';
 import type { DeviceController } from '../../interfaces/DeviceController';
 import type { JSONRPCParams } from '../RPCMessages';
-import type { CallStatus, CallOptions, CallInterface } from './types/call.types';
+import type { CallStatus, CallOptions, Call, CallParticipant } from './types/call.types';
 import type { CallEventsManagerProvider } from '../../interfaces/CallEventsManagerProvider';
 import type { WebRTCVertoManagerProvider } from '../../interfaces/WebRTCVertoManagerProvider';
 import type { JSONRPCRequest, JSONRPCResponse } from '../RPCMessages/types/base';
@@ -57,10 +57,10 @@ export interface CallManagers {
 
 /**
  * Initialization callback that creates managers for a Call instance
- * @param call - The WebRTCCallSession instance being initialized
+ * @param call - The WebRTCCall instance being initialized
  * @returns Manager instances for the call
  */
-export type ManagerInitializer = (call: WebRTCCallSession) => CallManagers;
+export type ManagerInitializer = (call: WebRTCCall) => CallManagers;
 
 /**
  * Optional initialization configuration for Call constructor
@@ -76,105 +76,10 @@ export interface CallInitialization {
   deviceController?: DeviceController;
 }
 
-export abstract class CallSession extends Destroyable implements CallInterface {
-  public readonly id!: string;
-  public to?: string | undefined;
+export class WebRTCCall extends Destroyable implements Call {
+  public readonly id: string;
+  public to?: string;
   protected readonly participantsMap = new Map<string, Participant>();
-  constructor(
-    public clientSession: CallSessionProvider,
-    public options: CallOptions,
-    public address?: Address
-  ) {
-    super();
-    this.id = options.callId ?? uuid();
-    this.to = options.to;
-  }
-
-  public abstract get capabilities(): string[];
-
-  public abstract get participants(): Participant[];
-  public abstract get self(): SelfParticipant | null;
-  public abstract get status$(): Observable<CallStatus>;
-
-  public abstract get participants$(): Observable<Participant[]>;
-  public abstract get self$(): Observable<SelfParticipant>;
-  public abstract get recording$(): Observable<boolean>;
-  public abstract get streaming$(): Observable<boolean>;
-  public abstract get raiseHandPriority$(): Observable<boolean>;
-  public abstract get locked$(): Observable<boolean>;
-  public abstract get meta$(): Observable<Record<string, unknown>>;
-  public abstract get capabilities$(): Observable<string[]>;
-  public abstract get localStream$(): Observable<MediaStream>;
-  public abstract get remoteStream$(): Observable<MediaStream>;
-  public abstract get localStream(): MediaStream | null;
-  public abstract get remoteStream(): MediaStream | null;
-  public abstract get layout$(): Observable<string>;
-  public abstract get layout(): string | undefined;
-  public abstract get layouts$(): Observable<string[]>;
-  public abstract get layouts(): string[];
-  public abstract get layoutLayers$(): Observable<LayoutLayer[]>;
-  public abstract get layoutLayers(): LayoutLayer[];
-  public abstract get rtcPeerConnection(): RTCPeerConnection | undefined;
-  public abstract get signalingEvent$(): Observable<Record<string, unknown>>;
-  public abstract get quality(): QualityMetricsController;
-
-  public get direction(): CallDirection {
-    return this.options.initOffer ? 'inbound' : 'outbound';
-  }
-
-  public get address$(): Observable<Address | undefined> {
-    return from([this.address]);
-  }
-
-  public abstract createParticipant(memberId: string, selfId?: string | null): Participant | SelfParticipant;
-
-  abstract toggleLock(): Promise<void>;
-  abstract toggleHold(): Promise<void>;
-  abstract setLayout(layout: string, positions: Record<string, VideoPosition>): Promise<void>;
-  abstract startRecording(): Promise<void>;
-  abstract executeMethod<T extends JSONRPCResponse = JSONRPCResponse>(
-    target: string,
-    method: string,
-    args: Record<string, unknown>
-  ): Promise<T>;
-  abstract startStreaming(): Promise<void>;
-  abstract setMeta(meta: Record<string, unknown>): Promise<void>;
-  abstract updateMeta(meta: Record<string, unknown>): Promise<void>;
-  abstract toggleDenoise(): Promise<void>;
-  abstract answer(): void;
-  abstract reject(): void;
-
-  abstract transfer(
-    participants: Partial<Participant[]>,
-    options: Record<string, unknown>
-  ): Promise<void>;
-
-  public abstract get status(): CallStatus;
-  public abstract get recording(): boolean;
-  public abstract get streaming(): boolean;
-  public abstract get raiseHandPriority(): boolean;
-  public abstract get locked(): boolean;
-  public abstract get meta(): Record<string, unknown>;
-  public abstract get mediaDirections$(): Observable<MediaDirections>;
-  public abstract get mediaDirections(): MediaDirections;
-  public abstract toggleIncomingVideo(): Promise<void>;
-  public abstract toggleIncomingAudio(): Promise<void>;
-  abstract hangup(): Promise<void>;
-  abstract sendDigits(dtmf: string): Promise<void>;
-  abstract toggleRaiseHandPriority(): Promise<void>;
-
-  public get fromName(): string | undefined {
-    return this.options.fromName;
-  }
-
-  public get from(): string | undefined {
-    return this.options.from;
-  }
-  public get toName(): string | undefined {
-    return this.options.toName;
-  }
-}
-export class WebRTCCallSession extends CallSession {
   private vertoManager!: WebRTCVertoManagerProvider;
   private callEventsManager!: CallEventsManagerProvider;
   private participantFactory: ParticipantFactory;
@@ -183,19 +88,21 @@ export class WebRTCCallSession extends CallSession {
   private _answered$ = this.createReplaySubject<boolean>();
 
   constructor(
-    clientSession: CallSessionProvider,
+    public clientSession: CallSessionProvider,
     public options: CallOptions,
     public address?: Address,
     initialization?: CallInitialization
   ) {
-    super(clientSession, options, address);
+    super();
+    this.id = options.callId ?? uuid();
+    this.to = options.to;
 
     if (initialization?.initializeManagers) {
       const managers = initialization.initializeManagers(this);
       this.vertoManager = managers.vertoManager;
       this.callEventsManager = managers.callEventsManager;
     } else {
-      throw new DependencyError('WebRTCCallSession must be created via CallFactory');
+      throw new DependencyError('WebRTCCall must be created via CallFactory');
     }
 
     if (options.initOffer) {
@@ -228,6 +135,28 @@ export class WebRTCCallSession extends CallSession {
       }
     });
   }
+
+  // Getters absorbed from abstract CallSession
+  public get direction(): CallDirection {
+    return this.options.initOffer ? 'inbound' : 'outbound';
+  }
+
+  public get address$(): Observable<Address | undefined> {
+    return from([this.address]);
+  }
+
+  public get fromName(): string | undefined {
+    return this.options.fromName;
+  }
+
+  public get from(): string | undefined {
+    return this.options.from;
+  }
+
+  public get toName(): string | undefined {
+    return this.options.toName;
+  }
+
   // eslint-disable-next-line @typescript-eslint/require-await
   public async toggleRaiseHandPriority(): Promise<void> {
     // TODO
@@ -435,7 +364,10 @@ export class WebRTCCallSession extends CallSession {
   }
 
   /** @internal */
-  public createParticipant(memberId: string, selfId?: string | null): Participant | SelfParticipant {
+  public createParticipant(
+    memberId: string,
+    selfId?: string | null
+  ): Participant | SelfParticipant {
     // Use provided selfId (from call.joined event) or fall back to vertoManager.selfId
     const effectiveSelfId = selfId ?? this.vertoManager.selfId;
     if (memberId === effectiveSelfId) {
@@ -638,7 +570,7 @@ export class WebRTCCallSession extends CallSession {
 
   // eslint-disable-next-line @typescript-eslint/require-await
   public async transfer(
-    _participants: Partial<Participant[]>,
+    _participants: CallParticipant[],
     _options: Record<string, unknown>
   ): Promise<void> {
     // NEEDS backend implementation
@@ -653,6 +585,3 @@ export class WebRTCCallSession extends CallSession {
     super.destroy();
   }
 }
-
-// Type alias for public API - use CallSession for full functionality
-export type Call = CallSession;

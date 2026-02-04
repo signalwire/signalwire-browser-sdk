@@ -5,7 +5,8 @@ import {
   StaticCredentialProvider,
   SubscriberClient,
   type Call,
-  type Participant,
+  type CallParticipant,
+  type CallAddress,
   type Address,
   type TextMessage
 } from '@signalwire/signalwire-js';
@@ -389,7 +390,7 @@ const setupDialpad = (call: Call) => {
   DOM.dialpadErrorButton.onclick = async () => {
     try {
       showDialpadSpinner(true);
-      // @ts-expect-error Intentionally sending null to test error handling
+      // @ts-ignore Intentionally sending null to test runtime error handling
       await call.sendDigits(null);
       hideDialpadError();
     } catch (error) {
@@ -426,7 +427,7 @@ const hideDialpadError = () => {
 };
 
 // Helper function to render a message in the messages container
-const renderMessage = (message: TextMessage, container: HTMLDivElement) => {
+const renderMessage = (message: TextMessage<Address>, container: HTMLDivElement) => {
   const messageElement = document.createElement('div');
   messageElement.className = 'p-2 bg-gray-50 rounded-lg';
   messageElement.id = `message-${message.id}`;
@@ -455,7 +456,7 @@ const renderMessage = (message: TextMessage, container: HTMLDivElement) => {
 };
 
 // Track current call address for messaging
-let currentCallAddress: Address | null = null;
+let currentCallAddress: CallAddress | null = null;
 let messagesSubscription: Subscription | null = null;
 
 // Helper function to format bitrate
@@ -614,7 +615,7 @@ const subscribeToCallObservables = (call: Call) => {
 
     DOM.toggleAudioButton.onclick = async () => {
       try {
-        await self.toggleAudioInput();
+        await self.toggleMute();
         updateAudioButton();
       } catch (error) {
         console.error('Error toggling audio:', error);
@@ -641,7 +642,7 @@ const subscribeToCallObservables = (call: Call) => {
 
     DOM.toggleVideoButton.onclick = async () => {
       try {
-        await self.toggleVideoInput();
+        await self.toggleMuteVideo();
         updateVideoButton();
       } catch (error) {
         console.error('Error toggling video:', error);
@@ -1184,9 +1185,9 @@ const subscribeToCallObservables = (call: Call) => {
 };
 
 // Helper function to subscribe to participant observables
-const subscribeToParticipantObservables = (participant: Participant, element: HTMLDivElement) => {
+const subscribeToParticipantObservables = (participant: CallParticipant, element: HTMLDivElement) => {
   const updateParticipantUI = () => {
-    const isSelf = participant.id === participant.value.member_id; // This is a simplified check
+    const isSelf = false; // Self participant is handled separately via call.self$
 
     // Clone the template content
     const template = DOM.participantTemplate.content.cloneNode(true) as DocumentFragment;

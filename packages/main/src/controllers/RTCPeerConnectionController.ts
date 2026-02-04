@@ -15,9 +15,9 @@ import {
 } from 'rxjs';
 import { v4 as uuid } from 'uuid';
 
-import { NavigatorDeviceController } from './NavigatorDeviceController';
 import { ICEGatheringController } from './ICEGatheringController';
 import { LocalStreamController } from './LocalStreamController';
+import { NavigatorDeviceController } from './NavigatorDeviceController';
 import { TransceiverController } from './TransceiverController';
 import { Destroyable } from '../behaviors/Destroyable';
 import { DependencyContainer } from '../containers/DependencyContainer';

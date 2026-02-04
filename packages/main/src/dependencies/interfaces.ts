@@ -5,9 +5,9 @@ export interface Storage {
   removeItem(key: string, scope: StorageScope): Promise<void>;
 }
 
-import { SDKCredential } from "../core/types/common.types.js";
+import type { SDKCredential } from '../core/types/common.types.js';
 
 export interface CredentialsProvider {
-    authenticate(): Promise<SDKCredential>;
-    refresh?: () => Promise<SDKCredential>;
+  authenticate(): Promise<SDKCredential>;
+  refresh?: () => Promise<SDKCredential>;
 }

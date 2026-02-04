@@ -1,6 +1,6 @@
 import { ConferenceCallEventManager } from './CallEventsManager';
 import { WebRTCVertoManager } from './VertoManager';
-import { WebRTCCallSession } from '../core/model/Call';
+import { WebRTCCall } from '../core/model/Call';
 
 import type { AttachManager } from './AttachManager';
 import type { Address } from '../core/model/Address';
@@ -9,7 +9,7 @@ import type { CallSessionProvider } from '../interfaces/CallSessionProvider';
 import type { DeviceController } from '../interfaces/DeviceController';
 
 /**
- * Factory for creating WebRTCCallSession instances with proper manager wiring.
+ * Factory for creating WebRTCCall instances with proper manager wiring.
  * Eliminates circular dependencies by centralizing Call and Manager creation.
  */
 export class CallFactory {
@@ -20,11 +20,11 @@ export class CallFactory {
   ) {}
 
   /**
-   * Create a new WebRTCCallSession with properly initialized managers
+   * Create a new WebRTCCall with properly initialized managers
    */
-  createCall(address: Address, options: CallOptions): WebRTCCallSession {
-    const call = new WebRTCCallSession(this.sessionManager, options, address, {
-      initializeManagers: (callInstance) => {
+  createCall(address: Address, options: CallOptions): WebRTCCall {
+    const call = new WebRTCCall(this.sessionManager, options, address, {
+      initializeManagers: (callInstance: WebRTCCall) => {
         const vertoManager = new WebRTCVertoManager(callInstance, this.attachManager, {
           nodeId: options.nodeId
         });

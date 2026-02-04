@@ -16,7 +16,7 @@ import { getLogger } from '../utils/logger';
 
 import type { Address } from '../core/model/Address';
 import type { Directory } from '../core/model/Directory';
-import type { CallInterface } from '../core/model/types/call.types';
+import type { Call } from '../core/model/types/call.types';
 import type {
   NodeSocketAdapter,
   SDKCredential,
@@ -104,20 +104,24 @@ class SubscriberClient extends Destroyable implements DeviceController {
       this._errors$.next(error);
     });
 
-    this.validateCredentials(credentialsProvider).then(() => {
-      this.init().catch((error) => {
+    this.validateCredentials(credentialsProvider)
+      .then(() => {
+        this.init().catch((error: unknown) => {
+          logger.error('[SubscriberClient] Initialization error:', error);
+          this._errors$.next(error instanceof Error ? error : new Error(String(error)));
+        });
+      })
+      .catch((error: unknown) => {
         logger.error('[SubscriberClient] Initialization error:', error);
-        this._errors$.next(error);
+        this._errors$.next(error instanceof Error ? error : new Error(String(error)));
       });
-    }).catch((error) => {
-      logger.error('[SubscriberClient] Initialization error:', error);
-      this._errors$.next(error);
-    });
   }
 
-
-  private async validateCredentials(credentialsProvider: CredentialsProvider, credentials?: SDKCredential): Promise<void> {
-    const _credentials = credentials ?? await credentialsProvider.authenticate();
+  private async validateCredentials(
+    credentialsProvider: CredentialsProvider,
+    credentials?: SDKCredential
+  ): Promise<void> {
+    const _credentials = credentials ?? (await credentialsProvider.authenticate());
     if (_credentials.token) {
       try {
         const decodeHeader: JWTHeader = jwtDecode(_credentials.token, { header: true });
@@ -138,26 +142,26 @@ class SubscriberClient extends Destroyable implements DeviceController {
     }
 
     if (_credentials.expiry_at && credentialsProvider.refresh) {
-      const refreshInterval = Math.max((_credentials.expiry_at - Date.now() - 5000), 1000);
+      const refreshFn = credentialsProvider.refresh;
+      const refreshInterval = Math.max(_credentials.expiry_at - Date.now() - 5000, 1000);
       this._refreshTimerId = setTimeout(async () => {
         try {
-          const newCredentials = await credentialsProvider.refresh!();
+          const newCredentials = await refreshFn();
           DependencyContainer.instance.credential = newCredentials;
           logger.info('[SubscriberClient] Credentials refreshed successfully.');
           // Schedule next refresh
-          this.validateCredentials(credentialsProvider, newCredentials).catch((error) => {
+          this.validateCredentials(credentialsProvider, newCredentials).catch((error: unknown) => {
             logger.error('[SubscriberClient] Credential refresh error:', error);
-            this._errors$.next(error as Error);
+            this._errors$.next(error instanceof Error ? error : new Error(String(error)));
           });
-        } catch (error) {
+        } catch (error: unknown) {
           logger.error('[SubscriberClient] Credential refresh failed:', error);
-          this._errors$.next(error as Error);
+          this._errors$.next(error instanceof Error ? error : new Error(String(error)));
         }
       }, refreshInterval);
     }
 
     DependencyContainer.instance.credential = _credentials;
-
   }
 
   private async init() {
@@ -210,7 +214,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
     } catch (error) {
       logger.error(
         `[SubscriberClient] Failed to fetch subscriber information: ${error instanceof Error ? error.message : 'Unknown error'}. ` +
-        `This usually means the subscriber token is invalid or expired.`
+          `This usually means the subscriber token is invalid or expired.`
       );
       throw new UnexpectedError('Error to fetching subscriber information');
     }
@@ -320,10 +324,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
     }
   }
 
-  public async dial(
-    destination: string | Address,
-    options: DialOptions = {}
-  ): Promise<CallInterface> {
+  public async dial(destination: string | Address, options: DialOptions = {}): Promise<Call> {
     const computed_options = {
       ...PreferencesContainer.instance.preferredMediaOptions,
       ...buildOptionsFromDestination(destination),

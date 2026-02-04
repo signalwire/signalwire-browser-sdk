@@ -10,6 +10,151 @@ import type { MediaOptions, MediaDirections } from '../../types/media.types';
 import type { Observable } from 'rxjs';
 
 // =============================================================================
+// QUALITY METRICS ACCESSOR INTERFACES
+// =============================================================================
+
+/**
+ * Accessor interface for video quality metrics
+ */
+export interface VideoQualityAccessor {
+  readonly inboundBitrate$: Observable<number>;
+  readonly inboundBitrate: number;
+  readonly packetLoss$: Observable<number>;
+  readonly packetLoss: number;
+  readonly fps$: Observable<number>;
+  readonly fps: number;
+  readonly resolution$: Observable<string>;
+  readonly resolution: string;
+  readonly freezeCount$: Observable<number>;
+  readonly freezeCount: number;
+  readonly jitter$: Observable<number>;
+  readonly jitter: number;
+}
+
+/**
+ * Accessor interface for audio quality metrics
+ */
+export interface AudioQualityAccessor {
+  readonly inboundBitrate$: Observable<number>;
+  readonly inboundBitrate: number;
+  readonly packetLoss$: Observable<number>;
+  readonly packetLoss: number;
+  readonly concealmentRatio$: Observable<number>;
+  readonly concealmentRatio: number;
+  readonly audioLevel$: Observable<number>;
+  readonly audioLevel: number;
+}
+
+/**
+ * Accessor interface for network quality metrics
+ */
+export interface NetworkQualityAccessor {
+  readonly rtt$: Observable<number>;
+  readonly rtt: number;
+  readonly availableBitrate$: Observable<number>;
+  readonly availableBitrate: number;
+}
+
+/**
+ * Accessor interface for call quality metrics
+ */
+export interface QualityAccessor {
+  readonly score$: Observable<number>;
+  readonly score: number;
+  readonly video: VideoQualityAccessor;
+  readonly audio: AudioQualityAccessor;
+  readonly network: NetworkQualityAccessor;
+}
+
+// =============================================================================
+// PARTICIPANT INTERFACES (minimal interfaces for Call interface)
+// =============================================================================
+
+/**
+ * Base participant interface for call participants
+ * Defines the minimal contract for participant objects exposed by Call
+ */
+export interface CallParticipant {
+  readonly id: string;
+  readonly name$: Observable<string>;
+  readonly name?: string;
+  readonly type$: Observable<string>;
+  readonly audioMuted$: Observable<boolean>;
+  readonly audioMuted?: boolean;
+  readonly videoMuted$: Observable<boolean>;
+  readonly videoMuted?: boolean;
+  readonly visible$: Observable<boolean>;
+  readonly deaf$: Observable<boolean>;
+  readonly handraised$: Observable<boolean>;
+  readonly isTalking$: Observable<boolean>;
+  readonly position$: Observable<LayoutLayer | undefined>;
+}
+
+/**
+ * Self participant interface with control methods
+ * Extends CallParticipant with methods for controlling the local participant
+ */
+export interface CallSelfParticipant extends CallParticipant {
+  readonly screenShareStatus?: string;
+  readonly deaf?: boolean;
+  readonly handraised?: boolean;
+  readonly echoCancellation?: boolean;
+  readonly autoGain?: boolean;
+  readonly noiseSuppression?: boolean;
+
+  // Observable state
+  readonly inputVolume$: Observable<number>;
+  readonly outputVolume$: Observable<number>;
+  readonly inputSensitivity$: Observable<number>;
+  readonly echoCancellation$: Observable<boolean>;
+  readonly autoGain$: Observable<boolean>;
+  readonly noiseSuppression$: Observable<boolean>;
+
+  // Control methods (matching Participant class)
+  toggleMute(): Promise<void>;
+  toggleMuteVideo(): Promise<void>;
+  toggleDeaf(): Promise<void>;
+  toggleHandraise(): Promise<void>;
+  toggleEchoCancellation(): Promise<void>;
+  toggleAudioInputAutoGain(): Promise<void>;
+  toggleNoiseSuppression(): Promise<void>;
+  setAudioInputVolume(volume: number): Promise<void>;
+  setAudioOutputVolume(volume: number): Promise<void>;
+  setAudioInputSensitivity(sensitivity: number): Promise<void>;
+  startScreenShare(): Promise<void>;
+  stopScreenShare(): Promise<void>;
+  selectAudioInputDevice(device: MediaDeviceInfo): void;
+  selectVideoInputDevice(device: MediaDeviceInfo): void;
+  remove(): Promise<void>;
+  end(): Promise<void>;
+}
+
+// =============================================================================
+// ADDRESS INTERFACE (minimal interface for Call interface)
+// =============================================================================
+
+/**
+ * Minimal interface for a collection with pagination
+ */
+export interface CallTextMessageCollection {
+  readonly values$: Observable<unknown[]>;
+  readonly hasMore$: Observable<boolean>;
+  loadMore(): void;
+}
+
+/**
+ * Minimal address interface for call context
+ * Avoids circular dependency with full Address class
+ */
+export interface CallAddress {
+  readonly id: string;
+  readonly displayName?: string;
+  readonly type?: string;
+  sendText(text: string): Promise<void>;
+  readonly textMessages$: Observable<CallTextMessageCollection | undefined>;
+}
+
+// =============================================================================
 // CALL STATUS
 // =============================================================================
 
@@ -44,8 +189,6 @@ export interface CallOptions extends MediaOptions {
 // CALL STATE INTERFACE
 // =============================================================================
 
-// Forward declaration to avoid circular imports
-// The actual Participant type should be imported from the implementation file
 export interface CallState {
   readonly id: string;
   readonly status$: Observable<CallStatus>;
@@ -60,8 +203,8 @@ export interface CallState {
   readonly locked: boolean;
   readonly meta$: Observable<Record<string, unknown>>;
   readonly meta: Record<string, unknown>;
-  readonly participants$: Observable<unknown[]>;
-  readonly participants: unknown[];
+  readonly participants$: Observable<CallParticipant[]>;
+  readonly participants: CallParticipant[];
   setMeta(meta: Record<string, unknown>): Promise<void>;
   updateMeta(meta: Record<string, unknown>): Promise<void>;
 }
@@ -70,13 +213,13 @@ export interface CallState {
 // CALL INTERFACE
 // =============================================================================
 
-export interface CallInterface extends CallState {
+export interface Call extends CallState {
   readonly capabilities$: Observable<string[]>;
   readonly capabilities: string[];
   readonly mediaDirections$: Observable<MediaDirections>;
   readonly mediaDirections: MediaDirections;
-  readonly self$: Observable<unknown>;
-  readonly self: unknown;
+  readonly self$: Observable<CallSelfParticipant | null>;
+  readonly self: CallSelfParticipant | null;
   readonly to?: string;
   readonly direction: 'inbound' | 'outbound';
   readonly layouts$: Observable<string[]>;
@@ -85,12 +228,15 @@ export interface CallInterface extends CallState {
   readonly layout?: string;
   readonly layoutLayers$: Observable<LayoutLayer[]>;
   readonly layoutLayers: LayoutLayer[];
-  readonly localStream$: Observable<MediaStream>;
+  readonly localStream$: Observable<MediaStream | null>;
   readonly localStream: MediaStream | null;
-  readonly remoteStream$: Observable<MediaStream>;
+  readonly remoteStream$: Observable<MediaStream | null>;
   readonly remoteStream: MediaStream | null;
   readonly rtcPeerConnection: RTCPeerConnection | undefined;
   readonly signalingEvent$: Observable<Record<string, unknown>>;
+  readonly address?: CallAddress;
+  readonly address$: Observable<CallAddress | undefined>;
+  readonly quality: QualityAccessor;
 
   hangup(): Promise<void>;
   toggleLock(): Promise<void>;
@@ -100,11 +246,12 @@ export interface CallInterface extends CallState {
   setLayout(layout: string, positions: Record<string, VideoPosition>): Promise<void>;
   startRecording(): Promise<void>;
   startStreaming(): Promise<void>;
-  transfer(participants: unknown[], options: Record<string, unknown>): Promise<void>;
+  transfer(participants: CallParticipant[], options: Record<string, unknown>): Promise<void>;
   toggleIncomingVideo(): Promise<void>;
   toggleIncomingAudio(): Promise<void>;
   answer(): void;
   reject(): void;
+  sendDigits(digits: string): Promise<void>;
   executeMethod<T extends JSONRPCResponse = JSONRPCResponse>(
     target: string,
     method: string,

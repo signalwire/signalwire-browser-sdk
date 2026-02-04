@@ -28,7 +28,7 @@ import { getValueFrom } from '../utils/getValueFrom';
 import { getLogger } from '../utils/logger';
 
 import type { AttachManager } from './AttachManager';
-import type { WebRTCCallSession } from '../core/model/Call';
+import type { WebRTCCall } from '../core/model/Call';
 import type { VertoRPCMessage } from '../core/RPCMessages';
 import type {
   ExecuteVertoOptions,
@@ -52,9 +52,9 @@ import type { BehaviorSubject, Observable } from 'rxjs';
 
 const logger = getLogger();
 export abstract class VertoManager extends Destroyable {
-  protected callSession?: WebRTCCallSession;
+  protected callSession?: WebRTCCall;
 
-  constructor(callSession?: WebRTCCallSession) {
+  constructor(callSession?: WebRTCCall) {
     super();
     this.callSession = callSession;
   }
@@ -79,7 +79,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
   private _screenShareTimeoutMs = 50000;
 
   constructor(
-    protected webRtcCallSession: WebRTCCallSession,
+    protected webRtcCallSession: WebRTCCall,
     private readonly attachManager: AttachManager,
     options: WebRTCVertoManagerOptions = {}
   ) {
@@ -328,15 +328,14 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
   private get RTCPeerConnectionConfig() {
     return {
       iceServers:
-          this.webRtcCallSession.clientSession.iceServers ??
-          PreferencesContainer.instance.iceServers,
-        relayOnly:
-          PreferencesContainer.instance.relayOnly ||
-          PreferencesContainer.instance.disableUdpIceServers,
-        disableUdpIceServers: PreferencesContainer.instance.disableUdpIceServers,
-        iceCandidateTimeout: PreferencesContainer.instance.iceCandidateTimeout,
-        iceGatheringTimeout: PreferencesContainer.instance.iceGatheringTimeout
-    }
+        this.webRtcCallSession.clientSession.iceServers ?? PreferencesContainer.instance.iceServers,
+      relayOnly:
+        PreferencesContainer.instance.relayOnly ||
+        PreferencesContainer.instance.disableUdpIceServers,
+      disableUdpIceServers: PreferencesContainer.instance.disableUdpIceServers,
+      iceCandidateTimeout: PreferencesContainer.instance.iceCandidateTimeout,
+      iceGatheringTimeout: PreferencesContainer.instance.iceGatheringTimeout
+    };
   }
 
   private initMainPeerConnection() {
@@ -400,7 +399,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
             });
             void this.sendLocalDescriptionOnceAccepted(vertoMessageRequest, rtcPeerConnController);
           }
-        } else if (initial && rtcPeerConnController) {
+        } else if (initial) {
           this._signalingStatus$.next('trying');
           const vertoMessageRequest = VertoInvite({
             dialogParams,
@@ -443,8 +442,8 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
     }
     const optionalsParams = {
       callID: rtcPeerConnController.id,
-      // don't send a node_id `verto.invite` 
-      node_id: initial ? '' : this._nodeId$.value ?? '',
+      // don't send a node_id `verto.invite`
+      node_id: initial ? '' : (this._nodeId$.value ?? ''),
       subscribe
     };
     return optionalsParams;
@@ -585,10 +584,11 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
     let rtcPeerConnController: RTCPeerConnectionController | null = null;
     try {
       this._screenShareStatus$.next('starting');
-      rtcPeerConnController = new RTCPeerConnectionController({ 
+      rtcPeerConnController = new RTCPeerConnectionController({
         ...options,
-        ...this.RTCPeerConnectionConfig, 
-        propose });
+        ...this.RTCPeerConnectionConfig,
+        propose
+      });
       this.setupLocalDescriptionHandler(rtcPeerConnController);
       if (propose === 'screenshare') {
         this._screenShareId = rtcPeerConnController.id;
@@ -708,7 +708,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManag
     const response = await this.executeVerto(vertoInfoMessage);
 
     // Check for error at top level
-    if (response?.error) {
+    if (response.error) {
       throw new JSONRPCError(response.error.code, response.error.message, response.error.data);
     }
 

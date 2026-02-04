@@ -1,54 +1,59 @@
-import { RequestError, RequestTimeoutError } from "../core/errors";
-import { getLogger } from "../utils/logger";
-import { CredentialsProvider } from "./interfaces";
+import { RequestError, RequestTimeoutError } from '../core/errors';
+import { getLogger } from '../utils/logger';
+
+import type { CredentialsProvider } from './interfaces';
 
 const logger = getLogger();
 
 export class EmbedTokenCredentialProvider implements CredentialsProvider {
-    constructor(private host: string, private embedToken: string) { }
+  constructor(
+    private host: string,
+    private embedToken: string
+  ) {}
 
-    private async fetchSAT(): Promise<string> {
-        const url = `https://${this.host}/api/fabric/embeds/tokens`;
+  private async fetchSAT(): Promise<string> {
+    const url = `https://${this.host}/api/fabric/embeds/tokens`;
 
+    const timeout = 10000; // 10 seconds
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeout);
 
-        const timeout = 10000; // 10 seconds
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), timeout);
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        body: JSON.stringify({ token: this.embedToken }),
+        signal: controller.signal
+      });
 
-        try {
-            const response = await fetch(url, {
-                method: 'POST',
-                body: JSON.stringify({ token: this.embedToken }),
-                signal: controller.signal
-            });
+      clearTimeout(timeoutId);
 
-            clearTimeout(timeoutId);
+      if (response.ok) {
+        const data = (await response.json()) as { token: string };
+        return data.token;
+      }
 
-            if (response.ok) {
-                const data = await response.json();
-                return data.token;
-            }
+      throw new RequestError(
+        `Failed to fetch SAT using embed token: ${response.status} ${response.statusText}`
+      );
+    } catch (error) {
+      clearTimeout(timeoutId);
 
-            throw new RequestError(`Failed to fetch SAT using embed token: ${response.status} ${response.statusText}`);
-        } catch (error) {
-            clearTimeout(timeoutId);
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new RequestTimeoutError(`Request timeout after ${timeout}ms`);
+      }
 
-            if (error instanceof Error && error.name === 'AbortError') {
-                throw new RequestTimeoutError(`Request timeout after ${timeout}ms`);
-            }
-
-            logger.error('[EmbedCredentialProvider] Request failed:', error);
-            throw error;
-        }
+      logger.error('[EmbedCredentialProvider] Request failed:', error);
+      throw error;
     }
+  }
 
-    public async authenticate(): Promise<{ token: string; expiry_at: number }> {
-        const sat = await this.fetchSAT();
-        const expiryAt = Date.now() + 3600 * 1000;
-        return { token: sat, expiry_at: expiryAt };
-    }
+  public async authenticate(): Promise<{ token: string; expiry_at: number }> {
+    const sat = await this.fetchSAT();
+    const expiryAt = Date.now() + 3600 * 1000;
+    return { token: sat, expiry_at: expiryAt };
+  }
 
-    public async refresh(): Promise<{ token: string; expiry_at: number }> {
-        return this.authenticate();
-    }
+  public async refresh(): Promise<{ token: string; expiry_at: number }> {
+    return this.authenticate();
+  }
 }

@@ -12,20 +12,20 @@ import type { URL as NodeURL } from 'node:url';
 export type Prettify<T> = T extends (...args: infer Args) => infer Return
   ? (...args: Prettify<Args>) => Prettify<Return>
   : T extends (infer Item)[]
-  ? Prettify<Item>[]
-  : T extends object
-  ? { [K in keyof T]: Prettify<T[K]> }
-  : T;
+    ? Prettify<Item>[]
+    : T extends object
+      ? { [K in keyof T]: Prettify<T[K]> }
+      : T;
 
 export interface JSONSerializable {
   [key: string]:
-  | JSONSerializable
-  | string
-  | number
-  | boolean
-  | null
-  | undefined
-  | JSONSerializable[];
+    | JSONSerializable
+    | string
+    | number
+    | boolean
+    | null
+    | undefined
+    | JSONSerializable[];
 }
 
 /**
@@ -104,8 +104,8 @@ export interface NodeSocketClient extends WebSocketClient {
  * not possible for us.
  */
 export interface NodeSocketAdapter {
-  new(address: string | NodeURL, options?: unknown): NodeSocketClient;
-  new(
+  new (address: string | NodeURL, options?: unknown): NodeSocketClient;
+  new (
     address: string | NodeURL,
     protocols?: string | string[],
     options?: unknown

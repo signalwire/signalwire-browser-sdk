@@ -11,9 +11,9 @@ import { filterAs } from '../operators';
 import { filterNull } from '../operators/filterNull';
 import { getLogger } from '../utils/logger';
 
-import type { WebRTCCallSession } from '../core/model/Call';
+import type { WebRTCCall } from '../core/model/Call';
 import type { Participant, SelfParticipant } from '../core/model/Participant';
-import type { CallInterface, CallStatus } from '../core/model/types/call.types';
+import type { Call, CallStatus } from '../core/model/types/call.types';
 import type {
   LayoutLayer,
   Member,
@@ -32,7 +32,7 @@ type SessionState = RoomSession & { capabilities: string[] } & {
 } & { layout_layers: LayoutLayer[] };
 
 export abstract class CallEventsManagers extends Destroyable {
-  constructor(protected callSession: CallInterface) {
+  constructor(protected callSession: Call) {
     super();
   }
 }
@@ -54,7 +54,7 @@ export abstract class WebRTCCallEventManager extends CallEventsManagers {
   private _self$ = this.createBehaviorSubject<SelfParticipant | null>(null);
   private _sessionState$ = this.createBehaviorSubject<Partial<SessionState>>(initialSessionState);
   constructor(
-    protected webRtcCallSession: WebRTCCallSession,
+    protected webRtcCallSession: WebRTCCall,
     protected options: WebRTCCallEventManagerOptions = {}
   ) {
     super(webRtcCallSession);
@@ -359,7 +359,10 @@ export abstract class WebRTCCallEventManager extends CallEventsManagers {
   private upsertParticipant(member: Member | MemberTalkingInfo) {
     if (!(member.member_id in this._participants$.value)) {
       // Pass selfId from call.joined event to ensure correct self participant identification
-      const newParticipant = this.webRtcCallSession.createParticipant(member.member_id, this.selfId);
+      const newParticipant = this.webRtcCallSession.createParticipant(
+        member.member_id,
+        this.selfId
+      );
 
       this._participants$.next({
         ...this._participants$.value,
@@ -417,7 +420,6 @@ export abstract class WebRTCCallEventManager extends CallEventsManagers {
     );
   }
 
-  
   public override destroy(): void {
     const participants = Object.values(this._participants$.value);
     participants.forEach((participant) => {
@@ -447,7 +449,7 @@ export class ConferenceCallEventManager
   implements CallEventsManagerProvider
 {
   constructor(
-    protected webRtcCallSession: WebRTCCallSession,
+    protected webRtcCallSession: WebRTCCall,
     protected options: ConferenceCallEventManagerOptions = {}
   ) {
     super(webRtcCallSession, options);

@@ -38,9 +38,9 @@ import { getLogger } from '../utils/logger';
 import type { AttachManager } from './AttachManager';
 import type { StorageManager } from './StorageManager';
 import type { TransportManager } from './TransportManager';
-import type { WebRTCCallSession } from '../core/model/Call';
+import type { WebRTCCall } from '../core/model/Call';
 import type { Directory } from '../core/model/Directory';
-import type { CallInterface, CallOptions } from '../core/model/types/call.types';
+import type { Call, CallOptions } from '../core/model/types/call.types';
 import type {
   RPCConnectParams,
   RPCConnectAuthentication,
@@ -91,7 +91,7 @@ export class ClientSessionManager extends Destroyable implements CallSessionProv
   private _authenticated$ = this.createBehaviorSubject<boolean>(false);
 
   private _subscriberInfo$ = this.createBehaviorSubject<Address | null>(null);
-  private _calls$ = this.createBehaviorSubject<Record<string, CallInterface>>({});
+  private _calls$ = this.createBehaviorSubject<Record<string, Call>>({});
   private _iceServers$ = this.createBehaviorSubject<RTCIceServer[]>([]);
 
   constructor(
@@ -109,11 +109,11 @@ export class ClientSessionManager extends Destroyable implements CallSessionProv
       takeUntil(this.destroyed$)
     );
   }
-  public get incomingCalls$(): Observable<CallInterface[]> {
+  public get incomingCalls$(): Observable<Call[]> {
     return this.calls$.pipe(map((calls) => calls.filter((call) => call.direction === 'inbound')));
   }
 
-  public get incomingCalls(): CallInterface[] {
+  public get incomingCalls(): Call[] {
     const calls = Object.values(this._calls$.value);
     return calls.filter((call) => call.direction === 'inbound');
   }
@@ -126,11 +126,11 @@ export class ClientSessionManager extends Destroyable implements CallSessionProv
     return this._subscriberInfo$.value;
   }
 
-  public get calls$(): Observable<CallInterface[]> {
+  public get calls$(): Observable<Call[]> {
     return this._calls$.pipe(map((calls) => Object.values(calls)));
   }
 
-  public get calls(): CallInterface[] {
+  public get calls(): Call[] {
     return Object.values(this._calls$.value);
   }
 
@@ -426,7 +426,7 @@ export class ClientSessionManager extends Destroyable implements CallSessionProv
   public async createOutboundCall(
     destination: string | Address,
     options: CreateCallOptions = {}
-  ): Promise<CallInterface> {
+  ): Promise<Call> {
     const destinationURI =
       destination instanceof Address ? destination.defaultChannel : destination;
     try {
@@ -455,7 +455,7 @@ export class ClientSessionManager extends Destroyable implements CallSessionProv
     }
   }
 
-  private async createCall(options: CreateCallOptions = {}): Promise<WebRTCCallSession> {
+  private async createCall(options: CreateCallOptions = {}): Promise<WebRTCCall> {
     try {
       if (!this._directory) {
         throw new DependencyError('Directory not initialized');
@@ -522,19 +522,19 @@ export class ClientSession {
     return this.clientSessionManager.execute(request, options);
   }
 
-  public get incomingCalls$(): Observable<CallInterface[]> {
+  public get incomingCalls$(): Observable<Call[]> {
     return this.clientSessionManager.incomingCalls$;
   }
 
-  public get incomingCalls(): CallInterface[] {
+  public get incomingCalls(): Call[] {
     return this.clientSessionManager.incomingCalls;
   }
 
-  public get calls$(): Observable<CallInterface[]> {
+  public get calls$(): Observable<Call[]> {
     return this.clientSessionManager.calls$;
   }
 
-  public get calls(): CallInterface[] {
+  public get calls(): Call[] {
     return this.clientSessionManager.calls;
   }
 }

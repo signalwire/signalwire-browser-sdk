@@ -22,7 +22,7 @@ export { StaticCredentialProvider } from './dependencies/StaticCredentialProvide
 // ============================================================================
 
 export { Address } from './core/model/Address';
-export { WebRTCCallSession as Call } from './core/model/Call';
+export { WebRTCCall } from './core/model/Call';
 export { Participant, SelfParticipant } from './core/model/Participant';
 export { Subscriber } from './core/model/Subscriber';
 
@@ -53,11 +53,21 @@ export type { SubscriberClientOptions, DialOptions } from './clients/SubscriberC
 
 // Call types
 export type {
+  Call,
   CallOptions,
   CallStatus,
   CallState,
-  CallInterface
+  CallParticipant,
+  CallSelfParticipant,
+  CallAddress,
+  QualityAccessor,
+  VideoQualityAccessor,
+  AudioQualityAccessor,
+  NetworkQualityAccessor
 } from './core/model/types/call.types';
+
+// Types needed by web-components
+export type { LayoutLayer } from './core/RPCMessages/types/common';
 
 // Media types
 export type { MediaOptions, MediaDirections, MediaDirection } from './core/types/media.types';
@@ -78,13 +88,6 @@ export type {
   AudioQualityMetrics,
   NetworkQualityMetrics
 } from './core/types/quality.types';
-
-// Quality metrics accessor interfaces
-export type {
-  VideoQualityAccessor,
-  AudioQualityAccessor,
-  NetworkQualityAccessor
-} from './controllers/QualityMetricsController';
 
 // ============================================================================
 // DO NOT EXPORT (Internal Implementation):

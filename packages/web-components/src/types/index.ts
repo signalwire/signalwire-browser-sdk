@@ -1,41 +1,43 @@
 /**
  * Type definitions for call-media components.
  *
- * Note: These types are defined locally to avoid TypeScript rootDir issues.
- * They match the types from src/core for compatibility.
+ * Call and LayoutLayer types are imported from the SDK.
+ * Other types are defined locally for web-component specific needs.
  */
 
 import type { Observable } from 'rxjs';
+import type { Call, LayoutLayer } from '@signalwire/signalwire-js';
+
+// Re-export SDK types for internal use
+export type { Call, LayoutLayer };
 
 /**
- * Video position type matching src/core/RPCMessages/interfaces.ts
+ * Type helper for accessing call.self with proper typing
+ * The SDK's Call.self is typed as unknown for flexibility
  */
-export type VideoPosition =
-  | 'auto'
-  | `reserved-${number}`
-  | `standard-${number}`
-  | 'off-canvas'
-  | 'playback';
+export interface CallSelf {
+  id: string;
+}
 
 /**
- * Layout layer interface matching src/core/RPCMessages/interfaces.ts
+ * Helper to safely get self ID from a Call
  */
-export interface LayoutLayer {
-  layer_index: number;
-  z_index: number;
-  member_id?: string;
-  playing_file: boolean;
-  position: VideoPosition;
-  reservation: string;
-  visible: boolean;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+export function getSelfId(call: Call | undefined): string | undefined {
+  const self = call?.self as CallSelf | undefined;
+  return self?.id;
+}
+
+/**
+ * Helper to cast participants from unknown[] to Participant[]
+ * The SDK uses unknown[] for flexibility, but web-components knows the shape
+ */
+export function castParticipants(participants: unknown[]): Participant[] {
+  return participants as Participant[];
 }
 
 /**
  * Participant interface for call participants
+ * Web-component specific with optional methods
  */
 export interface Participant {
   id: string;
@@ -50,20 +52,6 @@ export interface Participant {
   muteVideo?(): Promise<void>;
   unmuteVideo?(): Promise<void>;
   remove?(): Promise<void>;
-}
-
-/**
- * Call interface for web components
- * Simplified version matching the observables used by components
- */
-export interface Call {
-  self?: {
-    id: string;
-  };
-  remoteStream$: Observable<MediaStream | null>;
-  localStream$: Observable<MediaStream | null>;
-  layoutLayers$: Observable<LayoutLayer[]>;
-  participants$?: Observable<Participant[]>;
 }
 
 /**
