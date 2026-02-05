@@ -28,7 +28,7 @@ import { getValueFrom } from '../utils/getValueFrom';
 import { getLogger } from '../utils/logger';
 
 import type { AttachManager } from './AttachManager';
-import type { WebRTCCall } from '../core/model/Call';
+import type { WebRTCCall } from '../core/entities/Call';
 import type { VertoRPCMessage } from '../core/RPCMessages';
 import type {
   ExecuteVertoOptions,

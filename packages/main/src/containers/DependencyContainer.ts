@@ -6,7 +6,7 @@ import { AttachManager } from '../managers/AttachManager';
 import { HTTPRequestManager } from '../managers/HTTPRequestManager';
 import { StorageManager } from '../managers/StorageManager';
 
-import type { Subscriber } from '../core/model/Subscriber';
+import type { Subscriber } from '../core/entities/Subscriber';
 import type {
   NodeSocketAdapter,
   SDKCredential,

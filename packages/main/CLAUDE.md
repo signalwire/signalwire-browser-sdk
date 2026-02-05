@@ -34,7 +34,7 @@ src/
 ├── containers/          # DependencyContainer (singleton), PreferencesContainer
 ├── controllers/         # Low-level controllers (WebSocket, RTC, ICE, etc.)
 ├── core/
-│   ├── model/           # Domain models (Call, Participant, Address, Subscriber)
+│   ├── entities/        # Domain entities (Call, Participant, Address, Subscriber)
 │   ├── RPCMessages/     # Verto protocol JSON-RPC messages and type guards
 │   ├── capabilities/    # Feature capability detection
 │   └── types/           # Shared type definitions

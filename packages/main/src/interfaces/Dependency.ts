@@ -1,6 +1,6 @@
 import type { ConversationsProvider } from './Conversations';
 import type { DeviceController } from './DeviceController';
-import type { Subscriber } from '../core/model/Subscriber';
+import type { Subscriber } from '../core/entities/Subscriber';
 import type {
   NodeSocketAdapter,
   SDKCredential,

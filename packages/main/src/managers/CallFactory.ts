@@ -1,10 +1,10 @@
 import { ConferenceCallEventManager } from './CallEventsManager';
 import { WebRTCVertoManager } from './VertoManager';
-import { WebRTCCall } from '../core/model/Call';
+import { WebRTCCall } from '../core/entities/Call';
 
 import type { AttachManager } from './AttachManager';
-import type { Address } from '../core/model/Address';
-import type { CallOptions } from '../core/model/types/call.types';
+import type { Address } from '../core/entities/Address';
+import type { CallOptions } from '../core/entities/types/call.types';
 import type { CallSessionProvider } from '../interfaces/CallSessionProvider';
 import type { DeviceController } from '../interfaces/DeviceController';
 

@@ -1,4 +1,4 @@
-import { Participant, SelfParticipant, type ExecuteMethod } from '../core/model/Participant';
+import { Participant, SelfParticipant, type ExecuteMethod } from '../core/entities/Participant';
 
 import type { DeviceController } from '../interfaces/DeviceController';
 import type { VertoManager } from '../interfaces/VertoManager';

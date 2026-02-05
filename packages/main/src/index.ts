@@ -21,22 +21,22 @@ export { StaticCredentialProvider } from './dependencies/StaticCredentialProvide
 // Domain Model Classes (exported as values for instanceof and type guards)
 // ============================================================================
 
-export { Address } from './core/model/Address';
-export { WebRTCCall } from './core/model/Call';
-export { Participant, SelfParticipant } from './core/model/Participant';
-export { Subscriber } from './core/model/Subscriber';
+export { Address } from './core/entities/Address';
+export { WebRTCCall } from './core/entities/Call';
+export { Participant, SelfParticipant } from './core/entities/Participant';
+export { Subscriber } from './core/entities/Subscriber';
 
 // ============================================================================
 // Domain Model Interfaces
 // ============================================================================
 
-export type { Directory } from './core/model/Directory';
+export type { Directory } from './core/entities/Directory';
 
 // ============================================================================
 // Type Guards (exported as values for runtime checks)
 // ============================================================================
 
-export { isSelfParticipant } from './core/model/Participant';
+export { isSelfParticipant } from './core/entities/Participant';
 
 // ============================================================================
 // Configuration
@@ -64,7 +64,7 @@ export type {
   VideoQualityAccessor,
   AudioQualityAccessor,
   NetworkQualityAccessor
-} from './core/model/types/call.types';
+} from './core/entities/types/call.types';
 
 // Types needed by web-components
 export type { LayoutLayer } from './core/RPCMessages/types/common';
@@ -76,7 +76,7 @@ export type { MediaOptions, MediaDirections, MediaDirection } from './core/types
 export type { AddressHistory, TextMessage } from './core/types/conversation.types';
 
 // Participant types
-export type { ExecuteMethod } from './core/model/Participant';
+export type { ExecuteMethod } from './core/entities/Participant';
 
 // Common types (credentials, adapters)
 export type { SDKCredential, WebSocketAdapter, NodeSocketAdapter } from './core/types/common.types';

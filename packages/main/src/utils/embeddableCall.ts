@@ -2,7 +2,7 @@ import { SubscriberClient } from '../browser-entry';
 import { DependencyError } from '../core/errors';
 import { EmbedTokenCredentialProvider } from '../dependencies/EmbedCredentialProvider';
 
-import type { Call } from '../core/model/types/call.types';
+import type { Call } from '../core/entities/types/call.types';
 
 export interface EmbeddableCallOptions {
   to: string;

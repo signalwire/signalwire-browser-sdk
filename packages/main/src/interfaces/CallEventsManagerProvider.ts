@@ -1,5 +1,5 @@
-import type { Participant, SelfParticipant } from '../core/model/Participant';
-import type { CallStatus } from '../core/model/types/call.types';
+import type { Participant, SelfParticipant } from '../core/entities/Participant';
+import type { CallStatus } from '../core/entities/types/call.types';
 import type { LayoutLayer } from '../core/RPCMessages/types/common';
 import type { Observable } from 'rxjs';
 

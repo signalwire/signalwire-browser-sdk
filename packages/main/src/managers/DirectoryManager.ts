@@ -3,7 +3,7 @@ import { firstValueFrom, map, type Observable } from 'rxjs';
 import { GET_PARAMS } from './HTTPRequestManager';
 import { EntityCollection, Fetcher } from '../behaviors/Collection';
 import { Destroyable } from '../behaviors/Destroyable';
-import { Address } from '../core/model/Address';
+import { Address } from '../core/entities/Address';
 import { isConversationMessageUpdatedMetadata } from '../core/RPCMessages/guards/events.guards';
 import { filterAs, filterNull } from '../operators';
 import { isEmptyArray } from '../utils/arrays';
@@ -13,7 +13,7 @@ import { warnup } from '../utils/warnup';
 import type { ClientSessionManager } from './ClientSessionManager';
 import type { HTTPRequestManager } from './HTTPRequestManager';
 import type { PaginatedResponse } from '../behaviors/types/collection.types';
-import type { Directory } from '../core/model/Directory';
+import type { Directory } from '../core/entities/Directory';
 import type { GetAddressResponse } from '../core/types/address.types';
 import type { ConversationsProvider } from '../interfaces/Conversations';
 

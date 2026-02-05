@@ -4,8 +4,8 @@ import { filter, firstValueFrom, type Observable } from 'rxjs';
 import { Destroyable } from '../behaviors/Destroyable';
 import { DependencyContainer } from '../containers/DependencyContainer';
 import { ClientPreferences, PreferencesContainer } from '../containers/PreferencesContainer';
+import { Subscriber } from '../core/entities/Subscriber';
 import { DependencyError, InvalidCredentialsError, UnexpectedError } from '../core/errors';
-import { Subscriber } from '../core/model/Subscriber';
 import { RPCExecute } from '../core/RPCMessages';
 import { AttachManager } from '../managers/AttachManager';
 import { ClientSessionManager, ClientSession } from '../managers/ClientSessionManager';
@@ -14,9 +14,9 @@ import { DirectoryManager } from '../managers/DirectoryManager';
 import { TransportManager } from '../managers/TransportManager';
 import { getLogger } from '../utils/logger';
 
-import type { Address } from '../core/model/Address';
-import type { Directory } from '../core/model/Directory';
-import type { Call } from '../core/model/types/call.types';
+import type { Address } from '../core/entities/Address';
+import type { Directory } from '../core/entities/Directory';
+import type { Call } from '../core/entities/types/call.types';
 import type {
   NodeSocketAdapter,
   SDKCredential,

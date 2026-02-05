@@ -1,8 +1,8 @@
 import { distinctUntilChanged, filter, map, merge, tap } from 'rxjs';
 
 import { Destroyable } from '../behaviors/Destroyable';
+import { isSelfParticipant } from '../core/entities/Participant';
 import { DependencyError } from '../core/errors';
-import { isSelfParticipant } from '../core/model/Participant';
 import {
   isCallJoinedPayload,
   isLayoutChangedPayload
@@ -11,9 +11,9 @@ import { filterAs } from '../operators';
 import { filterNull } from '../operators/filterNull';
 import { getLogger } from '../utils/logger';
 
-import type { WebRTCCall } from '../core/model/Call';
-import type { Participant, SelfParticipant } from '../core/model/Participant';
-import type { Call, CallStatus } from '../core/model/types/call.types';
+import type { WebRTCCall } from '../core/entities/Call';
+import type { Participant, SelfParticipant } from '../core/entities/Participant';
+import type { Call, CallStatus } from '../core/entities/types/call.types';
 import type {
   LayoutLayer,
   Member,

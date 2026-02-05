@@ -15,6 +15,7 @@ import {
 } from 'rxjs';
 
 import { CallFactory } from './CallFactory';
+import { Address } from '../core/entities/Address';
 import {
   AuthStateHandlerError,
   CallCreateError,
@@ -22,7 +23,6 @@ import {
   UnexpectedError,
   VertoInviteHandlerError
 } from '../core/errors';
-import { Address } from '../core/model/Address';
 import { RPCConnect } from '../core/RPCMessages';
 import {
   isSignalwireAuthorizationStateMetadata,
@@ -38,9 +38,9 @@ import { getLogger } from '../utils/logger';
 import type { AttachManager } from './AttachManager';
 import type { StorageManager } from './StorageManager';
 import type { TransportManager } from './TransportManager';
-import type { WebRTCCall } from '../core/model/Call';
-import type { Directory } from '../core/model/Directory';
-import type { Call, CallOptions } from '../core/model/types/call.types';
+import type { WebRTCCall } from '../core/entities/Call';
+import type { Directory } from '../core/entities/Directory';
+import type { Call, CallOptions } from '../core/entities/types/call.types';
 import type {
   RPCConnectParams,
   RPCConnectAuthentication,
