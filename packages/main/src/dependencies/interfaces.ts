@@ -7,7 +7,7 @@ export interface Storage {
 
 import type { SDKCredential } from '../core/types/common.types.js';
 
-export interface CredentialsProvider {
+export interface CredentialProvider {
   authenticate(): Promise<SDKCredential>;
   refresh?: () => Promise<SDKCredential>;
 }

@@ -1,11 +1,11 @@
 import { RequestError, RequestTimeoutError } from '../core/errors';
 import { getLogger } from '../utils/logger';
 
-import type { CredentialsProvider } from './interfaces';
+import type { CredentialProvider } from './interfaces';
 
 const logger = getLogger();
 
-export class EmbedTokenCredentialProvider implements CredentialsProvider {
+export class EmbedTokenCredentialProvider implements CredentialProvider {
   constructor(
     private host: string,
     private embedToken: string

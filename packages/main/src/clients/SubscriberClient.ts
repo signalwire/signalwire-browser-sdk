@@ -23,7 +23,7 @@ import type {
   WebSocketAdapter
 } from '../core/types/common.types';
 import type { MediaOptions } from '../core/types/media.types';
-import type { CredentialsProvider, Storage } from '../dependencies/interfaces';
+import type { CredentialProvider, Storage } from '../dependencies/interfaces';
 import type { DeviceController } from '../interfaces/DeviceController';
 
 const logger = getLogger();
@@ -79,7 +79,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
   private _options: SubscriberClientOptions = {};
   private _refreshTimerId?: ReturnType<typeof setTimeout>;
 
-  constructor(credentialsProvider: CredentialsProvider, options: SubscriberClientOptions = {}) {
+  constructor(credentialProvider: CredentialProvider, options: SubscriberClientOptions = {}) {
     super();
     this._options = {
       ...PreferencesContainer.instance.defaultSubscriberClientOptions,
@@ -103,7 +103,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
       this._errors$.next(error);
     });
 
-    this.validateCredentials(credentialsProvider)
+    this.validateCredentials(credentialProvider)
       .then(() => {
         this.init().catch((error: unknown) => {
           logger.error('[SubscriberClient] Initialization error:', error);
@@ -117,10 +117,10 @@ class SubscriberClient extends Destroyable implements DeviceController {
   }
 
   private async validateCredentials(
-    credentialsProvider: CredentialsProvider,
+    credentialProvider: CredentialProvider,
     credentials?: SDKCredential
   ): Promise<void> {
-    const _credentials = credentials ?? (await credentialsProvider.authenticate());
+    const _credentials = credentials ?? (await credentialProvider.authenticate());
     if (_credentials.token) {
       try {
         const decodeHeader: JWTHeader = jwtDecode(_credentials.token, { header: true });
@@ -140,8 +140,8 @@ class SubscriberClient extends Destroyable implements DeviceController {
       throw new InvalidCredentialsError('Provided credentials have expired.');
     }
 
-    if (_credentials.expiry_at && credentialsProvider.refresh) {
-      const refreshFn = credentialsProvider.refresh;
+    if (_credentials.expiry_at && credentialProvider.refresh) {
+      const refreshFn = credentialProvider.refresh;
       const refreshInterval = Math.max(_credentials.expiry_at - Date.now() - 5000, 1000);
       this._refreshTimerId = setTimeout(async () => {
         try {
@@ -149,7 +149,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
           DependencyContainer.instance.credential = newCredentials;
           logger.info('[SubscriberClient] Credentials refreshed successfully.');
           // Schedule next refresh
-          this.validateCredentials(credentialsProvider, newCredentials).catch((error: unknown) => {
+          this.validateCredentials(credentialProvider, newCredentials).catch((error: unknown) => {
             logger.error('[SubscriberClient] Credential refresh error:', error);
             this._errors$.next(error instanceof Error ? error : new Error(String(error)));
           });
