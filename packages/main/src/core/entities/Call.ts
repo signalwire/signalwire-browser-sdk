@@ -25,9 +25,9 @@ import type { Participant, SelfParticipant } from './Participant';
 import type { ClientSession } from '../../interfaces/ClientSession';
 import type { DeviceController } from '../../interfaces/DeviceController';
 import type { JSONRPCParams } from '../RPCMessages';
-import type { CallStatus, CallOptions, Call, CallParticipant } from './types/call.types';
-import type { CallEventsManagerProvider } from '../../interfaces/CallEventsManagerProvider';
-import type { WebRTCVertoManagerProvider } from '../../interfaces/WebRTCVertoManagerProvider';
+import type { CallStatus, CallOptions, CallManager, CallParticipant } from './types/call.types';
+import type { WebRTCVerto } from '../../interfaces/WebRTCVerto';
+import type { CallEventsManager } from '../../managers/CallEventsManager';
 import type { JSONRPCRequest, JSONRPCResponse } from '../RPCMessages/types/base';
 import type { LayoutLayer } from '../RPCMessages/types/common';
 import type {
@@ -50,8 +50,8 @@ const logger = getLogger();
  * Manager instances returned by initialization callback
  */
 export interface CallManagers {
-  vertoManager: WebRTCVertoManagerProvider;
-  callEventsManager: CallEventsManagerProvider;
+  vertoManager: WebRTCVerto;
+  callEventsManager: CallEventsManager;
 }
 
 /**
@@ -75,12 +75,12 @@ export interface CallInitialization {
   deviceController?: DeviceController;
 }
 
-export class WebRTCCall extends Destroyable implements Call {
+export class WebRTCCall extends Destroyable implements CallManager {
   public readonly id: string;
   public to?: string;
   protected readonly participantsMap = new Map<string, Participant>();
-  private vertoManager!: WebRTCVertoManagerProvider;
-  private callEventsManager!: CallEventsManagerProvider;
+  private vertoManager!: WebRTCVerto;
+  private callEventsManager!: CallEventsManager;
   private participantFactory: ParticipantFactory;
   private _status$: BehaviorSubject<CallStatus>;
   private _answered$ = this.createReplaySubject<boolean>();
@@ -561,7 +561,6 @@ export class WebRTCCall extends Destroyable implements Call {
   }
 
   public destroy(): void {
-    // TODO: destroy vertoManager and callEventsManager properly
     this.vertoManager.destroy();
     this.callEventsManager.destroy();
     this.participantsMap.clear();

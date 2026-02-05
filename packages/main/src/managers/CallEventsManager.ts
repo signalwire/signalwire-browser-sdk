@@ -11,9 +11,8 @@ import { filterAs } from '../operators';
 import { filterNull } from '../operators/filterNull';
 import { getLogger } from '../utils/logger';
 
-import type { WebRTCCall } from '../core/entities/Call';
 import type { Participant, SelfParticipant } from '../core/entities/Participant';
-import type { Call, CallStatus } from '../core/entities/types/call.types';
+import type { CallManager, CallStatus } from '../core/entities/types/call.types';
 import type {
   LayoutLayer,
   Member,
@@ -22,7 +21,6 @@ import type {
   MemberTalkingInfo
 } from '../core/RPCMessages/types/common';
 import type { CallLayoutListResponse } from '../core/RPCMessages/types/methods';
-import type { CallEventsManagerProvider } from '../interfaces/CallEventsManagerProvider';
 import type { Observable } from 'rxjs';
 
 const logger = getLogger();
@@ -31,18 +29,12 @@ type SessionState = RoomSession & { capabilities: string[] } & {
   layouts: string[];
 } & { layout_layers: LayoutLayer[] };
 
-export abstract class CallEventsManagers extends Destroyable {
-  constructor(protected callSession: Call) {
-    super();
-  }
-}
-
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface WebRTCCallEventManagerOptions {}
 
 const initialSessionState: Partial<SessionState> = {};
 
-export abstract class WebRTCCallEventManager extends CallEventsManagers {
+export class CallEventsManager extends Destroyable {
   private selfId?: string;
   private originCallId?: string;
   private callIds = new Set<string>();
@@ -54,10 +46,10 @@ export abstract class WebRTCCallEventManager extends CallEventsManagers {
   private _self$ = this.createBehaviorSubject<SelfParticipant | null>(null);
   private _sessionState$ = this.createBehaviorSubject<Partial<SessionState>>(initialSessionState);
   constructor(
-    protected webRtcCallSession: WebRTCCall,
+    protected webRtcCallSession: CallManager,
     protected options: WebRTCCallEventManagerOptions = {}
   ) {
-    super(webRtcCallSession);
+    super();
     this.initSubscriptions();
   }
   public get participants$(): Observable<Participant[]> {
@@ -438,20 +430,5 @@ export abstract class WebRTCCallEventManager extends CallEventsManagers {
     this.callSession = undefined;
 
     super.destroy();
-  }
-}
-
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface ConferenceCallEventManagerOptions extends WebRTCCallEventManagerOptions {}
-
-export class ConferenceCallEventManager
-  extends WebRTCCallEventManager
-  implements CallEventsManagerProvider
-{
-  constructor(
-    protected webRtcCallSession: WebRTCCall,
-    protected options: ConferenceCallEventManagerOptions = {}
-  ) {
-    super(webRtcCallSession, options);
   }
 }

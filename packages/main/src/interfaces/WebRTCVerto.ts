@@ -8,7 +8,7 @@ import type { Observable } from 'rxjs';
  * Extended interface for WebRTC Verto Manager
  * Includes WebRTC-specific state and peer connection management
  */
-export interface WebRTCVertoManagerProvider extends VertoManager {
+export interface WebRTCVerto extends VertoManager {
   readonly selfId$: Observable<string | null>;
   readonly selfId: string | null;
   readonly nodeId$: Observable<string | null>;

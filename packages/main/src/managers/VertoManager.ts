@@ -49,7 +49,7 @@ import type {
 import type { RTCPeerConnectionPropose } from '../core/types/call.types';
 import type { MediaOptions, MediaDirections } from '../core/types/media.types';
 import type { VertoMethod } from '../core/types/rpc.types';
-import type { WebRTCVertoManagerProvider } from '../interfaces/WebRTCVertoManagerProvider';
+import type { WebRTCVerto } from '../interfaces/WebRTCVerto';
 import type { BehaviorSubject, Observable } from 'rxjs';
 
 const logger = getLogger();
@@ -66,7 +66,7 @@ export abstract class VertoManager extends Destroyable {
     super.destroy();
   }
 }
-export class WebRTCVertoManager extends VertoManager implements WebRTCVertoManagerProvider {
+export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
   public mediaDirections$!: Observable<MediaDirections>;
   public localStream$!: Observable<MediaStream>;
   public remoteStream$!: Observable<MediaStream>;

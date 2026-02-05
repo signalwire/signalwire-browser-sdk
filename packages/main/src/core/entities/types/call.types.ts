@@ -3,10 +3,21 @@
 // =============================================================================
 // This file contains types extracted from Call.ts for better organization.
 
-import type { JSONRPCResponse } from '../../RPCMessages/types/base';
+import type { JSONRPCRequest, JSONRPCResponse } from '../../RPCMessages/types/base';
 import type { LayoutLayer } from '../../RPCMessages/types/common';
+import type {
+  CallStatePayload,
+  CallUpdatedPayload,
+  LayoutChangedPayload,
+  MemberJoinedPayload,
+  MemberLeftPayload,
+  MemberTalkingPayload,
+  MemberUpdatedPayload
+} from '../../RPCMessages/types/events';
 import type { VideoPosition } from '../../types/call.types';
 import type { MediaOptions, MediaDirections } from '../../types/media.types';
+import type { PendingRPCOptions } from '../../utils';
+import type { Participant, SelfParticipant } from '../Participant';
 import type { Observable } from 'rxjs';
 
 // =============================================================================
@@ -200,4 +211,51 @@ export interface Call extends CallState {
     method: string,
     args: Record<string, unknown>
   ): Promise<T>;
+}
+
+// =============================================================================
+// CALL MANAGER INTERFACE
+// =============================================================================
+
+/**
+ * Extended Call interface with internal management capabilities
+ * Provides access to lower-level call operations, event streams, and session management
+ */
+export interface CallManager extends Call {
+  // Session and configuration
+  readonly options: CallOptions;
+  readonly fromName?: string;
+  readonly from?: string;
+  readonly toName?: string;
+
+  // Identity observables
+  readonly selfId$: Observable<string | null>;
+  readonly selfId: string | null;
+  readonly nodeId$: Observable<string | null>;
+  readonly nodeId: string | null;
+
+  // Inbound call handling
+  readonly answered$: Observable<boolean>;
+
+  // Event streams for call lifecycle
+  readonly callUpdated$: Observable<CallUpdatedPayload>;
+  readonly memberJoined$: Observable<MemberJoinedPayload>;
+  readonly memberLeft$: Observable<MemberLeftPayload>;
+  readonly memberUpdated$: Observable<MemberUpdatedPayload>;
+  readonly memberTalking$: Observable<MemberTalkingPayload>;
+  readonly callStates$: Observable<CallStatePayload>;
+  readonly layoutUpdates$: Observable<LayoutChangedPayload>;
+
+  // Raw event streams
+  readonly callEvent$: Observable<unknown>;
+
+  // Internal call management
+  addCallId(callId: string): void;
+  /** @internal */
+  createParticipant(memberId: string, selfId?: string | null): Participant | SelfParticipant;
+  execute<T extends JSONRPCResponse = JSONRPCResponse>(
+    request: JSONRPCRequest,
+    options?: PendingRPCOptions
+  ): Promise<T>;
+  destroy(): void;
 }

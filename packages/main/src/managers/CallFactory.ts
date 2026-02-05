@@ -1,4 +1,4 @@
-import { ConferenceCallEventManager } from './CallEventsManager';
+import { CallEventsManager } from './CallEventsManager';
 import { WebRTCVertoManager } from './VertoManager';
 import { WebRTCCall } from '../core/entities/Call';
 
@@ -29,7 +29,7 @@ export class CallFactory {
           nodeId: options.nodeId
         });
 
-        const callEventsManager = new ConferenceCallEventManager(callInstance);
+        const callEventsManager = new CallEventsManager(callInstance);
 
         return {
           vertoManager,
