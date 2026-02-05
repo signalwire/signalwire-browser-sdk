@@ -214,7 +214,7 @@ export class Participants extends LitElement {
     if (!this._call) return
 
     this.subscriptions.push(
-      this._call.layoutLayers$.subscribe((layers) => {
+      this._call.layoutLayers$.subscribe((layers: LayoutLayer[]) => {
         this._layoutLayersValue = layers
         this.requestUpdate()
       })
@@ -223,7 +223,7 @@ export class Participants extends LitElement {
     // Subscribe to participants for menu actions
     if (this._call.participants$) {
       this.subscriptions.push(
-        this._call.participants$.subscribe((participants) => {
+        this._call.participants$.subscribe((participants: unknown[]) => {
           this._participantsValue = castParticipants(participants)
           this.requestUpdate()
         })

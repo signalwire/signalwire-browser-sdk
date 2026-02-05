@@ -178,7 +178,7 @@ export class CallMedia extends LitElement {
 
     // Subscribe to remote stream
     this.subscriptions.push(
-      this.call.remoteStream$.subscribe((stream) => {
+      this.call.remoteStream$.subscribe((stream: MediaStream | null) => {
         this._remoteStreamValue = stream
         this.requestUpdate()
 

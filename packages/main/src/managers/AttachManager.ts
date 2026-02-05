@@ -1,8 +1,8 @@
 import { getLogger } from '../utils/logger';
 
 import type { StorageManager } from './StorageManager';
-import type { Address } from '../core/model/Address';
-import type { CallInterface, CallOptions } from '../core/model/types/call.types';
+import type { Address } from '../core/entities/Address';
+import type { Call, CallOptions } from '../core/entities/types/call.types';
 import type { MediaDirections } from '../core/types/media.types';
 import type { DeviceController } from '../interfaces/DeviceController';
 
@@ -14,7 +14,7 @@ interface AttachableCall {
 }
 
 export interface OutboundCallCallProvider {
-  createOutboundCall(destination: string | Address, options?: CallOptions): Promise<CallInterface>;
+  createOutboundCall(destination: string | Address, options?: CallOptions): Promise<Call>;
 }
 
 interface Attachment {

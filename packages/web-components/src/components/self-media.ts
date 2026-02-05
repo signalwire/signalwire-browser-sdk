@@ -113,7 +113,7 @@ export class SelfMedia extends LitElement {
 
     // Subscribe to local stream
     this.subscriptions.push(
-      this._call.localStream$.subscribe((stream) => {
+      this._call.localStream$.subscribe((stream: MediaStream | null) => {
         this._localStreamValue = stream
         this.requestUpdate()
       })
@@ -121,7 +121,7 @@ export class SelfMedia extends LitElement {
 
     // Subscribe to layout layers
     this.subscriptions.push(
-      this._call.layoutLayers$.subscribe((layers) => {
+      this._call.layoutLayers$.subscribe((layers: LayoutLayer[]) => {
         this._layoutLayersValue = layers
         this.requestUpdate()
       })
