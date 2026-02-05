@@ -22,7 +22,7 @@ import {
 
 import type { Address } from './Address';
 import type { Participant, SelfParticipant } from './Participant';
-import type { CallSessionProvider } from '../../interfaces/CallSessionProvider';
+import type { ClientSession } from '../../interfaces/ClientSession';
 import type { DeviceController } from '../../interfaces/DeviceController';
 import type { JSONRPCParams } from '../RPCMessages';
 import type { CallStatus, CallOptions, Call, CallParticipant } from './types/call.types';
@@ -86,7 +86,7 @@ export class WebRTCCall extends Destroyable implements Call {
   private _answered$ = this.createReplaySubject<boolean>();
 
   constructor(
-    public clientSession: CallSessionProvider,
+    public clientSession: ClientSession,
     public options: CallOptions,
     public address?: Address,
     initialization?: CallInitialization

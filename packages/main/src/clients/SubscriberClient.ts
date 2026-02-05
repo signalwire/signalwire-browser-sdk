@@ -8,7 +8,7 @@ import { Subscriber } from '../core/entities/Subscriber';
 import { DependencyError, InvalidCredentialsError, UnexpectedError } from '../core/errors';
 import { RPCExecute } from '../core/RPCMessages';
 import { AttachManager } from '../managers/AttachManager';
-import { ClientSessionManager, ClientSession } from '../managers/ClientSessionManager';
+import { ClientSessionManager, ClientSessionWrapper } from '../managers/ClientSessionManager';
 import { ConversationsManager } from '../managers/ConversationsManager';
 import { DirectoryManager } from '../managers/DirectoryManager';
 import { TransportManager } from '../managers/TransportManager';
@@ -70,7 +70,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
   private _directory?: Directory;
   private _transport!: TransportManager;
   private _clientSession!: ClientSessionManager;
-  private _publicSession!: ClientSession;
+  private _publicSession!: ClientSessionWrapper;
   private _deviceController!: DeviceController;
   private _attachManager?: AttachManager;
   private _isConnected$ = this.createBehaviorSubject<boolean>(false);
@@ -243,7 +243,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
       deps.deviceController,
       this._attachManager
     );
-    this._publicSession = new ClientSession(this._clientSession);
+    this._publicSession = new ClientSessionWrapper(this._clientSession);
 
     await this._clientSession.connect();
 
@@ -333,7 +333,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
     return this._clientSession.createOutboundCall(destination, computed_options);
   }
 
-  public get session(): ClientSession {
+  public get session(): ClientSessionWrapper {
     return this._publicSession;
   }
 

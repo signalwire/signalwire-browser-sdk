@@ -50,7 +50,7 @@ import type { JSONRPCRequest, JSONRPCResponse } from '../core/RPCMessages/types/
 import type { VertoInviteParams } from '../core/RPCMessages/types/verto';
 import type { SDKCredential, JSONSerializable } from '../core/types/common.types';
 import type { PendingRPCOptions } from '../core/utils';
-import type { CallSessionProvider } from '../interfaces/CallSessionProvider';
+import type { ClientSession } from '../interfaces/ClientSession';
 import type { DeviceController } from '../interfaces/DeviceController';
 import type { Observable } from 'rxjs';
 
@@ -68,7 +68,7 @@ const getAddressSearchURI = (options: CallOptions): string => {
   return name;
 };
 
-export class ClientSessionManager extends Destroyable implements CallSessionProvider {
+export class ClientSessionManager extends Destroyable implements ClientSession {
   private callFactory: CallFactory;
   private callCreateTimeout = 6000;
   private readonly agent = `signalwire-typescript-sdk/1.0.0`;
@@ -496,7 +496,7 @@ export class ClientSessionManager extends Destroyable implements CallSessionProv
   }
 }
 
-export class ClientSession {
+export class ClientSessionWrapper {
   constructor(private clientSessionManager: ClientSessionManager) {}
 
   public get authenticated$(): Observable<boolean> {

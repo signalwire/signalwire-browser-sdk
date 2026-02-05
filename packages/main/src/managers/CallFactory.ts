@@ -5,7 +5,7 @@ import { WebRTCCall } from '../core/entities/Call';
 import type { AttachManager } from './AttachManager';
 import type { Address } from '../core/entities/Address';
 import type { CallOptions } from '../core/entities/types/call.types';
-import type { CallSessionProvider } from '../interfaces/CallSessionProvider';
+import type { ClientSession } from '../interfaces/ClientSession';
 import type { DeviceController } from '../interfaces/DeviceController';
 
 /**
@@ -14,7 +14,7 @@ import type { DeviceController } from '../interfaces/DeviceController';
  */
 export class CallFactory {
   constructor(
-    private sessionManager: CallSessionProvider,
+    private sessionManager: ClientSession,
     private deviceController: DeviceController,
     private attachManager: AttachManager
   ) {}

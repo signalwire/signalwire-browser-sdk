@@ -6,7 +6,7 @@ import type { Observable } from 'rxjs';
  * Minimal interface for what Call needs from session management
  * need to interact with the session layer
  */
-export interface CallSessionProvider {
+export interface ClientSession {
   /**
    * Execute an RPC request through the session transport
    * @param request - The JSON-RPC request to execute
