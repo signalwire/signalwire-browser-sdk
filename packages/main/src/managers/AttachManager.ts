@@ -13,7 +13,7 @@ interface AttachableCall {
   mediaDirections: MediaDirections;
 }
 
-export interface OutboundCallCallProvider {
+export interface OutboundCallProvider {
   createOutboundCall(destination: string | Address, options?: CallOptions): Promise<Call>;
 }
 
@@ -26,7 +26,7 @@ interface Attachment {
 }
 
 export class AttachManager {
-  private session!: OutboundCallCallProvider;
+  private session!: OutboundCallProvider;
 
   constructor(
     private readonly storage: StorageManager,
@@ -36,7 +36,7 @@ export class AttachManager {
     private attachKey: string
   ) {}
 
-  public setSession(session: OutboundCallCallProvider): void {
+  public setSession(session: OutboundCallProvider): void {
     this.session = session;
   }
 

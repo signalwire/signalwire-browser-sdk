@@ -1,6 +1,6 @@
 import { SubscriberClient } from '../browser-entry';
 import { DependencyError } from '../core/errors';
-import { EmbedTokenCredentialProvider } from '../dependencies/EmbedCredentialProvider';
+import { EmbedTokenCredentialProvider } from '../dependencies/EmbedTokenCredentialProvider';
 
 import type { Call } from '../core/entities/types/call.types';
 
