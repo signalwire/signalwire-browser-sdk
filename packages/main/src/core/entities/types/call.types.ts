@@ -10,63 +10,6 @@ import type { MediaOptions, MediaDirections } from '../../types/media.types';
 import type { Observable } from 'rxjs';
 
 // =============================================================================
-// QUALITY METRICS ACCESSOR INTERFACES
-// =============================================================================
-
-/**
- * Accessor interface for video quality metrics
- */
-export interface VideoQualityAccessor {
-  readonly inboundBitrate$: Observable<number>;
-  readonly inboundBitrate: number;
-  readonly packetLoss$: Observable<number>;
-  readonly packetLoss: number;
-  readonly fps$: Observable<number>;
-  readonly fps: number;
-  readonly resolution$: Observable<string>;
-  readonly resolution: string;
-  readonly freezeCount$: Observable<number>;
-  readonly freezeCount: number;
-  readonly jitter$: Observable<number>;
-  readonly jitter: number;
-}
-
-/**
- * Accessor interface for audio quality metrics
- */
-export interface AudioQualityAccessor {
-  readonly inboundBitrate$: Observable<number>;
-  readonly inboundBitrate: number;
-  readonly packetLoss$: Observable<number>;
-  readonly packetLoss: number;
-  readonly concealmentRatio$: Observable<number>;
-  readonly concealmentRatio: number;
-  readonly audioLevel$: Observable<number>;
-  readonly audioLevel: number;
-}
-
-/**
- * Accessor interface for network quality metrics
- */
-export interface NetworkQualityAccessor {
-  readonly rtt$: Observable<number>;
-  readonly rtt: number;
-  readonly availableBitrate$: Observable<number>;
-  readonly availableBitrate: number;
-}
-
-/**
- * Accessor interface for call quality metrics
- */
-export interface QualityAccessor {
-  readonly score$: Observable<number>;
-  readonly score: number;
-  readonly video: VideoQualityAccessor;
-  readonly audio: AudioQualityAccessor;
-  readonly network: NetworkQualityAccessor;
-}
-
-// =============================================================================
 // PARTICIPANT INTERFACES (minimal interfaces for Call interface)
 // =============================================================================
 
@@ -236,7 +179,6 @@ export interface Call extends CallState {
   readonly signalingEvent$: Observable<Record<string, unknown>>;
   readonly address?: CallAddress;
   readonly address$: Observable<CallAddress | undefined>;
-  readonly quality: QualityAccessor;
 
   hangup(): Promise<void>;
   toggleLock(): Promise<void>;

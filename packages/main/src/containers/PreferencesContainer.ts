@@ -4,7 +4,6 @@ import {
   DEFAULT_DEVICE_POLLING_INTERVAL_MS,
   DEFAULT_ICE_CANDIDATE_TIMEOUT_MS,
   DEFAULT_ICE_GATHERING_TIMEOUT_MS,
-  DEFAULT_QUALITY_METRICS_POLLING_INTERVAL_MS,
   DEFAULT_RECONNECT_CALLS_TIMEOUT_MS,
   DEFAULT_RECONNECT_DELAY_MAX_MS,
   DEFAULT_RECONNECT_DELAY_MIN_MS
@@ -32,7 +31,6 @@ export interface Preferences {
   iceGatheringTimeout: number;
   deviceDebounceTime: number;
   devicePollingInterval: number;
-  qualityMetricsPollingInterval: number;
   iceServers?: RTCIceServer[];
   enableDeviceMonitoring: boolean;
   defaultSubscriberClientOptions: {
@@ -53,7 +51,6 @@ export class PreferencesContainer implements Preferences {
 
   deviceDebounceTime = DEFAULT_DEVICE_DEBOUNCE_TIME_MS;
   devicePollingInterval = DEFAULT_DEVICE_POLLING_INTERVAL_MS;
-  qualityMetricsPollingInterval = DEFAULT_QUALITY_METRICS_POLLING_INTERVAL_MS;
 
   reconnectCallsTimeout = DEFAULT_RECONNECT_CALLS_TIMEOUT_MS;
   // 5 minutes
@@ -267,13 +264,5 @@ export class ClientPreferences {
 
   public set iceGatheringTimeout(seconds: number) {
     PreferencesContainer.instance.iceGatheringTimeout = fromSecToMs(seconds);
-  }
-
-  public get qualityMetricsPollingInterval(): number {
-    return fromMsToSec(PreferencesContainer.instance.qualityMetricsPollingInterval);
-  }
-
-  public set qualityMetricsPollingInterval(seconds: number) {
-    PreferencesContainer.instance.qualityMetricsPollingInterval = fromSecToMs(seconds);
   }
 }

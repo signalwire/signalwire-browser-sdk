@@ -2,7 +2,6 @@ import { filter, from, map, merge, takeUntil, tap } from 'rxjs';
 import { v4 as uuid } from 'uuid';
 
 import { Destroyable } from '../../behaviors/Destroyable';
-import { QualityMetricsController } from '../../controllers/QualityMetricsController';
 import { ParticipantFactory } from '../../managers/ParticipantFactory';
 import { filterAs } from '../../operators';
 import { getValueFrom } from '../../utils/getValueFrom';
@@ -83,7 +82,6 @@ export class WebRTCCall extends Destroyable implements Call {
   private vertoManager!: WebRTCVertoManagerProvider;
   private callEventsManager!: CallEventsManagerProvider;
   private participantFactory: ParticipantFactory;
-  private qualityMetricsController: QualityMetricsController;
   private _status$: BehaviorSubject<CallStatus>;
   private _answered$ = this.createReplaySubject<boolean>();
 
@@ -123,17 +121,6 @@ export class WebRTCCall extends Destroyable implements Call {
       this.vertoManager,
       deviceController
     );
-
-    // Initialize quality metrics controller
-    this.qualityMetricsController = new QualityMetricsController();
-
-    // Start quality monitoring when call becomes connected
-    this.subscribeTo(this.status$.pipe(filter((status) => status === 'connected')), () => {
-      const pc = this.rtcPeerConnection;
-      if (pc) {
-        this.qualityMetricsController.start(pc);
-      }
-    });
   }
 
   // Getters absorbed from abstract CallSession
@@ -493,10 +480,6 @@ export class WebRTCCall extends Destroyable implements Call {
   public get rtcPeerConnection(): RTCPeerConnection | undefined {
     return this.vertoManager.mainPeerConnection.peerConnection;
   }
-
-  public get quality(): QualityMetricsController {
-    return this.qualityMetricsController;
-  }
   public get signalingEvent$(): Observable<Record<string, unknown>> {
     return this.callEvent$.pipe(
       map((event) => JSON.parse(JSON.stringify(event)) as Record<string, unknown>)
@@ -578,7 +561,7 @@ export class WebRTCCall extends Destroyable implements Call {
   }
 
   public destroy(): void {
-    this.qualityMetricsController.destroy();
+    // TODO: destroy vertoManager and callEventsManager properly
     this.vertoManager.destroy();
     this.callEventsManager.destroy();
     this.participantsMap.clear();

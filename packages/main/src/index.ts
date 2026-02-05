@@ -59,11 +59,7 @@ export type {
   CallState,
   CallParticipant,
   CallSelfParticipant,
-  CallAddress,
-  QualityAccessor,
-  VideoQualityAccessor,
-  AudioQualityAccessor,
-  NetworkQualityAccessor
+  CallAddress
 } from './core/entities/types/call.types';
 
 // Types needed by web-components
@@ -80,14 +76,6 @@ export type { ExecuteMethod } from './core/entities/Participant';
 
 // Common types (credentials, adapters)
 export type { SDKCredential, WebSocketAdapter, NodeSocketAdapter } from './core/types/common.types';
-
-// Quality metrics types
-export type {
-  QualityMetrics,
-  VideoQualityMetrics,
-  AudioQualityMetrics,
-  NetworkQualityMetrics
-} from './core/types/quality.types';
 
 // ============================================================================
 // DO NOT EXPORT (Internal Implementation):
