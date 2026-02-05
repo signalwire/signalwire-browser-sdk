@@ -1,8 +1,8 @@
 import { firstValueFrom, map, type Observable } from 'rxjs';
 
-import { GET_PARAMS } from './HTTPRequestManager';
 import { EntityCollection, Fetcher } from '../behaviors/Collection';
 import { Destroyable } from '../behaviors/Destroyable';
+import { GET_PARAMS } from '../controllers/HTTPRequestController';
 import { Address } from '../core/entities/Address';
 import { isConversationMessageUpdatedMetadata } from '../core/RPCMessages/guards/events.guards';
 import { filterAs, filterNull } from '../operators';
@@ -11,8 +11,8 @@ import { getLogger } from '../utils/logger';
 import { warnup } from '../utils/warnup';
 
 import type { ClientSessionManager } from './ClientSessionManager';
-import type { HTTPRequestManager } from './HTTPRequestManager';
 import type { PaginatedResponse } from '../behaviors/types/collection.types';
+import type { HTTPRequestController } from '../controllers/HTTPRequestController';
 import type { Directory } from '../core/entities/Directory';
 import type { GetAddressResponse } from '../core/types/address.types';
 import type { ConversationsProvider } from '../interfaces/Conversations';
@@ -20,7 +20,7 @@ import type { ConversationsProvider } from '../interfaces/Conversations';
 const logger = getLogger();
 
 class AddressFetcher extends Fetcher<GetAddressResponse> {
-  constructor(http: HTTPRequestManager) {
+  constructor(http: HTTPRequestController) {
     super('/api/fabric/addresses', 'sort_by=name&sort_order=asc', http);
   }
 
@@ -40,7 +40,7 @@ class AddressFetcher extends Fetcher<GetAddressResponse> {
 }
 
 export class AddressStateCollection extends EntityCollection<GetAddressResponse> {
-  constructor(update$: Observable<Partial<GetAddressResponse>>, http: HTTPRequestManager) {
+  constructor(update$: Observable<Partial<GetAddressResponse>>, http: HTTPRequestController) {
     super(new AddressFetcher(http), update$);
   }
 }
@@ -67,7 +67,7 @@ export class DirectoryManager extends Destroyable implements Directory {
   private _observableRegistry = new Map<string, Observable<Address>>();
 
   constructor(
-    private http: HTTPRequestManager,
+    private http: HTTPRequestController,
     clientSession: ClientSessionManager,
     private conversationManager: ConversationsProvider
   ) {

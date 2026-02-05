@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Fetchable } from './Fetchable';
 import { firstValueFrom } from 'rxjs';
-import type { HTTPRequestManager } from '../managers/HTTPRequestManager';
+import type { HTTPRequestController } from '../controllers/HTTPRequestController';
 
 // Mock the core module to avoid circular dependencies
 vi.mock('./index', () => ({}));
@@ -25,12 +25,12 @@ class TestFetchable extends Fetchable<TestData> {
 }
 
 describe('Fetchable', () => {
-  let mockHttp: HTTPRequestManager;
+  let mockHttp: HTTPRequestController;
 
   beforeEach(() => {
     mockHttp = {
       request: vi.fn()
-    } as unknown as HTTPRequestManager;
+    } as unknown as HTTPRequestController;
   });
 
   afterEach(() => {

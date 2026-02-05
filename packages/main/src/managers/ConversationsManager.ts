@@ -1,8 +1,8 @@
 import { map, tap, type Observable } from 'rxjs';
 
-import { POST_PARAMS } from './HTTPRequestManager';
 import { EntityCollection, Fetcher } from '../behaviors/Collection';
 import { DependencyContainer } from '../containers/DependencyContainer';
+import { POST_PARAMS } from '../controllers/HTTPRequestController';
 import { ConversationError } from '../core/errors';
 import { isConversationMessageMetadata } from '../core/RPCMessages/guards/events.guards';
 import { filterAs } from '../operators/filterEventAs';
@@ -10,7 +10,7 @@ import { isString } from '../utils/isString';
 import { getLogger } from '../utils/logger';
 
 import type { ClientSessionManager } from './ClientSessionManager';
-import type { HTTPRequestManager } from './HTTPRequestManager';
+import type { HTTPRequestController } from '../controllers/HTTPRequestController';
 import type {
   GetConversationMessageResponse,
   GetConversationResponse
@@ -27,7 +27,7 @@ const toAddressId = (groupId: string): string => {
 class ConversationMessagesFetcher extends Fetcher<GetConversationMessageResponse> {
   constructor(
     public readonly groupId: string,
-    http: HTTPRequestManager
+    http: HTTPRequestController
   ) {
     super(`/api/fabric/conversations/${groupId}/messages`, 'page_size=100', http);
   }
@@ -42,7 +42,7 @@ class ConversationsFetcher extends Fetcher<GetConversationResponse> {
 
     address_id: toAddressId((item as GetConversationResponse).group_id)
   });
-  constructor(http: HTTPRequestManager) {
+  constructor(http: HTTPRequestController) {
     super(`/api/fabric/conversations`, 'page_size=100', http);
   }
 }
@@ -51,21 +51,21 @@ export class ConversationMessageCollection extends EntityCollection<GetConversat
   constructor(
     groupId: string,
     update$: Observable<Partial<GetConversationMessageResponse>>,
-    http: HTTPRequestManager
+    http: HTTPRequestController
   ) {
     super(new ConversationMessagesFetcher(groupId, http), update$);
   }
 }
 
 export class ConversationCollection extends EntityCollection<GetConversationResponse> {
-  constructor(update$: Observable<Partial<GetConversationResponse>>, http: HTTPRequestManager) {
+  constructor(update$: Observable<Partial<GetConversationResponse>>, http: HTTPRequestController) {
     super(new ConversationsFetcher(http), update$);
   }
 }
 
 export class ConversationsManager implements ConversationsProvider {
   private groupIds = new Map<string, string>();
-  private http: HTTPRequestManager;
+  private http: HTTPRequestController;
 
   constructor(private clientSession: ClientSessionManager) {
     this.http = DependencyContainer.instance.http;

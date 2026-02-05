@@ -1,6 +1,6 @@
 import { Fetchable } from '../../behaviors/Fetchable';
 
-import type { HTTPRequestManager } from '../../managers/HTTPRequestManager';
+import type { HTTPRequestController } from '../../controllers/HTTPRequestController';
 import type { GetAddressResponse } from '../types/address.types';
 import type { GetSubscriberInfoResponse } from '@signalwire/js';
 
@@ -23,7 +23,7 @@ export class Subscriber extends Fetchable<GetSubscriberInfoResponse> {
   };
   public addresses!: GetAddressResponse[];
 
-  constructor(http: HTTPRequestManager) {
+  constructor(http: HTTPRequestController) {
     super('/api/fabric/subscriber/info', http);
   }
 

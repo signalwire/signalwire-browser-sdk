@@ -1,9 +1,9 @@
 import { PreferencesContainer } from './PreferencesContainer';
+import { HTTPRequestController } from '../controllers/HTTPRequestController';
 import { NavigatorDeviceController } from '../controllers/NavigatorDeviceController';
 import { DependencyError } from '../core/errors';
 import { DefaultLocalStorage } from '../dependencies/DefaultLocalStorage';
 import { AttachManager } from '../managers/AttachManager';
-import { HTTPRequestManager } from '../managers/HTTPRequestManager';
 import { StorageManager } from '../managers/StorageManager';
 
 import type { Subscriber } from '../core/entities/Subscriber';
@@ -48,7 +48,7 @@ export class DependencyContainer implements Dependency {
     typeof WebSocket !== 'undefined' ? WebSocket : undefined;
   private _baseURL: string = this.apiHost;
   private _credential: SDKCredential = {};
-  private _httpRequestManager?: HTTPRequestManager;
+  private _httpRequestController?: HTTPRequestController;
   private _deviceController?: NavigatorDeviceController;
   private _attachManager?: AttachManager;
 
@@ -78,9 +78,9 @@ export class DependencyContainer implements Dependency {
     return this._storageManager;
   }
 
-  public get http(): HTTPRequestManager {
-    this._httpRequestManager ??= new HTTPRequestManager(this._baseURL, this._credential);
-    return this._httpRequestManager;
+  public get http(): HTTPRequestController {
+    this._httpRequestController ??= new HTTPRequestController(this._baseURL, this._credential);
+    return this._httpRequestController;
   }
 
   public get conversationManager(): ConversationsProvider {
@@ -128,7 +128,7 @@ export class DependencyContainer implements Dependency {
 
   public set baseURL(baseURL: string) {
     this._baseURL = baseURL;
-    this._httpRequestManager = undefined;
+    this._httpRequestController = undefined;
   }
 
   public get credential(): SDKCredential {
@@ -137,7 +137,7 @@ export class DependencyContainer implements Dependency {
 
   public set credential(credential: SDKCredential) {
     this._credential = credential;
-    this._httpRequestManager = undefined;
+    this._httpRequestController = undefined;
   }
 
   public set storageImpl(storageImpl: Storage) {

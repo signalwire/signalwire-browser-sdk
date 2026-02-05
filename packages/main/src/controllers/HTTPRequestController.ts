@@ -16,7 +16,7 @@ const logger = getLogger();
 
 export type HTTPRequestStatus = 'idle' | 'requesting' | 'success' | 'error';
 
-export interface HTTPRequestManagerOptions {
+export interface HTTPRequestControllerOptions {
   maxRetries?: number;
   retryDelayMin?: number;
   retryDelayMax?: number;
@@ -39,7 +39,7 @@ export const POST_PARAMS = {
   }
 } as const;
 
-export class HTTPRequestManager {
+export class HTTPRequestController {
   // Default configuration values
   private static readonly defaultMaxRetries = 3;
   private static readonly defaultRetryDelayMinMs = 1000;
@@ -60,12 +60,12 @@ export class HTTPRequestManager {
   constructor(
     private baseURL: string,
     private credential: SDKCredential,
-    options: HTTPRequestManagerOptions = {}
+    options: HTTPRequestControllerOptions = {}
   ) {
-    this.maxRetries = options.maxRetries ?? HTTPRequestManager.defaultMaxRetries;
-    this.retryDelayMin = options.retryDelayMin ?? HTTPRequestManager.defaultRetryDelayMinMs;
-    this.retryDelayMax = options.retryDelayMax ?? HTTPRequestManager.defaultRetryDelayMaxMs;
-    this.requestTimeout = options.requestTimeout ?? HTTPRequestManager.defaultRequestTimeoutMs;
+    this.maxRetries = options.maxRetries ?? HTTPRequestController.defaultMaxRetries;
+    this.retryDelayMin = options.retryDelayMin ?? HTTPRequestController.defaultRetryDelayMinMs;
+    this.retryDelayMax = options.retryDelayMax ?? HTTPRequestController.defaultRetryDelayMaxMs;
+    this.requestTimeout = options.requestTimeout ?? HTTPRequestController.defaultRequestTimeoutMs;
   }
 
   public get status$(): Observable<HTTPRequestStatus> {
@@ -93,7 +93,7 @@ export class HTTPRequestManager {
       this._responses$.next(response);
       return response;
     } catch (error) {
-      logger.error('[HTTPRequestManager] Request error:', error);
+      logger.error('[HTTPRequestController] Request error:', error);
       this._status$.next('error');
       const err = error instanceof Error ? error : new Error('HTTP request failed');
       this._errors$.next(err);
@@ -131,7 +131,7 @@ export class HTTPRequestManager {
     const headers = this.buildHeaders(request.headers);
     const timeout = request.timeout ?? this.requestTimeout;
 
-    logger.debug('[HTTPRequestManager] Executing request:', {
+    logger.debug('[HTTPRequestController] Executing request:', {
       method: request.method,
       url,
       headers: Object.keys(headers).reduce((acc, key) => {
@@ -160,7 +160,7 @@ export class HTTPRequestManager {
 
       const httpResponse = await this.convertResponse(response);
 
-      logger.debug('[HTTPRequestManager] Response received:', {
+      logger.debug('[HTTPRequestController] Response received:', {
         status: response.status,
         statusText: response.statusText,
         headers: [...response.headers.entries()],
@@ -175,7 +175,7 @@ export class HTTPRequestManager {
         throw new RequestTimeoutError(`Request timeout after ${timeout}ms`);
       }
 
-      logger.error('[HTTPRequestManager] Request failed:', error);
+      logger.error('[HTTPRequestController] Request failed:', error);
       throw error;
     }
   }
@@ -202,11 +202,11 @@ export class HTTPRequestManager {
     if (this.credential.token) {
       headers.Authorization = `Bearer ${this.credential.token}`;
       logger.debug(
-        '[HTTPRequestManager] Using Bearer token auth, token length:',
+        '[HTTPRequestController] Using Bearer token auth, token length:',
         this.credential.token.length
       );
     } else {
-      logger.warn('[HTTPRequestManager] No credentials available for authentication');
+      logger.warn('[HTTPRequestController] No credentials available for authentication');
     }
 
     return headers;

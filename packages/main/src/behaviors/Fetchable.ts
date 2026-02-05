@@ -2,7 +2,7 @@ import { defer, from, shareReplay, takeUntil } from 'rxjs';
 
 import { Destroyable } from './Destroyable';
 
-import type { HTTPRequestManager } from '../managers/HTTPRequestManager';
+import type { HTTPRequestController } from '../controllers/HTTPRequestController';
 import type { Observable } from 'rxjs';
 
 export abstract class Fetchable<T = unknown> extends Destroyable {
@@ -10,7 +10,7 @@ export abstract class Fetchable<T = unknown> extends Destroyable {
 
   constructor(
     public fromPath: string,
-    protected http: HTTPRequestManager
+    protected http: HTTPRequestController
   ) {
     super();
     this.fetched$ = defer(() => from(this.fetch())).pipe(

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { HTTPRequestManager } from './HTTPRequestManager';
+import { HTTPRequestController } from './HTTPRequestController';
 import type { HTTPRequest, HTTPResponse, SDKCredential } from '../core/types/common.types';
 
 // Mock fetch function
@@ -42,8 +42,8 @@ class MockFetch {
   }
 }
 
-describe('HTTPRequestManager - Initialization', () => {
-  let manager: HTTPRequestManager;
+describe('HTTPRequestController - Initialization', () => {
+  let controller: HTTPRequestController;
   const baseURL = 'https://test.example.com';
   const credential: SDKCredential = {
     token: 'test-token-123'
@@ -54,7 +54,7 @@ describe('HTTPRequestManager - Initialization', () => {
     MockFetch.reset();
     global.fetch = MockFetch.fetch as any;
 
-    manager = new HTTPRequestManager(baseURL, credential);
+    controller = new HTTPRequestController(baseURL, credential);
   });
 
   afterEach(() => {
@@ -64,29 +64,29 @@ describe('HTTPRequestManager - Initialization', () => {
   });
 
   it('should initialize with idle status', () => {
-    expect(manager.status).toBe('idle');
+    expect(controller.status).toBe('idle');
   });
 
   it('should accept base URL and credentials', () => {
-    expect(manager).toBeDefined();
+    expect(controller).toBeDefined();
   });
 
   it('should expose status$ observable', () => {
-    expect(manager.status$).toBeDefined();
-    expect(manager.status).toBe('idle');
+    expect(controller.status$).toBeDefined();
+    expect(controller.status).toBe('idle');
   });
 
   it('should expose responses$ observable', () => {
-    expect(manager.responses$).toBeDefined();
+    expect(controller.responses$).toBeDefined();
   });
 
   it('should expose errors$ observable', () => {
-    expect(manager.errors$).toBeDefined();
+    expect(controller.errors$).toBeDefined();
   });
 });
 
-describe('HTTPRequestManager - Bearer Token Authentication', () => {
-  let manager: HTTPRequestManager;
+describe('HTTPRequestController - Bearer Token Authentication', () => {
+  let controller: HTTPRequestController;
   const baseURL = 'https://test.example.com';
   const credential: SDKCredential = {
     token: 'test-bearer-token'
@@ -97,7 +97,7 @@ describe('HTTPRequestManager - Bearer Token Authentication', () => {
     MockFetch.reset();
     global.fetch = MockFetch.fetch as any;
 
-    manager = new HTTPRequestManager(baseURL, credential);
+    controller = new HTTPRequestController(baseURL, credential);
   });
 
   afterEach(() => {
@@ -116,7 +116,7 @@ describe('HTTPRequestManager - Bearer Token Authentication', () => {
       url: '/api/test'
     };
 
-    await manager.request(request);
+    await controller.request(request);
 
     expect(MockFetch.mockImplementation).toHaveBeenCalledWith(
       'https://test.example.com/api/test',
@@ -142,7 +142,7 @@ describe('HTTPRequestManager - Bearer Token Authentication', () => {
       }
     };
 
-    await manager.request(request);
+    await controller.request(request);
 
     expect(MockFetch.mockImplementation).toHaveBeenCalledWith(
       'https://test.example.com/api/test',
@@ -157,8 +157,8 @@ describe('HTTPRequestManager - Bearer Token Authentication', () => {
   });
 });
 
-describe('HTTPRequestManager - Request Execution', () => {
-  let manager: HTTPRequestManager;
+describe('HTTPRequestController - Request Execution', () => {
+  let controller: HTTPRequestController;
   const baseURL = 'https://test.example.com';
   const credential: SDKCredential = {
     token: 'test-token'
@@ -169,7 +169,7 @@ describe('HTTPRequestManager - Request Execution', () => {
     MockFetch.reset();
     global.fetch = MockFetch.fetch as any;
 
-    manager = new HTTPRequestManager(baseURL, credential);
+    controller = new HTTPRequestController(baseURL, credential);
   });
 
   afterEach(() => {
@@ -188,7 +188,7 @@ describe('HTTPRequestManager - Request Execution', () => {
       url: '/api/users'
     };
 
-    await manager.request(request);
+    await controller.request(request);
 
     expect(MockFetch.mockImplementation).toHaveBeenCalledWith(
       'https://test.example.com/api/users',
@@ -206,7 +206,7 @@ describe('HTTPRequestManager - Request Execution', () => {
       url: 'https://other.example.com/api/data'
     };
 
-    await manager.request(request);
+    await controller.request(request);
 
     expect(MockFetch.mockImplementation).toHaveBeenCalledWith(
       'https://other.example.com/api/data',
@@ -216,11 +216,11 @@ describe('HTTPRequestManager - Request Execution', () => {
 
   it('should update status to requesting during request', async () => {
     const statuses: string[] = [];
-    manager.status$.subscribe((status) => statuses.push(status));
+    controller.status$.subscribe((status) => statuses.push(status));
 
     MockFetch.mockImplementation.mockImplementation(async () => {
       // Capture status during request
-      expect(manager.status).toBe('requesting');
+      expect(controller.status).toBe('requesting');
       return MockFetch.mockResponse(200, 'OK', { success: true });
     });
 
@@ -229,7 +229,7 @@ describe('HTTPRequestManager - Request Execution', () => {
       url: '/api/test'
     };
 
-    await manager.request(request);
+    await controller.request(request);
 
     expect(statuses).toContain('requesting');
   });
@@ -244,14 +244,14 @@ describe('HTTPRequestManager - Request Execution', () => {
       url: '/api/test'
     };
 
-    await manager.request(request);
+    await controller.request(request);
 
-    expect(manager.status).toBe('success');
+    expect(controller.status).toBe('success');
   });
 
   it('should emit response through responses$ observable', async () => {
     const responses: HTTPResponse[] = [];
-    manager.responses$.subscribe((response) => responses.push(response));
+    controller.responses$.subscribe((response) => responses.push(response));
 
     MockFetch.mockImplementation.mockResolvedValue(
       MockFetch.mockResponse(200, 'OK', { data: 'test-data' })
@@ -262,7 +262,7 @@ describe('HTTPRequestManager - Request Execution', () => {
       url: '/api/test'
     };
 
-    await manager.request(request);
+    await controller.request(request);
 
     expect(responses).toHaveLength(1);
     expect(responses[0].status).toBe(200);
@@ -287,7 +287,7 @@ describe('HTTPRequestManager - Request Execution', () => {
       body: JSON.stringify({ name: 'Test User' })
     };
 
-    const response = await manager.request(request);
+    const response = await controller.request(request);
 
     expect(response.status).toBe(201);
     expect(response.statusText).toBe('Created');
@@ -306,7 +306,7 @@ describe('HTTPRequestManager - Request Execution', () => {
         url: '/api/test'
       };
 
-      await manager.request(request);
+      await controller.request(request);
 
       expect(MockFetch.mockImplementation).toHaveBeenCalledWith(
         expect.any(String),
@@ -325,7 +325,7 @@ describe('HTTPRequestManager - Request Execution', () => {
       body
     };
 
-    await manager.request(request);
+    await controller.request(request);
 
     expect(MockFetch.mockImplementation).toHaveBeenCalledWith(
       expect.any(String),
@@ -334,8 +334,8 @@ describe('HTTPRequestManager - Request Execution', () => {
   });
 });
 
-describe('HTTPRequestManager - Error Handling', () => {
-  let manager: HTTPRequestManager;
+describe('HTTPRequestController - Error Handling', () => {
+  let controller: HTTPRequestController;
   const baseURL = 'https://test.example.com';
   const credential: SDKCredential = {
     token: 'test-token'
@@ -347,7 +347,7 @@ describe('HTTPRequestManager - Error Handling', () => {
     MockFetch.reset();
     global.fetch = MockFetch.fetch as any;
 
-    manager = new HTTPRequestManager(baseURL, credential);
+    controller = new HTTPRequestController(baseURL, credential);
 
     // Suppress expected unhandled rejections during error tests
     unhandledRejectionHandler = () => {
@@ -369,7 +369,7 @@ describe('HTTPRequestManager - Error Handling', () => {
   });
 
   it('should update status to error on request failure', async () => {
-    manager = new HTTPRequestManager(baseURL, credential, {
+    controller = new HTTPRequestController(baseURL, credential, {
       maxRetries: 0 // No retries for this test
     });
 
@@ -381,21 +381,21 @@ describe('HTTPRequestManager - Error Handling', () => {
     };
 
     try {
-      await manager.request(request);
+      await controller.request(request);
     } catch (error) {
       // Expected to throw
     }
 
-    expect(manager.status).toBe('error');
+    expect(controller.status).toBe('error');
   });
 
   it('should emit errors through errors$ observable', async () => {
-    manager = new HTTPRequestManager(baseURL, credential, {
+    controller = new HTTPRequestController(baseURL, credential, {
       maxRetries: 0 // No retries for this test
     });
 
     const errors: Error[] = [];
-    manager.errors$.subscribe((error) => errors.push(error));
+    controller.errors$.subscribe((error) => errors.push(error));
 
     MockFetch.mockImplementation.mockRejectedValue(new Error('Network error'));
 
@@ -405,7 +405,7 @@ describe('HTTPRequestManager - Error Handling', () => {
     };
 
     try {
-      await manager.request(request);
+      await controller.request(request);
     } catch (error) {
       // Expected to throw
     }
@@ -415,7 +415,7 @@ describe('HTTPRequestManager - Error Handling', () => {
   });
 
   it('should throw error after all retries exhausted', async () => {
-    manager = new HTTPRequestManager(baseURL, credential, {
+    controller = new HTTPRequestController(baseURL, credential, {
       maxRetries: 2,
       retryDelayMin: 100
     });
@@ -429,7 +429,7 @@ describe('HTTPRequestManager - Error Handling', () => {
       url: '/api/test'
     };
 
-    const promise = manager.request(request);
+    const promise = controller.request(request);
 
     // Advance through retries
     await vi.advanceTimersByTimeAsync(100); // First retry
@@ -448,15 +448,15 @@ describe('HTTPRequestManager - Error Handling', () => {
       url: '/api/test'
     };
 
-    const response = await manager.request(request);
+    const response = await controller.request(request);
 
     expect(response.status).toBe(404);
     expect(response.ok).toBe(false);
   });
 });
 
-describe('HTTPRequestManager - Retry Logic', () => {
-  let manager: HTTPRequestManager;
+describe('HTTPRequestController - Retry Logic', () => {
+  let controller: HTTPRequestController;
   const baseURL = 'https://test.example.com';
   const credential: SDKCredential = {
     token: 'test-token'
@@ -488,7 +488,7 @@ describe('HTTPRequestManager - Retry Logic', () => {
   });
 
   it('should retry failed requests up to maxRetries', async () => {
-    manager = new HTTPRequestManager(baseURL, credential, {
+    controller = new HTTPRequestController(baseURL, credential, {
       maxRetries: 3,
       retryDelayMin: 100,
       retryDelayMax: 1000
@@ -508,7 +508,7 @@ describe('HTTPRequestManager - Retry Logic', () => {
       url: '/api/test'
     };
 
-    const promise = manager.request(request);
+    const promise = controller.request(request);
 
     // Calculate expected variation: (1000 - 100) / max(3 - 1, 1) = 450
     // Delays: 100ms, 550ms, 1000ms (but we only need 2 retries)
@@ -522,7 +522,7 @@ describe('HTTPRequestManager - Retry Logic', () => {
   });
 
   it('should use increasing delay for retries', async () => {
-    manager = new HTTPRequestManager(baseURL, credential, {
+    controller = new HTTPRequestController(baseURL, credential, {
       maxRetries: 3,
       retryDelayMin: 100,
       retryDelayMax: 10000
@@ -537,7 +537,7 @@ describe('HTTPRequestManager - Retry Logic', () => {
       url: '/api/test'
     };
 
-    const promise = manager.request(request);
+    const promise = controller.request(request);
 
     // Calculate expected variation: (10000 - 100) / max(3 - 1, 1) = 4950
     // maxRetries=3 means: 1 initial + 2 retries = 3 total attempts
@@ -551,7 +551,7 @@ describe('HTTPRequestManager - Retry Logic', () => {
   });
 
   it('should cap retry delay at retryDelayMax', async () => {
-    manager = new HTTPRequestManager(baseURL, credential, {
+    controller = new HTTPRequestController(baseURL, credential, {
       maxRetries: 5,
       retryDelayMin: 100,
       retryDelayMax: 500
@@ -566,7 +566,7 @@ describe('HTTPRequestManager - Retry Logic', () => {
       url: '/api/test'
     };
 
-    const promise = manager.request(request);
+    const promise = controller.request(request);
 
     // Calculate expected variation: (500 - 100) / max(5 - 1, 1) = 100
     // maxRetries=5 means: 1 initial + 4 retries = 5 total attempts
@@ -582,7 +582,7 @@ describe('HTTPRequestManager - Retry Logic', () => {
   });
 
   it('should not retry if maxRetries is 0', async () => {
-    manager = new HTTPRequestManager(baseURL, credential, {
+    controller = new HTTPRequestController(baseURL, credential, {
       maxRetries: 0
     });
 
@@ -594,7 +594,7 @@ describe('HTTPRequestManager - Retry Logic', () => {
     };
 
     try {
-      await manager.request(request);
+      await controller.request(request);
     } catch (error) {
       // Expected to throw
     }
@@ -603,7 +603,7 @@ describe('HTTPRequestManager - Retry Logic', () => {
   });
 
   it('should succeed on first retry if request succeeds', async () => {
-    manager = new HTTPRequestManager(baseURL, credential, {
+    controller = new HTTPRequestController(baseURL, credential, {
       maxRetries: 3,
       retryDelayMin: 100
     });
@@ -622,7 +622,7 @@ describe('HTTPRequestManager - Retry Logic', () => {
       url: '/api/test'
     };
 
-    const promise = manager.request(request);
+    const promise = controller.request(request);
 
     await vi.advanceTimersByTimeAsync(100); // First retry
 
@@ -633,7 +633,7 @@ describe('HTTPRequestManager - Retry Logic', () => {
   });
 
   it('should retry on 5xx server errors', async () => {
-    manager = new HTTPRequestManager(baseURL, credential, {
+    controller = new HTTPRequestController(baseURL, credential, {
       maxRetries: 3,
       retryDelayMin: 100,
       retryDelayMax: 1000
@@ -655,7 +655,7 @@ describe('HTTPRequestManager - Retry Logic', () => {
       url: '/api/test'
     };
 
-    const promise = manager.request(request);
+    const promise = controller.request(request);
 
     // Advance through retries
     await vi.advanceTimersByTimeAsync(100); // First retry
@@ -668,7 +668,7 @@ describe('HTTPRequestManager - Retry Logic', () => {
   });
 
   it('should retry on 503 Service Unavailable', async () => {
-    manager = new HTTPRequestManager(baseURL, credential, {
+    controller = new HTTPRequestController(baseURL, credential, {
       maxRetries: 2,
       retryDelayMin: 100,
       retryDelayMax: 1000
@@ -690,7 +690,7 @@ describe('HTTPRequestManager - Retry Logic', () => {
       url: '/api/test'
     };
 
-    const promise = manager.request(request);
+    const promise = controller.request(request);
 
     await vi.advanceTimersByTimeAsync(100); // First retry
 
@@ -701,7 +701,7 @@ describe('HTTPRequestManager - Retry Logic', () => {
   });
 
   it('should NOT retry on 4xx client errors', async () => {
-    manager = new HTTPRequestManager(baseURL, credential, {
+    controller = new HTTPRequestController(baseURL, credential, {
       maxRetries: 3,
       retryDelayMin: 100
     });
@@ -719,14 +719,14 @@ describe('HTTPRequestManager - Retry Logic', () => {
       url: '/api/test'
     };
 
-    const response = await manager.request(request);
+    const response = await controller.request(request);
 
     expect(response.status).toBe(404);
     expect(callCount).toBe(1); // Only the initial attempt, no retries
   });
 
   it('should NOT retry on 401 Unauthorized', async () => {
-    manager = new HTTPRequestManager(baseURL, credential, {
+    controller = new HTTPRequestController(baseURL, credential, {
       maxRetries: 3,
       retryDelayMin: 100
     });
@@ -744,14 +744,14 @@ describe('HTTPRequestManager - Retry Logic', () => {
       url: '/api/test'
     };
 
-    const response = await manager.request(request);
+    const response = await controller.request(request);
 
     expect(response.status).toBe(401);
     expect(callCount).toBe(1); // Only the initial attempt, no retries
   });
 
   it('should return 5xx error after exhausting retries', async () => {
-    manager = new HTTPRequestManager(baseURL, credential, {
+    controller = new HTTPRequestController(baseURL, credential, {
       maxRetries: 2,
       retryDelayMin: 100,
       retryDelayMax: 500
@@ -768,7 +768,7 @@ describe('HTTPRequestManager - Retry Logic', () => {
       url: '/api/test'
     };
 
-    const promise = manager.request(request);
+    const promise = controller.request(request);
 
     // Calculate expected variation: (500 - 100) / max(2 - 1, 1) = 400
     // maxRetries=2 means: 1 initial + 1 retry = 2 total attempts
@@ -783,8 +783,8 @@ describe('HTTPRequestManager - Retry Logic', () => {
   });
 });
 
-describe('HTTPRequestManager - Request Timeout', () => {
-  let manager: HTTPRequestManager;
+describe('HTTPRequestController - Request Timeout', () => {
+  let controller: HTTPRequestController;
   const baseURL = 'https://test.example.com';
   const credential: SDKCredential = {
     token: 'test-token'
@@ -796,7 +796,7 @@ describe('HTTPRequestManager - Request Timeout', () => {
     MockFetch.reset();
     global.fetch = MockFetch.fetch as any;
 
-    manager = new HTTPRequestManager(baseURL, credential, {
+    controller = new HTTPRequestController(baseURL, credential, {
       requestTimeout: 100 // Shorter timeout for faster tests
     });
   });
@@ -828,14 +828,14 @@ describe('HTTPRequestManager - Request Timeout', () => {
       url: '/api/test'
     };
 
-    const response = await manager.request(request);
+    const response = await controller.request(request);
 
     expect(response.status).toBe(200);
   });
 });
 
-describe('HTTPRequestManager - Concurrent Requests', () => {
-  let manager: HTTPRequestManager;
+describe('HTTPRequestController - Concurrent Requests', () => {
+  let controller: HTTPRequestController;
   const baseURL = 'https://test.example.com';
   const credential: SDKCredential = {
     token: 'test-token'
@@ -846,7 +846,7 @@ describe('HTTPRequestManager - Concurrent Requests', () => {
     MockFetch.reset();
     global.fetch = MockFetch.fetch as any;
 
-    manager = new HTTPRequestManager(baseURL, credential);
+    controller = new HTTPRequestController(baseURL, credential);
   });
 
   afterEach(() => {
@@ -861,9 +861,9 @@ describe('HTTPRequestManager - Concurrent Requests', () => {
     });
 
     const requests = [
-      manager.request({ method: 'GET', url: '/api/1' }),
-      manager.request({ method: 'GET', url: '/api/2' }),
-      manager.request({ method: 'GET', url: '/api/3' })
+      controller.request({ method: 'GET', url: '/api/1' }),
+      controller.request({ method: 'GET', url: '/api/2' }),
+      controller.request({ method: 'GET', url: '/api/3' })
     ];
 
     const responses = await Promise.all(requests);
@@ -874,14 +874,14 @@ describe('HTTPRequestManager - Concurrent Requests', () => {
 
   it('should emit all responses through responses$ observable', async () => {
     const responses: HTTPResponse[] = [];
-    manager.responses$.subscribe((response) => responses.push(response));
+    controller.responses$.subscribe((response) => responses.push(response));
 
     MockFetch.mockImplementation.mockResolvedValue(MockFetch.mockResponse(200, 'OK', {}));
 
     await Promise.all([
-      manager.request({ method: 'GET', url: '/api/1' }),
-      manager.request({ method: 'GET', url: '/api/2' }),
-      manager.request({ method: 'GET', url: '/api/3' })
+      controller.request({ method: 'GET', url: '/api/1' }),
+      controller.request({ method: 'GET', url: '/api/2' }),
+      controller.request({ method: 'GET', url: '/api/3' })
     ]);
 
     expect(responses).toHaveLength(3);

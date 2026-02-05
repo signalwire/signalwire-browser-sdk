@@ -1,5 +1,6 @@
 import type { ConversationsProvider } from './Conversations';
 import type { DeviceController } from './DeviceController';
+import type { HTTPRequestController } from '../controllers/HTTPRequestController';
 import type { Subscriber } from '../core/entities/Subscriber';
 import type {
   NodeSocketAdapter,
@@ -7,7 +8,6 @@ import type {
   WebSocketAdapter
 } from '../core/types/common.types';
 import type { Storage } from '../dependencies/interfaces';
-import type { HTTPRequestManager } from '../managers/HTTPRequestManager';
 import type { StorageManager } from '../managers/StorageManager';
 
 /**
@@ -18,7 +18,7 @@ export interface Dependency {
   readonly subscriberId: string;
   subscriber: Subscriber;
   readonly storage: StorageManager;
-  readonly http: HTTPRequestManager;
+  readonly http: HTTPRequestController;
   conversationManager: ConversationsProvider;
   WebSocket: WebSocketAdapter | NodeSocketAdapter;
   readonly deviceController: DeviceController;

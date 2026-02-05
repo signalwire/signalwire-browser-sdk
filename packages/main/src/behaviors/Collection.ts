@@ -13,7 +13,7 @@ import {
 } from 'rxjs';
 
 import { Destroyable } from './Destroyable';
-import { GET_PARAMS } from '../managers/HTTPRequestManager';
+import { GET_PARAMS } from '../controllers/HTTPRequestController';
 import { getLogger } from '../utils/logger';
 
 import type {
@@ -22,7 +22,7 @@ import type {
   FetchController,
   Collection
 } from './types/collection.types';
-import type { HTTPRequestManager } from '../managers/HTTPRequestManager';
+import type { HTTPRequestController } from '../controllers/HTTPRequestController';
 import type { Observable, Subscription } from 'rxjs';
 
 const logger = getLogger();
@@ -36,7 +36,7 @@ export class Fetcher<T extends Entity = Entity> implements FetchController<Entit
   constructor(
     protected endpoint: string,
     params: string,
-    protected http: HTTPRequestManager
+    protected http: HTTPRequestController
   ) {
     this.nextUrl = `${this.endpoint}?${params}`;
   }
