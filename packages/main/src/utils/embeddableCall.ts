@@ -1,4 +1,4 @@
-import { SubscriberClient } from '../browser-entry';
+import { SubscriberClient } from '../clients/SubscriberClient';
 import { DependencyError } from '../core/errors';
 import { EmbedTokenCredentialProvider } from '../dependencies/EmbedTokenCredentialProvider';
 
