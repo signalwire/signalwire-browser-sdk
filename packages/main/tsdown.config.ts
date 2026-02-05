@@ -1,4 +1,5 @@
 import { defineConfig } from 'tsdown';
+import pkg from './package.json' with { type: 'json' };
 
 export default defineConfig({
   entry: ['src/index.ts'],
@@ -10,6 +11,9 @@ export default defineConfig({
   minify: process.env.NODE_ENV === 'production',
   treeshake: true,
   external: ['rxjs', 'rxjs/operators'],
+  define: {
+    __VERSION__: JSON.stringify(pkg.version),
+  },
   esbuildOptions(options) {
     options.target = 'es2020';
   },

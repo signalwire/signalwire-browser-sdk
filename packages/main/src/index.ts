@@ -86,3 +86,45 @@ export type { SDKCredential, WebSocketAdapter, NodeSocketAdapter } from './core/
 // - Internal utilities and helpers
 // - RPC Messages and protocol internals
 // ============================================================================
+
+// ============================================================================
+// Library Ready Event (for async/dynamic script loading)
+// ============================================================================
+
+declare const __VERSION__: string;
+
+/**
+ * Library version from package.json, injected at build time.
+ */
+export const version: string = __VERSION__;
+
+/**
+ * Flag indicating the library has been loaded and is ready to use.
+ * For UMD builds: `window.SignalWire.ready`
+ * For ES modules: `import { ready } from '@signalwire/signalwire-js'`
+ */
+export const ready: boolean = true;
+
+/**
+ * Emits 'signalwire:js:ready' event when the library is loaded.
+ * 
+ * Scripts that might load BEFORE the library (check flag first):
+ *    ```js
+ *    if (window.SignalWire?.ready) {
+ *      // Library already loaded, use it directly
+ *      initApp();
+ *    } else {
+ *      window.addEventListener('signalwire:js:ready', () => initApp());
+ *    }
+ *    ```
+ */
+const emitReadyEvent = (): void => {
+  if (typeof window !== 'undefined') {
+    const event = new CustomEvent('signalwire:js:ready', {
+      detail: { version: __VERSION__ }
+    });
+    window.dispatchEvent(event);
+  }
+};
+
+emitReadyEvent();

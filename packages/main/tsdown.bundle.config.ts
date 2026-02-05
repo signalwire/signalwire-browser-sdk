@@ -1,4 +1,5 @@
 import { defineConfig } from 'tsdown';
+import pkg from './package.json' with { type: 'json' };
 
 /**
  * Bundled browser distribution configuration
@@ -38,6 +39,10 @@ export default defineConfig({
 
   // UMD-specific: Global name for window.SignalWire
   globalName: 'SignalWire',
+
+  define: {
+    __VERSION__: JSON.stringify(pkg.version),
+  },
 
   esbuildOptions(options) {
     options.target = 'es2020'; // Modern browser target
