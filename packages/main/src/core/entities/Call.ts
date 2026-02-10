@@ -25,7 +25,13 @@ import type { Participant, SelfParticipant } from './Participant';
 import type { ClientSession } from '../../interfaces/ClientSession';
 import type { DeviceController } from '../../interfaces/DeviceController';
 import type { JSONRPCParams } from '../RPCMessages';
-import type { CallStatus, CallOptions, CallManager, CallParticipant } from './types/call.types';
+import type {
+  CallStatus,
+  CallOptions,
+  CallManager,
+  CallParticipant,
+  CallSelfParticipant
+} from './types/call.types';
 import type { WebRTCVerto } from '../../interfaces/WebRTCVerto';
 import type { CallEventsManager } from '../../managers/CallEventsManager';
 import type { JSONRPCRequest, JSONRPCResponse } from '../RPCMessages/types/base';
@@ -168,11 +174,11 @@ export class WebRTCCall extends Destroyable implements CallManager {
     return this.callEventsManager.capabilities;
   }
 
-  public get participants(): Participant[] {
+  public get participants(): CallParticipant[] {
     return Array.from(this.participantsMap.values());
   }
 
-  public get self(): SelfParticipant | null {
+  public get self(): CallSelfParticipant | null {
     return this.callEventsManager.self;
   }
 
@@ -267,10 +273,10 @@ export class WebRTCCall extends Destroyable implements CallManager {
   public get status$(): Observable<CallStatus> {
     return merge(this._status$.asObservable(), this.vertoManager.signalingStatus$);
   }
-  public get participants$(): Observable<Participant[]> {
+  public get participants$(): Observable<CallParticipant[]> {
     return this.callEventsManager.participants$;
   }
-  public get self$(): Observable<SelfParticipant> {
+  public get self$(): Observable<CallSelfParticipant> {
     return this.callEventsManager.self$;
   }
   public get recording$(): Observable<boolean> {

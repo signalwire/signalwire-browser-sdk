@@ -10,34 +10,34 @@
  * ```
  */
 
-import { LitElement, html, css } from 'lit'
-import { customElement, property, state } from 'lit/decorators.js'
-import { Subscription } from 'rxjs'
-import type { Observable } from 'rxjs'
+import { LitElement, html, css } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import { Subscription } from 'rxjs';
+import type { Observable } from 'rxjs';
 
 /**
  * Address type from SDK
  */
 export interface Address {
-  id: string
-  name: string
-  displayName?: string
-  type?: 'room' | 'person'
+  id: string;
+  name: string;
+  displayName?: string;
+  type?: 'room' | 'person';
   channels?: {
-    audio?: boolean
-    video?: boolean
-    messaging?: boolean
-  }
+    audio?: boolean;
+    video?: boolean;
+    messaging?: boolean;
+  };
 }
 
 /**
  * Directory interface for component
  */
 export interface DirectoryService {
-  addresses$: Observable<Address[]>
-  loading$?: Observable<boolean>
-  hasMore$?: Observable<boolean>
-  loadMore?(): Promise<void>
+  addresses$: Observable<Address[]>;
+  loading$?: Observable<boolean>;
+  hasMore$?: Observable<boolean>;
+  loadMore?(): Promise<void>;
 }
 
 @customElement('sw-directory')
@@ -69,7 +69,7 @@ export class DirectoryComponent extends LitElement {
     }
 
     /* Dark mode support */
-    :host([data-theme="dark"]) {
+    :host([data-theme='dark']) {
       --sw-color-text: #f9fafb;
       --sw-color-text-muted: #9ca3af;
       --sw-color-background: #1f2937;
@@ -79,7 +79,7 @@ export class DirectoryComponent extends LitElement {
     }
 
     @media (prefers-color-scheme: dark) {
-      :host(:not([data-theme="light"])) {
+      :host(:not([data-theme='light'])) {
         --sw-color-text: #f9fafb;
         --sw-color-text-muted: #9ca3af;
         --sw-color-background: #1f2937;
@@ -223,7 +223,8 @@ export class DirectoryComponent extends LitElement {
       color: var(--sw-color-success);
     }
 
-    .loading, .empty {
+    .loading,
+    .empty {
       display: flex;
       align-items: center;
       justify-content: center;
@@ -288,163 +289,167 @@ export class DirectoryComponent extends LitElement {
       width: 18px;
       height: 18px;
     }
-  `
+  `;
 
   /**
    * Directory service with addresses$ observable
    */
   @property({ type: Object })
-  directory: DirectoryService | null = null
+  directory: DirectoryService | null = null;
 
   /**
    * Currently selected address
    */
   @state()
-  private selectedAddress: Address | null = null
+  private selectedAddress: Address | null = null;
 
   /**
    * Search filter query
    */
   @state()
-  private searchQuery: string = ''
+  private searchQuery: string = '';
 
   /**
    * List of addresses from directory
    */
   @state()
-  private addresses: Address[] = []
+  private addresses: Address[] = [];
 
   /**
    * Loading state
    */
   @state()
-  private loading: boolean = false
+  private loading: boolean = false;
 
   /**
    * Has more addresses to load
    */
   @state()
-  private hasMore: boolean = false
+  private hasMore: boolean = false;
 
   /**
    * RxJS subscriptions for cleanup
    */
-  private subscriptions: Subscription[] = []
+  private subscriptions: Subscription[] = [];
 
   /**
    * Debounce timer for search
    */
-  private searchDebounceTimer: number | null = null
+  private searchDebounceTimer: number | null = null;
 
   /**
    * IntersectionObserver for infinite scroll
    */
-  private intersectionObserver: IntersectionObserver | null = null
+  private intersectionObserver: IntersectionObserver | null = null;
 
   /**
    * Flag to track if we're auto-loading for search
    */
   @state()
-  private isAutoLoadingForSearch: boolean = false
+  private isAutoLoadingForSearch: boolean = false;
 
   connectedCallback() {
-    super.connectedCallback()
-    this.subscribeToDirectory()
+    super.connectedCallback();
+    this.subscribeToDirectory();
   }
 
   disconnectedCallback() {
-    super.disconnectedCallback()
-    this.cleanup()
+    super.disconnectedCallback();
+    this.cleanup();
   }
 
   private subscribeToDirectory() {
-    if (!this.directory) return
+    if (!this.directory) return;
 
     // Subscribe to addresses
     if (this.directory.addresses$) {
       const addressesSub = this.directory.addresses$.subscribe((addresses) => {
-        this.addresses = addresses
-      })
-      this.subscriptions.push(addressesSub)
+        this.addresses = addresses;
+      });
+      this.subscriptions.push(addressesSub);
     }
 
     // Subscribe to loading state
     if (this.directory.loading$) {
       const loadingSub = this.directory.loading$.subscribe((loading) => {
-        this.loading = loading
-      })
-      this.subscriptions.push(loadingSub)
+        this.loading = loading;
+      });
+      this.subscriptions.push(loadingSub);
     }
 
     // Subscribe to hasMore
     if (this.directory.hasMore$) {
       const hasMoreSub = this.directory.hasMore$.subscribe((hasMore) => {
-        this.hasMore = hasMore
-      })
-      this.subscriptions.push(hasMoreSub)
+        this.hasMore = hasMore;
+      });
+      this.subscriptions.push(hasMoreSub);
     }
 
     // Load initial data
     if (this.directory.loadMore) {
-      this.directory.loadMore()
+      this.directory.loadMore();
     }
   }
 
   private cleanup() {
-    this.subscriptions.forEach((sub) => sub.unsubscribe())
-    this.subscriptions = []
+    this.subscriptions.forEach((sub) => sub.unsubscribe());
+    this.subscriptions = [];
     if (this.searchDebounceTimer) {
-      clearTimeout(this.searchDebounceTimer)
+      clearTimeout(this.searchDebounceTimer);
     }
     if (this.intersectionObserver) {
-      this.intersectionObserver.disconnect()
-      this.intersectionObserver = null
+      this.intersectionObserver.disconnect();
+      this.intersectionObserver = null;
     }
   }
 
   protected firstUpdated() {
-    this.setupInfiniteScroll()
+    this.setupInfiniteScroll();
   }
 
   private setupInfiniteScroll() {
-    const sentinel = this.shadowRoot?.querySelector('.scroll-sentinel')
-    if (!sentinel) return
+    const sentinel = this.shadowRoot?.querySelector('.scroll-sentinel');
+    if (!sentinel) return;
 
     this.intersectionObserver = new IntersectionObserver(
       (entries) => {
-        const entry = entries[0]
+        const entry = entries[0];
         if (entry?.isIntersecting && this.hasMore && !this.loading) {
-          this.handleLoadMore()
+          this.handleLoadMore();
         }
       },
       {
         root: this.shadowRoot?.querySelector('.list'),
         rootMargin: '100px',
-        threshold: 0,
+        threshold: 0
       }
-    )
+    );
 
-    this.intersectionObserver.observe(sentinel)
+    this.intersectionObserver.observe(sentinel);
   }
 
   protected updated(changedProperties: Map<string, unknown>) {
-    super.updated(changedProperties)
+    super.updated(changedProperties);
 
     // Handle directory property changes
     if (changedProperties.has('directory')) {
-      this.cleanup()
-      this.subscribeToDirectory()
+      this.cleanup();
+      this.subscribeToDirectory();
     }
 
     // Re-setup infinite scroll if needed
     if (!this.intersectionObserver) {
-      this.setupInfiniteScroll()
+      this.setupInfiniteScroll();
     }
 
     // Auto-load more when searching and no results found but more available
     // Also check when loading state changes so we can trigger subsequent loads
-    if (changedProperties.has('addresses') || changedProperties.has('searchQuery') || changedProperties.has('loading')) {
-      this.checkAutoLoadForSearch()
+    if (
+      changedProperties.has('addresses') ||
+      changedProperties.has('searchQuery') ||
+      changedProperties.has('loading')
+    ) {
+      this.checkAutoLoadForSearch();
     }
   }
 
@@ -457,53 +462,53 @@ export class DirectoryComponent extends LitElement {
       this.hasMore &&
       !this.loading
     ) {
-      this.isAutoLoadingForSearch = true
-      await this.handleLoadMore()
+      this.isAutoLoadingForSearch = true;
+      await this.handleLoadMore();
       // The updated() will be called again when addresses/loading change, continuing the loop
     } else if (this.filteredAddresses.length > 0 || !this.hasMore) {
-      this.isAutoLoadingForSearch = false
+      this.isAutoLoadingForSearch = false;
     }
   }
 
   private get filteredAddresses(): Address[] {
     if (!this.searchQuery.trim()) {
-      return this.addresses
+      return this.addresses;
     }
-    const query = this.searchQuery.toLowerCase()
+    const query = this.searchQuery.toLowerCase();
     return this.addresses.filter(
       (addr) =>
         addr.name.toLowerCase().includes(query) ||
         (addr.displayName && addr.displayName.toLowerCase().includes(query))
-    )
+    );
   }
 
   private handleSearchInput(e: Event) {
-    const input = e.target as HTMLInputElement
+    const input = e.target as HTMLInputElement;
 
     // Debounce search
     if (this.searchDebounceTimer) {
-      clearTimeout(this.searchDebounceTimer)
+      clearTimeout(this.searchDebounceTimer);
     }
 
     this.searchDebounceTimer = window.setTimeout(() => {
-      this.searchQuery = input.value
-    }, 200)
+      this.searchQuery = input.value;
+    }, 200);
   }
 
   private handleItemClick(address: Address) {
-    this.selectedAddress = address
+    this.selectedAddress = address;
 
     this.dispatchEvent(
       new CustomEvent('sw-address-select', {
         detail: { address },
         bubbles: true,
-        composed: true,
+        composed: true
       })
-    )
+    );
   }
 
   private handleItemDoubleClick(address: Address) {
-    this.handleDial(address)
+    this.handleDial(address);
   }
 
   private handleDial(address: Address) {
@@ -511,14 +516,14 @@ export class DirectoryComponent extends LitElement {
       new CustomEvent('sw-dial', {
         detail: { address },
         bubbles: true,
-        composed: true,
+        composed: true
       })
-    )
+    );
   }
 
   private async handleLoadMore() {
     if (this.directory?.loadMore) {
-      await this.directory.loadMore()
+      await this.directory.loadMore();
     }
   }
 
@@ -526,29 +531,49 @@ export class DirectoryComponent extends LitElement {
     if (address.type === 'room') {
       return html`
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/>
+          <path
+            d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"
+          />
         </svg>
-      `
+      `;
     }
     return html`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+        <path
+          d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
+        />
       </svg>
-    `
+    `;
   }
 
   private renderChannelIcons(address: Address) {
-    const channels = address.channels || {}
+    const channels = address.channels || {};
     return html`
       <div class="item-channels">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="${channels.audio ? 'active' : ''}" title="Audio">
-          <path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          class="${channels.audio ? 'active' : ''}"
+          title="Audio"
+        >
+          <path
+            d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"
+          />
         </svg>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="${channels.video ? 'active' : ''}" title="Video">
-          <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          class="${channels.video ? 'active' : ''}"
+          title="Video"
+        >
+          <path
+            d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"
+          />
         </svg>
       </div>
-    `
+    `;
   }
 
   private renderLoadingIndicator() {
@@ -557,13 +582,13 @@ export class DirectoryComponent extends LitElement {
         <div class="spinner"></div>
         <span>${this.isAutoLoadingForSearch ? 'Searching...' : 'Loading more...'}</span>
       </div>
-    `
+    `;
   }
 
   render() {
-    const showInitialLoading = this.loading && this.addresses.length === 0
-    const showEmptyState = !this.loading && this.filteredAddresses.length === 0 && !this.hasMore
-    const showSearchingState = this.isAutoLoadingForSearch && this.filteredAddresses.length === 0
+    const showInitialLoading = this.loading && this.addresses.length === 0;
+    const showEmptyState = !this.loading && this.filteredAddresses.length === 0 && !this.hasMore;
+    const showSearchingState = this.isAutoLoadingForSearch && this.filteredAddresses.length === 0;
 
     return html`
       <div class="container" part="container">
@@ -581,56 +606,68 @@ export class DirectoryComponent extends LitElement {
           ${showInitialLoading
             ? html`<div class="loading">Loading...</div>`
             : showSearchingState
-            ? this.renderLoadingIndicator()
-            : showEmptyState
-            ? html`<div class="empty">No addresses found</div>`
-            : html`
-                ${this.filteredAddresses.map(
-                  (address) => html`
-                    <div
-                      class="item ${this.selectedAddress?.id === address.id ? 'selected' : ''}"
-                      part="item ${this.selectedAddress?.id === address.id ? 'item-selected' : ''}"
-                      role="option"
-                      aria-selected="${this.selectedAddress?.id === address.id}"
-                      @click=${() => this.handleItemClick(address)}
-                      @dblclick=${() => this.handleItemDoubleClick(address)}
-                    >
-                      <div class="item-icon">
-                        ${this.renderAddressIcon(address)}
-                      </div>
-                      <div class="item-content">
-                        <div class="item-name" part="item-name">${address.displayName || address.name}</div>
-                        <div class="item-type" part="item-type">${address.type || 'address'}</div>
-                      </div>
-                      ${this.renderChannelIcons(address)}
-                      <button
-                        class="dial-button"
-                        @click=${(e: Event) => {
-                          e.stopPropagation()
-                          this.handleDial(address)
-                        }}
-                        aria-label="Call ${address.displayName || address.name}"
-                      >
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M6.62 10.79c1.44 2.83 3.76 5.15 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
-                        </svg>
-                      </button>
+              ? this.renderLoadingIndicator()
+              : showEmptyState
+                ? html`<div class="empty">No addresses found</div>`
+                : html`
+                    ${this.filteredAddresses.map(
+                      (address) => html`
+                        <div
+                          class="item ${this.selectedAddress?.id === address.id ? 'selected' : ''}"
+                          part="item ${this.selectedAddress?.id === address.id
+                            ? 'item-selected'
+                            : ''}"
+                          role="option"
+                          aria-selected="${this.selectedAddress?.id === address.id}"
+                          @click=${() => this.handleItemClick(address)}
+                          @dblclick=${() => this.handleItemDoubleClick(address)}
+                        >
+                          <div class="item-icon">${this.renderAddressIcon(address)}</div>
+                          <div class="item-content">
+                            <div class="item-name" part="item-name">
+                              ${address.displayName || address.name}
+                            </div>
+                            <div class="item-type" part="item-type">
+                              ${address.type || 'address'}
+                            </div>
+                          </div>
+                          ${this.renderChannelIcons(address)}
+                          <button
+                            class="dial-button"
+                            @click=${(e: Event) => {
+                              e.stopPropagation();
+                              this.handleDial(address);
+                            }}
+                            aria-label="Call ${address.displayName || address.name}"
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              viewBox="0 0 24 24"
+                              fill="currentColor"
+                            >
+                              <path
+                                d="M6.62 10.79c1.44 2.83 3.76 5.15 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+                      `
+                    )}
+                    <!-- Scroll sentinel for infinite scroll -->
+                    <div class="scroll-sentinel">
+                      ${this.loading && !this.isAutoLoadingForSearch
+                        ? this.renderLoadingIndicator()
+                        : null}
                     </div>
-                  `
-                )}
-                <!-- Scroll sentinel for infinite scroll -->
-                <div class="scroll-sentinel">
-                  ${this.loading && !this.isAutoLoadingForSearch ? this.renderLoadingIndicator() : null}
-                </div>
-              `}
+                  `}
         </div>
       </div>
-    `
+    `;
   }
 }
 
 declare global {
   interface HTMLElementTagNameMap {
-    'sw-directory': DirectoryComponent
+    'sw-directory': DirectoryComponent;
   }
 }

@@ -13,24 +13,24 @@
  * ```
  */
 
-import { LitElement, html, css } from 'lit'
-import { customElement, property, state } from 'lit/decorators.js'
-import { Subscription } from 'rxjs'
-import type { Observable } from 'rxjs'
+import { LitElement, html, css } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import { Subscription } from 'rxjs';
+import type { Observable } from 'rxjs';
 
 /**
  * Participant interface for controls component
  */
 export interface ControlParticipant {
-  id: string
-  name$?: Observable<string>
-  audioMuted$?: Observable<boolean>
-  videoMuted$?: Observable<boolean>
-  mute?(): Promise<void>
-  unmute?(): Promise<void>
-  muteVideo?(): Promise<void>
-  unmuteVideo?(): Promise<void>
-  remove?(): Promise<void>
+  id: string;
+  name$?: Observable<string>;
+  audioMuted$?: Observable<boolean>;
+  videoMuted$?: Observable<boolean>;
+  mute?(): Promise<void>;
+  unmute?(): Promise<void>;
+  muteVideo?(): Promise<void>;
+  unmuteVideo?(): Promise<void>;
+  remove?(): Promise<void>;
 }
 
 @customElement('sw-participant-controls')
@@ -66,7 +66,7 @@ export class ParticipantControlsComponent extends LitElement {
     }
 
     /* Dark mode support */
-    :host([data-theme="dark"]) {
+    :host([data-theme='dark']) {
       --sw-color-text: #f9fafb;
       --sw-color-text-muted: #9ca3af;
       --sw-color-background: #1f2937;
@@ -76,7 +76,7 @@ export class ParticipantControlsComponent extends LitElement {
     }
 
     @media (prefers-color-scheme: dark) {
-      :host(:not([data-theme="light"])) {
+      :host(:not([data-theme='light'])) {
         --sw-color-text: #f9fafb;
         --sw-color-text-muted: #9ca3af;
         --sw-color-background: #1f2937;
@@ -231,215 +231,217 @@ export class ParticipantControlsComponent extends LitElement {
       text-align: center;
       padding: var(--sw-space-2);
     }
-  `
+  `;
 
   /**
    * Participant object to control
    */
   @property({ attribute: false })
-  participant: ControlParticipant | null = null
+  participant: ControlParticipant | null = null;
 
   /**
    * Available capabilities (actions user can perform)
    */
   @property({ attribute: false })
-  capabilities: string[] = []
+  capabilities: string[] = [];
 
   /**
    * Whether to show volume slider
    */
   @property({ type: Boolean, attribute: 'show-volume' })
-  showVolume: boolean = false
+  showVolume: boolean = false;
 
   /**
    * Whether to show pin/spotlight button
    */
   @property({ type: Boolean, attribute: 'show-pin' })
-  showPin: boolean = false
+  showPin: boolean = false;
 
   /**
    * Current volume (0-100)
    */
   @state()
-  private volume: number = 100
+  private volume: number = 100;
 
   /**
    * Participant name
    */
   @state()
-  private participantName: string = 'Participant'
+  private participantName: string = 'Participant';
 
   /**
    * Audio mute state
    */
   @state()
-  private audioMuted: boolean = false
+  private audioMuted: boolean = false;
 
   /**
    * Video mute state
    */
   @state()
-  private videoMuted: boolean = false
+  private videoMuted: boolean = false;
 
   /**
    * Is pinned/spotlighted
    */
   @state()
-  private isPinned: boolean = false
+  private isPinned: boolean = false;
 
   /**
    * RxJS subscriptions for cleanup
    */
-  private subscriptions: Subscription[] = []
+  private subscriptions: Subscription[] = [];
 
   connectedCallback() {
-    super.connectedCallback()
-    this.subscribeToParticipant()
+    super.connectedCallback();
+    this.subscribeToParticipant();
   }
 
   disconnectedCallback() {
-    super.disconnectedCallback()
-    this.cleanup()
+    super.disconnectedCallback();
+    this.cleanup();
   }
 
   updated(changedProperties: Map<string, unknown>) {
     if (changedProperties.has('participant')) {
-      this.cleanup()
-      this.subscribeToParticipant()
+      this.cleanup();
+      this.subscribeToParticipant();
     }
   }
 
   private subscribeToParticipant() {
-    if (!this.participant) return
+    if (!this.participant) return;
 
     if (this.participant.name$) {
       const nameSub = this.participant.name$.subscribe((name) => {
-        this.participantName = name
-      })
-      this.subscriptions.push(nameSub)
+        this.participantName = name;
+      });
+      this.subscriptions.push(nameSub);
     }
 
     if (this.participant.audioMuted$) {
       const audioSub = this.participant.audioMuted$.subscribe((muted) => {
-        this.audioMuted = muted
-      })
-      this.subscriptions.push(audioSub)
+        this.audioMuted = muted;
+      });
+      this.subscriptions.push(audioSub);
     }
 
     if (this.participant.videoMuted$) {
       const videoSub = this.participant.videoMuted$.subscribe((muted) => {
-        this.videoMuted = muted
-      })
-      this.subscriptions.push(videoSub)
+        this.videoMuted = muted;
+      });
+      this.subscriptions.push(videoSub);
     }
   }
 
   private cleanup() {
-    this.subscriptions.forEach((sub) => sub.unsubscribe())
-    this.subscriptions = []
+    this.subscriptions.forEach((sub) => sub.unsubscribe());
+    this.subscriptions = [];
   }
 
   private get canMuteAudio(): boolean {
-    return this.capabilities.includes('memberMuteAudio')
+    return this.capabilities.includes('memberMuteAudio');
   }
 
   private get canMuteVideo(): boolean {
-    return this.capabilities.includes('memberMuteVideo')
+    return this.capabilities.includes('memberMuteVideo');
   }
 
   private get canRemove(): boolean {
-    return this.capabilities.includes('memberRemove')
+    return this.capabilities.includes('memberRemove');
   }
 
   private get hasAnyCapability(): boolean {
-    return this.canMuteAudio || this.canMuteVideo || this.canRemove || this.showVolume || this.showPin
+    return (
+      this.canMuteAudio || this.canMuteVideo || this.canRemove || this.showVolume || this.showPin
+    );
   }
 
   private async handleToggleAudioMute() {
-    if (!this.participant) return
+    if (!this.participant) return;
 
     try {
       if (this.audioMuted && this.participant.unmute) {
-        await this.participant.unmute()
+        await this.participant.unmute();
       } else if (!this.audioMuted && this.participant.mute) {
-        await this.participant.mute()
+        await this.participant.mute();
       }
 
       this.dispatchEvent(
         new CustomEvent('sw-participant-mute-audio', {
           detail: { participant: this.participant, muted: !this.audioMuted },
           bubbles: true,
-          composed: true,
+          composed: true
         })
-      )
+      );
     } catch (error) {
-      console.error('Failed to toggle audio mute:', error)
+      console.error('Failed to toggle audio mute:', error);
     }
   }
 
   private async handleToggleVideoMute() {
-    if (!this.participant) return
+    if (!this.participant) return;
 
     try {
       if (this.videoMuted && this.participant.unmuteVideo) {
-        await this.participant.unmuteVideo()
+        await this.participant.unmuteVideo();
       } else if (!this.videoMuted && this.participant.muteVideo) {
-        await this.participant.muteVideo()
+        await this.participant.muteVideo();
       }
 
       this.dispatchEvent(
         new CustomEvent('sw-participant-mute-video', {
           detail: { participant: this.participant, muted: !this.videoMuted },
           bubbles: true,
-          composed: true,
+          composed: true
         })
-      )
+      );
     } catch (error) {
-      console.error('Failed to toggle video mute:', error)
+      console.error('Failed to toggle video mute:', error);
     }
   }
 
   private async handleRemove() {
-    if (!this.participant?.remove) return
+    if (!this.participant?.remove) return;
 
     try {
-      await this.participant.remove()
+      await this.participant.remove();
 
       this.dispatchEvent(
         new CustomEvent('sw-participant-remove', {
           detail: { participant: this.participant },
           bubbles: true,
-          composed: true,
+          composed: true
         })
-      )
+      );
     } catch (error) {
-      console.error('Failed to remove participant:', error)
+      console.error('Failed to remove participant:', error);
     }
   }
 
   private handleVolumeChange(e: Event) {
-    const input = e.target as HTMLInputElement
-    this.volume = parseInt(input.value, 10)
+    const input = e.target as HTMLInputElement;
+    this.volume = parseInt(input.value, 10);
 
     this.dispatchEvent(
       new CustomEvent('sw-participant-volume', {
         detail: { participant: this.participant, volume: this.volume },
         bubbles: true,
-        composed: true,
+        composed: true
       })
-    )
+    );
   }
 
   private handleTogglePin() {
-    this.isPinned = !this.isPinned
+    this.isPinned = !this.isPinned;
 
     this.dispatchEvent(
       new CustomEvent('sw-participant-pin', {
         detail: { participant: this.participant, pinned: this.isPinned },
         bubbles: true,
-        composed: true,
+        composed: true
       })
-    )
+    );
   }
 
   render() {
@@ -453,7 +455,6 @@ export class ParticipantControlsComponent extends LitElement {
           ${!this.hasAnyCapability
             ? html`<div class="no-actions">No actions available</div>`
             : null}
-
           ${this.canMuteAudio
             ? html`
                 <button
@@ -463,17 +464,28 @@ export class ParticipantControlsComponent extends LitElement {
                   aria-label="${this.audioMuted ? 'Unmute audio' : 'Mute audio'}"
                 >
                   ${this.audioMuted
-                    ? html`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+                    ? html`<svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                      >
+                        <path
+                          d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"
+                        />
                       </svg>`
-                    : html`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+                    : html`<svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                      >
+                        <path
+                          d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"
+                        />
                       </svg>`}
                   ${this.audioMuted ? 'Unmute' : 'Mute'}
                 </button>
               `
             : null}
-
           ${this.canMuteVideo
             ? html`
                 <button
@@ -483,23 +495,36 @@ export class ParticipantControlsComponent extends LitElement {
                   aria-label="${this.videoMuted ? 'Unmute video' : 'Mute video'}"
                 >
                   ${this.videoMuted
-                    ? html`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M21 6.5l-4 4V7c0-.55-.45-1-1-1H9.82L21 17.18V6.5zM3.27 2L2 3.27 4.73 6H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.21 0 .39-.08.54-.18L19.73 21 21 19.73 3.27 2z"/>
+                    ? html`<svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                      >
+                        <path
+                          d="M21 6.5l-4 4V7c0-.55-.45-1-1-1H9.82L21 17.18V6.5zM3.27 2L2 3.27 4.73 6H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.21 0 .39-.08.54-.18L19.73 21 21 19.73 3.27 2z"
+                        />
                       </svg>`
-                    : html`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/>
+                    : html`<svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                      >
+                        <path
+                          d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"
+                        />
                       </svg>`}
                   ${this.videoMuted ? 'Enable video' : 'Disable video'}
                 </button>
               `
             : null}
-
           ${this.showVolume
             ? html`
                 <div class="volume-control" part="slider">
                   <label class="volume-label">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
+                      <path
+                        d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"
+                      />
                     </svg>
                     Volume: ${this.volume}%
                   </label>
@@ -515,7 +540,6 @@ export class ParticipantControlsComponent extends LitElement {
                 </div>
               `
             : null}
-
           ${this.showPin
             ? html`
                 <button
@@ -526,13 +550,12 @@ export class ParticipantControlsComponent extends LitElement {
                   aria-pressed="${this.isPinned}"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/>
+                    <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
                   </svg>
                   ${this.isPinned ? 'Unpin' : 'Pin'}
                 </button>
               `
             : null}
-
           ${this.canRemove
             ? html`
                 <button
@@ -542,7 +565,9 @@ export class ParticipantControlsComponent extends LitElement {
                   aria-label="Remove participant"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+                    <path
+                      d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                    />
                   </svg>
                   Remove
                 </button>
@@ -550,12 +575,12 @@ export class ParticipantControlsComponent extends LitElement {
             : null}
         </div>
       </div>
-    `
+    `;
   }
 }
 
 declare global {
   interface HTMLElementTagNameMap {
-    'sw-participant-controls': ParticipantControlsComponent
+    'sw-participant-controls': ParticipantControlsComponent;
   }
 }

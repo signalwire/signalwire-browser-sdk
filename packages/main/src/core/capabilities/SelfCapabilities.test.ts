@@ -61,7 +61,15 @@ describe('SelfCapabilities', () => {
 
   describe('call-level capability getters', () => {
     beforeEach(() => {
-      capabilities.updateFromRaw(['end', 'device', 'screenshare', 'layout', 'digit', 'vmuted', 'lock']);
+      capabilities.updateFromRaw([
+        'end',
+        'device',
+        'screenshare',
+        'layout',
+        'digit',
+        'vmuted',
+        'lock'
+      ]);
     });
 
     it('should return end capability', () => {
@@ -228,9 +236,7 @@ describe('SelfCapabilities', () => {
 
     it('should emit on self$ when self capability changes', async () => {
       const values: boolean[] = [];
-      const subscription = capabilities.selfMuteAudio$.subscribe((value) =>
-        values.push(value.on)
-      );
+      const subscription = capabilities.selfMuteAudio$.subscribe((value) => values.push(value.on));
 
       capabilities.updateFromRaw(['self.mute.audio.on']);
       capabilities.updateFromRaw(['self.mute.audio']);

@@ -26,22 +26,80 @@ import type { Observable } from 'rxjs';
 
 /**
  * Base participant interface for call participants
- * Defines the minimal contract for participant objects exposed by Call
+ * Defines the full public contract for participant objects exposed by Call
  */
 export interface CallParticipant {
   readonly id: string;
+
+  // Observable state
   readonly name$: Observable<string>;
-  readonly name?: string;
   readonly type$: Observable<string>;
-  readonly audioMuted$: Observable<boolean>;
-  readonly audioMuted?: boolean;
-  readonly videoMuted$: Observable<boolean>;
-  readonly videoMuted?: boolean;
-  readonly visible$: Observable<boolean>;
-  readonly deaf$: Observable<boolean>;
   readonly handraised$: Observable<boolean>;
+  readonly visible$: Observable<boolean>;
+  readonly audioMuted$: Observable<boolean>;
+  readonly videoMuted$: Observable<boolean>;
+  readonly deaf$: Observable<boolean>;
+  readonly inputVolume$: Observable<number>;
+  readonly outputVolume$: Observable<number>;
+  readonly inputSensitivity$: Observable<number>;
+  readonly echoCancellation$: Observable<boolean>;
+  readonly autoGain$: Observable<boolean>;
+  readonly noiseSuppression$: Observable<boolean>;
+  readonly lowbitrate$: Observable<boolean>;
+  readonly denoise$: Observable<boolean>;
+  readonly meta$: Observable<Record<string, unknown>>;
+  readonly subscriberId$: Observable<string>;
+  readonly addressId$: Observable<string>;
+  readonly nodeId$: Observable<string>;
   readonly isTalking$: Observable<boolean>;
   readonly position$: Observable<LayoutLayer | undefined>;
+
+  // Sync getters
+  readonly name: string | undefined;
+  readonly type: string | undefined;
+  readonly handraised: boolean;
+  readonly visible: boolean;
+  readonly audioMuted: boolean;
+  readonly videoMuted: boolean;
+  readonly deaf: boolean;
+  readonly inputVolume: number | undefined;
+  readonly outputVolume: number | undefined;
+  readonly inputSensitivity: number | undefined;
+  readonly echoCancellation: boolean;
+  readonly autoGain: boolean;
+  readonly noiseSuppression: boolean;
+  readonly lowbitrate: boolean;
+  readonly denoise: boolean;
+  readonly meta: Record<string, unknown> | undefined;
+  readonly subscriberId: string | undefined;
+  readonly addressId: string | undefined;
+  readonly nodeId: string | undefined;
+  readonly isTalking: boolean;
+  readonly position: LayoutLayer | undefined;
+  readonly isAudience: boolean;
+
+  // Control methods
+  toggleDeaf(): Promise<void>;
+  toggleHandraise(): Promise<void>;
+  mute(): Promise<void>;
+  unmute(): Promise<void>;
+  toggleMute(): Promise<void>;
+  muteVideo(): Promise<void>;
+  unmuteVideo(): Promise<void>;
+  toggleMuteVideo(): Promise<void>;
+  toggleEchoCancellation(): Promise<void>;
+  toggleAudioInputAutoGain(): Promise<void>;
+  toggleNoiseSuppression(): Promise<void>;
+  toggleLowbitrate(): Promise<void>;
+  setAudioInputSensitivity(value: number): Promise<void>;
+  setAudioInputVolume(value: number): Promise<void>;
+  setAudioOutputVolume(value: number): Promise<void>;
+  setPosition(value: VideoPosition): Promise<void>;
+  remove(): Promise<void>;
+  end(): Promise<void>;
+  setMeta(meta: Record<string, unknown>): Promise<void>;
+  updateMeta(meta: Record<string, unknown>): Promise<void>;
+  transfer(options: Record<string, unknown>): Promise<void>;
 }
 
 /**
@@ -49,38 +107,15 @@ export interface CallParticipant {
  * Extends CallParticipant with methods for controlling the local participant
  */
 export interface CallSelfParticipant extends CallParticipant {
-  readonly screenShareStatus?: string;
-  readonly deaf?: boolean;
-  readonly handraised?: boolean;
-  readonly echoCancellation?: boolean;
-  readonly autoGain?: boolean;
-  readonly noiseSuppression?: boolean;
+  readonly screenShareStatus$: Observable<string>;
+  readonly screenShareStatus: string;
 
-  // Observable state
-  readonly inputVolume$: Observable<number>;
-  readonly outputVolume$: Observable<number>;
-  readonly inputSensitivity$: Observable<number>;
-  readonly echoCancellation$: Observable<boolean>;
-  readonly autoGain$: Observable<boolean>;
-  readonly noiseSuppression$: Observable<boolean>;
-
-  // Control methods (matching Participant class)
-  toggleMute(): Promise<void>;
-  toggleMuteVideo(): Promise<void>;
-  toggleDeaf(): Promise<void>;
-  toggleHandraise(): Promise<void>;
-  toggleEchoCancellation(): Promise<void>;
-  toggleAudioInputAutoGain(): Promise<void>;
-  toggleNoiseSuppression(): Promise<void>;
-  setAudioInputVolume(volume: number): Promise<void>;
-  setAudioOutputVolume(volume: number): Promise<void>;
-  setAudioInputSensitivity(sensitivity: number): Promise<void>;
+  // Self-only control methods
   startScreenShare(): Promise<void>;
   stopScreenShare(): Promise<void>;
   selectAudioInputDevice(device: MediaDeviceInfo): void;
   selectVideoInputDevice(device: MediaDeviceInfo): void;
-  remove(): Promise<void>;
-  end(): Promise<void>;
+  selectAudioOutputDevice(device: MediaDeviceInfo): void;
 }
 
 // =============================================================================

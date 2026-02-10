@@ -10,18 +10,18 @@
  * ```
  */
 
-import { LitElement, html, css } from 'lit'
-import { customElement, property, state } from 'lit/decorators.js'
-import { consume } from '@lit/context'
-import type { Observable } from 'rxjs'
-import { callContext } from '../context/index.js'
+import { LitElement, html, css } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import { consume } from '@lit/context';
+import type { Observable } from 'rxjs';
+import { callContext } from '../context/index.js';
 
 /**
  * Call interface for dialpad component
  */
 export interface DialpadCall {
-  sendDigits?(dtmf: string): Promise<void>
-  status$?: Observable<string>
+  sendDigits?(dtmf: string): Promise<void>;
+  status$?: Observable<string>;
 }
 
 /**
@@ -39,8 +39,8 @@ const KEYS = [
   { digit: '9', letters: 'WXYZ' },
   { digit: '*', letters: '' },
   { digit: '0', letters: '+' },
-  { digit: '#', letters: '' },
-]
+  { digit: '#', letters: '' }
+];
 
 @customElement('sw-dialpad')
 export class DialpadComponent extends LitElement {
@@ -75,7 +75,7 @@ export class DialpadComponent extends LitElement {
     }
 
     /* Dark mode support */
-    :host([data-theme="dark"]) {
+    :host([data-theme='dark']) {
       --sw-color-text: #f9fafb;
       --sw-color-text-muted: #9ca3af;
       --sw-color-border: #374151;
@@ -85,7 +85,7 @@ export class DialpadComponent extends LitElement {
     }
 
     @media (prefers-color-scheme: dark) {
-      :host(:not([data-theme="light"])) {
+      :host(:not([data-theme='light'])) {
         --sw-color-text: #f9fafb;
         --sw-color-text-muted: #9ca3af;
         --sw-color-border: #374151;
@@ -145,7 +145,9 @@ export class DialpadComponent extends LitElement {
       border-radius: var(--sw-border-radius);
       cursor: pointer;
       color: var(--sw-color-text-muted);
-      transition: background-color 0.15s ease, color 0.15s ease;
+      transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
     }
 
     .backspace-button:hover {
@@ -175,7 +177,9 @@ export class DialpadComponent extends LitElement {
       border: 1px solid var(--sw-color-border);
       border-radius: var(--sw-border-radius-full);
       cursor: pointer;
-      transition: background-color 0.1s ease, transform 0.1s ease;
+      transition:
+        background-color 0.1s ease,
+        transform 0.1s ease;
       user-select: none;
       -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
@@ -242,58 +246,58 @@ export class DialpadComponent extends LitElement {
       width: 20px;
       height: 20px;
     }
-  `
+  `;
 
   /**
    * Call object with sendDigits method
    */
   @property({ attribute: false })
-  call: DialpadCall | null = null
+  call: DialpadCall | null = null;
 
   /**
    * Call from context (if nested in sw-call-media)
    */
   @consume({ context: callContext, subscribe: true })
   @state()
-  private contextCall?: DialpadCall
+  private contextCall?: DialpadCall;
 
   /**
    * Current digits entered
    */
   @state()
-  private digits: string = ''
+  private digits: string = '';
 
   /**
    * Currently pressed key (for visual feedback)
    */
   @state()
-  private pressedKey: string | null = null
+  private pressedKey: string | null = null;
 
   /**
    * Whether to show the call button
    */
   @property({ type: Boolean, attribute: 'show-call-button' })
-  showCallButton: boolean = false
+  showCallButton: boolean = false;
 
   /**
    * Placeholder text for display input
    */
   @property({ type: String })
-  placeholder: string = 'Enter number'
+  placeholder: string = 'Enter number';
 
   private get activeCall(): DialpadCall | null {
-    return this.call || this.contextCall || null
+    return this.call || this.contextCall || null;
   }
 
   private handleKeyPress(digit: string) {
-    this.digits += digit
-    this.pressedKey = digit
+    this.digits += digit;
+    this.pressedKey = digit;
 
     // Send DTMF if call is active
     if (this.activeCall?.sendDigits) {
       this.activeCall.sendDigits(digit).catch((err) => {
-        console.error('Failed to send DTMF:', err)
-      })
+        console.error('Failed to send DTMF:', err);
+      });
     }
 
     // Dispatch event
@@ -301,26 +305,26 @@ export class DialpadComponent extends LitElement {
       new CustomEvent('sw-digit-press', {
         detail: { digit, digits: this.digits },
         bubbles: true,
-        composed: true,
+        composed: true
       })
-    )
+    );
 
     // Reset pressed state after animation
     setTimeout(() => {
-      this.pressedKey = null
-    }, 100)
+      this.pressedKey = null;
+    }, 100);
   }
 
   private handleBackspace() {
     if (this.digits.length > 0) {
-      this.digits = this.digits.slice(0, -1)
+      this.digits = this.digits.slice(0, -1);
       this.dispatchEvent(
         new CustomEvent('sw-backspace', {
           detail: { digits: this.digits },
           bubbles: true,
-          composed: true,
+          composed: true
         })
-      )
+      );
     }
   }
 
@@ -330,27 +334,27 @@ export class DialpadComponent extends LitElement {
         new CustomEvent('sw-dial', {
           detail: { digits: this.digits },
           bubbles: true,
-          composed: true,
+          composed: true
         })
-      )
+      );
     }
   }
 
   private handleInputChange(e: Event) {
-    const input = e.target as HTMLInputElement
+    const input = e.target as HTMLInputElement;
     // Only allow valid DTMF characters
-    this.digits = input.value.replace(/[^0-9*#]/g, '')
+    this.digits = input.value.replace(/[^0-9*#]/g, '');
   }
 
   private handleKeyDown(e: KeyboardEvent) {
-    const key = e.key
+    const key = e.key;
     // Handle keyboard input for digits
     if (/^[0-9*#]$/.test(key)) {
-      this.handleKeyPress(key)
+      this.handleKeyPress(key);
     } else if (key === 'Backspace') {
-      this.handleBackspace()
+      this.handleBackspace();
     } else if (key === 'Enter' && this.showCallButton) {
-      this.handleCall()
+      this.handleCall();
     }
   }
 
@@ -373,7 +377,17 @@ export class DialpadComponent extends LitElement {
             ?disabled=${this.digits.length === 0}
             aria-label="Delete last digit"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
               <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
               <line x1="18" y1="9" x2="12" y2="15"></line>
               <line x1="12" y1="9" x2="18" y2="15"></line>
@@ -407,19 +421,21 @@ export class DialpadComponent extends LitElement {
                 aria-label="Call ${this.digits}"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M6.62 10.79c1.44 2.83 3.76 5.15 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
+                  <path
+                    d="M6.62 10.79c1.44 2.83 3.76 5.15 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"
+                  />
                 </svg>
                 Call
               </button>
             `
           : null}
       </div>
-    `
+    `;
   }
 }
 
 declare global {
   interface HTMLElementTagNameMap {
-    'sw-dialpad': DialpadComponent
+    'sw-dialpad': DialpadComponent;
   }
 }

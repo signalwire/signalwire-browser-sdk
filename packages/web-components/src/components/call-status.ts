@@ -10,23 +10,29 @@
  * ```
  */
 
-import { LitElement, html, css } from 'lit'
-import { customElement, property, state } from 'lit/decorators.js'
-import { consume } from '@lit/context'
-import { Subscription } from 'rxjs'
-import type { Observable } from 'rxjs'
-import { callContext } from '../context/index.js'
+import { LitElement, html, css } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import { consume } from '@lit/context';
+import { Subscription } from 'rxjs';
+import type { Observable } from 'rxjs';
+import { callContext } from '../context/index.js';
 
 /**
  * Call status types
  */
-export type CallStatus = 'idle' | 'connecting' | 'ringing' | 'connected' | 'disconnecting' | 'disconnected'
+export type CallStatus =
+  | 'idle'
+  | 'connecting'
+  | 'ringing'
+  | 'connected'
+  | 'disconnecting'
+  | 'disconnected';
 
 /**
  * Call interface for status component
  */
 export interface CallStatusCall {
-  status$: Observable<CallStatus>
+  status$: Observable<CallStatus>;
 }
 
 @customElement('sw-call-status')
@@ -57,13 +63,13 @@ export class CallStatusComponent extends LitElement {
     }
 
     /* Dark mode support */
-    :host([data-theme="dark"]) {
+    :host([data-theme='dark']) {
       --sw-color-text: #f9fafb;
       --sw-color-text-muted: #9ca3af;
     }
 
     @media (prefers-color-scheme: dark) {
-      :host(:not([data-theme="light"])) {
+      :host(:not([data-theme='light'])) {
         --sw-color-text: #f9fafb;
         --sw-color-text-muted: #9ca3af;
       }
@@ -109,7 +115,8 @@ export class CallStatusComponent extends LitElement {
     }
 
     @keyframes pulse {
-      0%, 100% {
+      0%,
+      100% {
         opacity: 1;
         transform: scale(1);
       }
@@ -154,154 +161,164 @@ export class CallStatusComponent extends LitElement {
     }
 
     @keyframes dots {
-      0%, 20% { content: ''; }
-      40% { content: '.'; }
-      60% { content: '..'; }
-      80%, 100% { content: '...'; }
+      0%,
+      20% {
+        content: '';
+      }
+      40% {
+        content: '.';
+      }
+      60% {
+        content: '..';
+      }
+      80%,
+      100% {
+        content: '...';
+      }
     }
-  `
+  `;
 
   /**
    * Call object with status$ observable
    */
   @property({ attribute: false })
-  call: CallStatusCall | null = null
+  call: CallStatusCall | null = null;
 
   /**
    * Call from context (if nested in sw-call-media)
    */
   @consume({ context: callContext, subscribe: true })
   @state()
-  private contextCall?: CallStatusCall
+  private contextCall?: CallStatusCall;
 
   /**
    * Current call status
    */
   @state()
-  private status: CallStatus = 'idle'
+  private status: CallStatus = 'idle';
 
   /**
    * Call start time for duration calculation
    */
   @state()
-  private callStartTime: number | null = null
+  private callStartTime: number | null = null;
 
   /**
    * Formatted duration string
    */
   @state()
-  private duration: string = '0:00'
+  private duration: string = '0:00';
 
   /**
    * RxJS subscriptions for cleanup
    */
-  private subscriptions: Subscription[] = []
+  private subscriptions: Subscription[] = [];
 
   /**
    * Duration timer interval
    */
-  private durationInterval: number | null = null
+  private durationInterval: number | null = null;
 
   connectedCallback() {
-    super.connectedCallback()
-    this.subscribeToCall()
+    super.connectedCallback();
+    this.subscribeToCall();
   }
 
   disconnectedCallback() {
-    super.disconnectedCallback()
-    this.cleanup()
+    super.disconnectedCallback();
+    this.cleanup();
   }
 
   updated(changedProperties: Map<string, unknown>) {
     if (changedProperties.has('call') || changedProperties.has('contextCall')) {
-      this.cleanup()
-      this.subscribeToCall()
+      this.cleanup();
+      this.subscribeToCall();
     }
   }
 
   private get activeCall(): CallStatusCall | null {
-    return this.call || this.contextCall || null
+    return this.call || this.contextCall || null;
   }
 
   private subscribeToCall() {
-    const call = this.activeCall
-    if (!call?.status$) return
+    const call = this.activeCall;
+    if (!call?.status$) return;
 
     const statusSub = call.status$.subscribe((status) => {
-      const prevStatus = this.status
-      this.status = status
+      const prevStatus = this.status;
+      this.status = status;
 
       // Start duration timer when connected
       if (status === 'connected' && prevStatus !== 'connected') {
-        this.startDurationTimer()
+        this.startDurationTimer();
       } else if (status !== 'connected') {
-        this.stopDurationTimer()
+        this.stopDurationTimer();
       }
-    })
+    });
 
-    this.subscriptions.push(statusSub)
+    this.subscriptions.push(statusSub);
   }
 
   private startDurationTimer() {
-    this.callStartTime = Date.now()
-    this.duration = '0:00'
+    this.callStartTime = Date.now();
+    this.duration = '0:00';
 
     this.durationInterval = window.setInterval(() => {
       if (this.callStartTime) {
-        const elapsed = Math.floor((Date.now() - this.callStartTime) / 1000)
-        this.duration = this.formatDuration(elapsed)
+        const elapsed = Math.floor((Date.now() - this.callStartTime) / 1000);
+        this.duration = this.formatDuration(elapsed);
       }
-    }, 1000)
+    }, 1000);
   }
 
   private stopDurationTimer() {
     if (this.durationInterval) {
-      clearInterval(this.durationInterval)
-      this.durationInterval = null
+      clearInterval(this.durationInterval);
+      this.durationInterval = null;
     }
-    this.callStartTime = null
-    this.duration = '0:00'
+    this.callStartTime = null;
+    this.duration = '0:00';
   }
 
   private formatDuration(seconds: number): string {
-    const hours = Math.floor(seconds / 3600)
-    const minutes = Math.floor((seconds % 3600) / 60)
-    const secs = seconds % 60
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
 
     if (hours > 0) {
-      return `${hours}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+      return `${hours}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
     }
-    return `${minutes}:${secs.toString().padStart(2, '0')}`
+    return `${minutes}:${secs.toString().padStart(2, '0')}`;
   }
 
   private cleanup() {
-    this.subscriptions.forEach((sub) => sub.unsubscribe())
-    this.subscriptions = []
-    this.stopDurationTimer()
+    this.subscriptions.forEach((sub) => sub.unsubscribe());
+    this.subscriptions = [];
+    this.stopDurationTimer();
   }
 
   private getStatusText(): string {
     switch (this.status) {
       case 'idle':
-        return 'Idle'
+        return 'Idle';
       case 'connecting':
-        return 'Connecting...'
+        return 'Connecting...';
       case 'ringing':
-        return 'Ringing...'
+        return 'Ringing...';
       case 'connected':
-        return 'Connected'
+        return 'Connected';
       case 'disconnecting':
-        return 'Disconnecting...'
+        return 'Disconnecting...';
       case 'disconnected':
-        return 'Disconnected'
+        return 'Disconnected';
       default:
-        return 'Unknown'
+        return 'Unknown';
     }
   }
 
   render() {
-    const statusText = this.getStatusText()
-    const showDuration = this.status === 'connected'
+    const statusText = this.getStatusText();
+    const showDuration = this.status === 'connected';
 
     return html`
       <div class="container" part="container">
@@ -318,12 +335,12 @@ export class CallStatusComponent extends LitElement {
           ? html`<span class="duration" part="duration">${this.duration}</span>`
           : null}
       </div>
-    `
+    `;
   }
 }
 
 declare global {
   interface HTMLElementTagNameMap {
-    'sw-call-status': CallStatusComponent
+    'sw-call-status': CallStatusComponent;
   }
 }

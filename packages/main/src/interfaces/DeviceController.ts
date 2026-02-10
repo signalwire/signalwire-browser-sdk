@@ -30,9 +30,9 @@ export interface DeviceController {
 
   // Methods
   deviceInfoToConstraints(deviceInfo: MediaDeviceInfo | null): MediaTrackConstraints;
-  setSelectedAudioInputDevice(device: MediaDeviceInfo | null): void;
-  setSelectedVideoInputDevice(device: MediaDeviceInfo | null): void;
-  setSelectedAudioOutputDevice(device: MediaDeviceInfo | null): void;
+  selectAudioInputDevice(device: MediaDeviceInfo | null): void;
+  selectVideoInputDevice(device: MediaDeviceInfo | null): void;
+  selectAudioOutputDevice(device: MediaDeviceInfo | null): void;
   enableDeviceMonitoring(): void;
   disableDeviceMonitoring(): void;
 
