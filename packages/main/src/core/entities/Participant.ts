@@ -8,6 +8,7 @@ import { SelfCapabilities } from '../capabilities';
 import { UnimplementedError } from '../errors';
 import { toggleDeafMethod, toggleHandraiseMethod } from '../RPCMessages/utils';
 
+import type { CallParticipant, CallSelfParticipant } from './types/call.types';
 import type { SelectDeviceOptions } from './types/participant.types';
 import type { DeviceController } from '../../interfaces/DeviceController';
 import type { VertoManager } from '../../interfaces/VertoManager';
@@ -41,7 +42,7 @@ const initialState: Partial<ParticipantState> = {};
  * and control methods for the participant. See {@link SelfParticipant} for
  * the local participant with additional device control.
  */
-export class Participant extends Destroyable {
+export class Participant extends Destroyable implements CallParticipant {
   /** Unique member ID of this participant. */
   public readonly id!: string;
   private _state$ = this.createBehaviorSubject<Partial<ParticipantState>>(initialState);
@@ -489,7 +490,7 @@ export class Participant extends Destroyable {
  * Extends {@link Participant} with screen sharing, device selection,
  * and local media stream management.
  */
-export class SelfParticipant extends Participant {
+export class SelfParticipant extends Participant implements CallSelfParticipant {
   /**
    * Capabilities for this participant.
    * Contains all capability flags as both observables and values.
@@ -588,7 +589,7 @@ export class SelfParticipant extends Participant {
 
   /** Selects the audio input device for future calls. Optionally saves as a preference. */
   public selectAudioInputDevice(device: MediaDeviceInfo, options: SelectDeviceOptions = {}): void {
-    this.deviceController.setSelectedAudioInputDevice(device);
+    this.deviceController.selectAudioInputDevice(device);
     if (options.savePreference) {
       PreferencesContainer.instance.preferredAudioInput = device;
     }
@@ -596,7 +597,7 @@ export class SelfParticipant extends Participant {
 
   /** Updates the audio input track constraints for the active call. */
   public async setAudioInputDeviceConstraints(constraints: MediaTrackConstraints): Promise<void> {
-    await this.vertoManager.updadeMediaConstraints({ audio: constraints });
+    await this.vertoManager.updateMediaConstraints({ audio: constraints });
   }
 
   /** Updates both audio and video input track constraints for the active call. */
@@ -604,12 +605,12 @@ export class SelfParticipant extends Participant {
     audio: MediaTrackConstraints;
     video: MediaTrackConstraints;
   }): Promise<void> {
-    await this.vertoManager.updadeMediaConstraints(constraints);
+    await this.vertoManager.updateMediaConstraints(constraints);
   }
 
   /** Selects the video input device for future calls. Optionally saves as a preference. */
   public selectVideoInputDevice(device: MediaDeviceInfo, options: SelectDeviceOptions = {}): void {
-    this.deviceController.setSelectedVideoInputDevice(device);
+    this.deviceController.selectVideoInputDevice(device);
     if (options.savePreference) {
       PreferencesContainer.instance.preferredVideoInput = device;
     }
@@ -617,12 +618,12 @@ export class SelfParticipant extends Participant {
 
   /** Updates the video input track constraints for the active call. */
   public async setVideoInputDeviceConstraints(constraints: MediaTrackConstraints): Promise<void> {
-    await this.vertoManager.updadeMediaConstraints({ video: constraints });
+    await this.vertoManager.updateMediaConstraints({ video: constraints });
   }
 
   /** Selects the audio output device. Optionally saves as a preference. */
   public selectAudioOutputDevice(device: MediaDeviceInfo, options: SelectDeviceOptions = {}): void {
-    this.deviceController.setSelectedAudioOutputDevice(device);
+    this.deviceController.selectAudioOutputDevice(device);
     if (options.savePreference) {
       PreferencesContainer.instance.preferredAudioOutput = device;
     }
@@ -633,7 +634,7 @@ export class SelfParticipant extends Participant {
       await super.mute();
     } catch (error) {
       logger.warn(
-        '[Participant.toggleAudioInput] Server Error while toggling audio input, proceeding with local toggle anyway',
+        '[Participant.toggleAudioInput] Server Error while muting audio input, proceeding with local toggle anyway',
         error
       );
     } finally {
@@ -646,7 +647,7 @@ export class SelfParticipant extends Participant {
       await super.unmute();
     } catch (error) {
       logger.warn(
-        '[Participant.toggleAudioInput] Server Error while toggling audio input, proceeding with local toggle anyway',
+        '[Participant.toggleAudioInput] Server Error while unmuting audio input, proceeding with local toggle anyway',
         error
       );
     } finally {
@@ -659,7 +660,7 @@ export class SelfParticipant extends Participant {
       await super.muteVideo();
     } catch (error) {
       logger.warn(
-        '[Participant.toggleAudioInput] Server Error while toggling audio input, proceeding with local toggle anyway',
+        '[Participant.toggleVideoInput] Server Error while muting video input, proceeding with local toggle anyway',
         error
       );
     } finally {
@@ -672,7 +673,7 @@ export class SelfParticipant extends Participant {
       await super.unmuteVideo();
     } catch (error) {
       logger.warn(
-        '[Participant.toggleAudioInput] Server Error while toggling audio input, proceeding with local toggle anyway',
+        '[Participant.toggleVideoInput] Server Error while unmuting video input, proceeding with local toggle anyway',
         error
       );
     } finally {

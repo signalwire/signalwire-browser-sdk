@@ -95,7 +95,7 @@ export class Address extends Destroyable {
     if (!this._state$.value) {
       throw new DependencyError('state not initialized');
     }
-    return this._state$.value.id;
+    return this._state$.value.name;
   }
 
   /** ISO timestamp of when the address was created. */

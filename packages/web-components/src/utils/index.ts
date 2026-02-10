@@ -1,2 +1,2 @@
-export * from './video.js'
-export * from './debounce.js'
+export * from './video.js';
+export * from './debounce.js';

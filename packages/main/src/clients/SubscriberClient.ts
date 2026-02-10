@@ -1,5 +1,5 @@
 import { jwtDecode } from 'jwt-decode';
-import { filter, firstValueFrom, type Observable } from 'rxjs';
+import { filter, firstValueFrom, of, switchMap, type Observable } from 'rxjs';
 
 import { Destroyable } from '../behaviors/Destroyable';
 import { DependencyContainer } from '../containers/DependencyContainer';
@@ -238,7 +238,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
         `[SubscriberClient] Failed to fetch subscriber information: ${error instanceof Error ? error.message : 'Unknown error'}. ` +
           `This usually means the subscriber token is invalid or expired.`
       );
-      throw new UnexpectedError('Error to fetching subscriber information');
+      throw new UnexpectedError('Error fetching subscriber information');
     }
 
     // Now initialize transport and session with subscriber ID available
@@ -312,6 +312,13 @@ class SubscriberClient extends Destroyable implements DeviceController {
   /** Observable that emits when the connection state changes. */
   public get isConnected$(): Observable<boolean> {
     return this._isConnected$.asObservable();
+  }
+
+  /** Observable that emits `true` when the client is both connected and authenticated. */
+  public get ready$(): Observable<boolean> {
+    return this._isConnected$.pipe(
+      switchMap((connected) => (connected ? this._clientSession.authenticated$ : of(false)))
+    );
   }
 
   /** Observable stream of errors from transport, authentication, and devices. */
@@ -447,18 +454,18 @@ class SubscriberClient extends Destroyable implements DeviceController {
   }
 
   /** Sets the preferred audio input device. */
-  public setSelectedAudioInputDevice(device: MediaDeviceInfo | null): void {
-    this._deviceController.setSelectedAudioInputDevice(device);
+  public selectAudioInputDevice(device: MediaDeviceInfo | null): void {
+    this._deviceController.selectAudioInputDevice(device);
   }
 
   /** Sets the preferred video input device. */
-  public setSelectedVideoInputDevice(device: MediaDeviceInfo | null): void {
-    this._deviceController.setSelectedVideoInputDevice(device);
+  public selectVideoInputDevice(device: MediaDeviceInfo | null): void {
+    this._deviceController.selectVideoInputDevice(device);
   }
 
   /** Sets the preferred audio output device. */
-  public setSelectedAudioOutputDevice(device: MediaDeviceInfo | null): void {
-    this._deviceController.setSelectedAudioOutputDevice(device);
+  public selectAudioOutputDevice(device: MediaDeviceInfo | null): void {
+    this._deviceController.selectAudioOutputDevice(device);
   }
 
   /** Starts monitoring for media device changes (connect/disconnect). */

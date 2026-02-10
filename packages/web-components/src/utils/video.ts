@@ -11,19 +11,19 @@
  * @returns A configured HTMLVideoElement
  */
 export function createVideoElement(): HTMLVideoElement {
-  const video = document.createElement('video')
-  video.muted = true
-  video.autoplay = true
-  video.playsInline = true
+  const video = document.createElement('video');
+  video.muted = true;
+  video.autoplay = true;
+  video.playsInline = true;
 
   // Prevent pause (Safari/Firefox pause on PiP, camera switch)
   video.addEventListener('pause', () => {
     video.play().catch((error) => {
-      console.error('Video Element Paused', error)
-    })
-  })
+      console.error('Video Element Paused', error);
+    });
+  });
 
-  return video
+  return video;
 }
 
 /**
@@ -36,25 +36,25 @@ export function createVideoElement(): HTMLVideoElement {
 export function waitForVideoReady(element: HTMLVideoElement): Promise<void> {
   return new Promise<void>((resolve) => {
     if (element.readyState >= HTMLMediaElement.HAVE_METADATA) {
-      resolve()
-      return
+      resolve();
+      return;
     }
 
     const onCanPlay = () => {
-      element.removeEventListener('canplay', onCanPlay)
-      element.removeEventListener('resize', onResize)
-      resolve()
-    }
+      element.removeEventListener('canplay', onCanPlay);
+      element.removeEventListener('resize', onResize);
+      resolve();
+    };
 
     const onResize = () => {
-      element.removeEventListener('canplay', onCanPlay)
-      element.removeEventListener('resize', onResize)
-      resolve()
-    }
+      element.removeEventListener('canplay', onCanPlay);
+      element.removeEventListener('resize', onResize);
+      resolve();
+    };
 
-    element.addEventListener('canplay', onCanPlay)
-    element.addEventListener('resize', onResize)
-  })
+    element.addEventListener('canplay', onCanPlay);
+    element.addEventListener('resize', onResize);
+  });
 }
 
 /**
@@ -63,11 +63,8 @@ export function waitForVideoReady(element: HTMLVideoElement): Promise<void> {
  * @param element - The video element to attach the stream to
  * @param stream - The MediaStream to attach, or null to detach
  */
-export function attachMediaStream(
-  element: HTMLVideoElement,
-  stream: MediaStream | null
-): void {
-  element.srcObject = stream
+export function attachMediaStream(element: HTMLVideoElement, stream: MediaStream | null): void {
+  element.srcObject = stream;
 }
 
 /**
@@ -77,6 +74,6 @@ export function attachMediaStream(
  */
 export function detachMediaStream(element: HTMLVideoElement): void {
   if (element.srcObject) {
-    element.srcObject = null
+    element.srcObject = null;
   }
 }

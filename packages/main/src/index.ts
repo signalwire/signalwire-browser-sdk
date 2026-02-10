@@ -107,7 +107,7 @@ export const ready: boolean = true;
 
 /**
  * Emits 'signalwire:js:ready' event when the library is loaded.
- * 
+ *
  * Scripts that might load BEFORE the library (check flag first):
  *    ```js
  *    if (window.SignalWire?.ready) {

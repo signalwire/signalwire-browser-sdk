@@ -56,18 +56,14 @@ export class ExampleButton extends LitElement {
       new CustomEvent('sw-click', {
         detail: { originalEvent: e },
         bubbles: true,
-        composed: true,
+        composed: true
       })
     );
   }
 
   render() {
     return html`
-      <button
-        part="button"
-        ?disabled=${this.disabled}
-        @click=${this._handleClick}
-      >
+      <button part="button" ?disabled=${this.disabled} @click=${this._handleClick}>
         <slot></slot>
       </button>
     `;

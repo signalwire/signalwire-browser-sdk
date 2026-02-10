@@ -168,7 +168,7 @@ export class InvalidStorageValueError extends Error {
 
 export class DependencyError extends Error {
   constructor(public description: string) {
-    super(`Dependency${description} is not set or available.`);
+    super(`Dependency ${description} is not set or available.`);
     this.name = 'DependencyError';
   }
 }

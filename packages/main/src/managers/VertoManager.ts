@@ -192,7 +192,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
     }
   }
 
-  public async updadeMediaConstraints(
+  public async updateMediaConstraints(
     options: {
       audio?: MediaTrackConstraints;
       video?: MediaTrackConstraints;

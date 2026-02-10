@@ -25,7 +25,13 @@ import type { Participant, SelfParticipant } from './Participant';
 import type { ClientSession } from '../../interfaces/ClientSession';
 import type { DeviceController } from '../../interfaces/DeviceController';
 import type { JSONRPCParams } from '../RPCMessages';
-import type { CallStatus, CallOptions, CallManager, CallParticipant } from './types/call.types';
+import type {
+  CallStatus,
+  CallOptions,
+  CallManager,
+  CallParticipant,
+  CallSelfParticipant
+} from './types/call.types';
 import type { WebRTCVerto } from '../../interfaces/WebRTCVerto';
 import type { CallEventsManager } from '../../managers/CallEventsManager';
 import type { JSONRPCRequest, JSONRPCResponse } from '../RPCMessages/types/base';
@@ -187,12 +193,12 @@ export class WebRTCCall extends Destroyable implements CallManager {
   }
 
   /** Current snapshot of all participants in the call. */
-  public get participants(): Participant[] {
+  public get participants(): CallParticipant[] {
     return Array.from(this.participantsMap.values());
   }
 
   /** The local participant, or `null` if not yet joined. */
-  public get self(): SelfParticipant | null {
+  public get self(): CallSelfParticipant | null {
     return this.callEventsManager.self;
   }
 
@@ -293,11 +299,11 @@ export class WebRTCCall extends Destroyable implements CallManager {
     return merge(this._status$.asObservable(), this.vertoManager.signalingStatus$);
   }
   /** Observable of the participants list, emits on join/leave/update. */
-  public get participants$(): Observable<Participant[]> {
+  public get participants$(): Observable<CallParticipant[]> {
     return this.callEventsManager.participants$;
   }
   /** Observable of the local (self) participant. */
-  public get self$(): Observable<SelfParticipant> {
+  public get self$(): Observable<CallSelfParticipant> {
     return this.callEventsManager.self$;
   }
   /** Observable indicating whether the call is being recorded. */

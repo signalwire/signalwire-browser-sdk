@@ -106,7 +106,7 @@ const client = new SubscriberClient(credentialProvider);
 //@ts-expect-error
 window.client = client;
 
-let call: Call| null = null;
+let call: Call | null = null;
 // Update status
 const statusElement = DOM.statusElement;
 const clientInfoElement = DOM.clientInfoElement;
@@ -1096,7 +1096,10 @@ const subscribeToCallObservables = (call: Call) => {
 };
 
 // Helper function to subscribe to participant observables
-const subscribeToParticipantObservables = (participant: CallParticipant, element: HTMLDivElement) => {
+const subscribeToParticipantObservables = (
+  participant: CallParticipant,
+  element: HTMLDivElement
+) => {
   const updateParticipantUI = () => {
     const isSelf = false; // Self participant is handled separately via call.self$
 

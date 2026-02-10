@@ -28,11 +28,11 @@ export interface WebSocketControllerOptions {
 export class WebSocketController extends Destroyable {
   // Default configuration values
 
-  private static readonly DEFAULT_RECONNECT_DELAY_MIN_MS = 1000;
+  private static readonly DEFAULT_RECONNECT_DELAY_MIN_MS = 1_000;
 
-  private static readonly DEFAULT_RECONNECT_DELAY_MAX_MS = 30000;
+  private static readonly DEFAULT_RECONNECT_DELAY_MAX_MS = 30_000;
 
-  private static readonly DEFAULT_CONNECTION_TIMEOUT_MS = 10000;
+  private static readonly DEFAULT_CONNECTION_TIMEOUT_MS = 10_000;
 
   // Private state
   private socket?: WebSocketClient | NodeSocketClient;
