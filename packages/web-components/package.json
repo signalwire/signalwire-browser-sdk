@@ -48,7 +48,7 @@
     "rxjs": "^7.8.2"
   },
   "peerDependencies": {
-    "@signalwire/signalwire-js": "*"
+    "@signalwire/signalwire-js": "3.30.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",
