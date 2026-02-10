@@ -1,0 +1,179 @@
+name: Sync to Public Repository
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: RC release tag to sync (e.g. v1.2.0-rc.0)
+        required: true
+        type: string
+      clean_version:
+        description: Clean version without RC suffix (e.g. 1.2.0)
+        required: true
+        type: string
+    secrets:
+      PUBLIC_REPO_PAT:
+        required: true
+
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: RC release tag to sync (e.g. v1.2.0-rc.0)
+        required: true
+        type: string
+      clean_version:
+        description: Clean version without RC suffix (e.g. 1.2.0)
+        required: true
+        type: string
+
+env:
+  PUBLIC_REPO: signalwire/signalwire-browser-sdk
+
+jobs:
+  sync:
+    name: Sync release to public repo
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install gitleaks
+        run: |
+          GITLEAKS_VERSION="8.18.4"
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+
+      - name: Pre-sanitization security scan
+        run: gitleaks detect --source . --config .gitleaks.toml --verbose
+
+      - name: Remove private content
+        run: |
+          echo "Reading .gitignore-private for files to remove..."
+
+          if [ ! -f .gitignore-private ]; then
+            echo "::error::.gitignore-private not found"
+            exit 1
+          fi
+
+          # Read each pattern from .gitignore-private and remove matching files
+          while IFS= read -r pattern || [ -n "$pattern" ]; do
+            # Skip empty lines and comments
+            pattern=$(echo "$pattern" | sed 's/#.*//;s/^[[:space:]]*//;s/[[:space:]]*$//')
+            [ -z "$pattern" ] && continue
+
+            echo "Removing pattern: $pattern"
+
+            if [ -d "$pattern" ]; then
+              rm -rf "$pattern"
+              echo "  Removed directory: $pattern"
+            else
+              matched_files=$(find . -path "./.git" -prune -o -path "./$pattern" -print 2>/dev/null || true)
+              if [ -n "$matched_files" ]; then
+                echo "$matched_files" | while read -r file; do
+                  rm -rf "$file"
+                  echo "  Removed: $file"
+                done
+              fi
+            fi
+          done < .gitignore-private
+
+          # Remove the .gitignore-private file itself
+          rm -f .gitignore-private
+
+          # Replace .gitignore with public version
+          if [ -f .gitignore-public ]; then
+            cp .gitignore-public .gitignore
+            rm -f .gitignore-public
+            echo "Replaced .gitignore with public version"
+          fi
+
+      - name: Strip RC suffix from package versions
+        run: |
+          CLEAN_VERSION="${{ inputs.clean_version }}"
+          echo "Stripping pre-release suffix from package versions -> ${CLEAN_VERSION}"
+
+          # Update all workspace package.json files to use clean version
+          for pkg in packages/*/package.json; do
+            if [ -f "$pkg" ]; then
+              node -e "
+                const fs = require('fs');
+                const pkg = JSON.parse(fs.readFileSync('$pkg', 'utf-8'));
+                if (pkg.version && pkg.version.includes('-rc.')) {
+                  console.log('  ' + pkg.name + ': ' + pkg.version + ' -> ${CLEAN_VERSION}');
+                  pkg.version = '${CLEAN_VERSION}';
+                  fs.writeFileSync('$pkg', JSON.stringify(pkg, null, 2) + '\n');
+                }
+              "
+            fi
+          done
+
+          # Also update root package.json if it has a version
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf-8'));
+            if (pkg.version && pkg.version.includes('-rc.')) {
+              console.log('  root: ' + pkg.version + ' -> ${CLEAN_VERSION}');
+              pkg.version = '${CLEAN_VERSION}';
+              fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+            }
+          "
+
+      - name: Post-sanitization security scan
+        run: gitleaks detect --source . --config .gitleaks.toml --verbose --no-git
+
+      - name: Create sync branch and PR on public repo
+        env:
+          GH_TOKEN: ${{ secrets.PUBLIC_REPO_PAT }}
+        run: |
+          CLEAN_VERSION="${{ inputs.clean_version }}"
+          CLEAN_TAG="v${CLEAN_VERSION}"
+          SYNC_BRANCH="sync/${CLEAN_TAG}"
+
+          # Configure git
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # Stage all changes (including removals and version updates)
+          git add -A
+          git diff --staged --quiet || git commit -m "chore: release ${CLEAN_TAG}"
+
+          # Add public remote
+          git remote add public "https://x-access-token:${GH_TOKEN}@github.com/${PUBLIC_REPO}.git"
+
+          # Push sync branch to public repo
+          git push public "HEAD:refs/heads/${SYNC_BRANCH}" --force
+
+          # Create PR on public repo
+          gh pr create \
+            --repo "$PUBLIC_REPO" \
+            --base main \
+            --head "$SYNC_BRANCH" \
+            --title "Release ${CLEAN_TAG}" \
+            --body "$(cat <<EOF
+          ## Release ${CLEAN_TAG}
+
+          Automated sync from private repository.
+
+          This PR contains version **${CLEAN_VERSION}** ready for public release and npm publish.
+
+          ### Checklist
+          - [ ] No sensitive files included
+          - [ ] All internal references removed
+          - [ ] Security scans passed (pre and post sanitization)
+          - [ ] Package versions are clean (no -rc suffix)
+
+          ---
+          *When this PR is merged, npm publish with \`@latest\` tag will be triggered automatically.*
+          EOF
+          )"
