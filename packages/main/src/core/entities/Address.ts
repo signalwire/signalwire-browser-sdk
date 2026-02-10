@@ -22,6 +22,12 @@ import type {
 } from '../types/conversation.types';
 
 type AddressState = GetAddressResponse;
+/**
+ * Represents a contact or room in the directory.
+ *
+ * Provides identity metadata, conversation history, text messaging,
+ * and activity state for an address entry.
+ */
 export class Address extends Destroyable {
   private initConversationMessages = async (): Promise<ConversationMessageCollection> => {
     this._conversationMessages =
@@ -33,11 +39,13 @@ export class Address extends Destroyable {
     return this._conversationMessages;
   };
 
+  /** Observable of text messages for this address. Lazily loads conversation data. */
   public textMessages$ = defer(this.initConversationMessages).pipe(
     map(() => this.textMessage),
     shareReplay(1),
     takeUntil(this.destroyed$)
   );
+  /** Observable of call history for this address. Lazily loads conversation data. */
   public history$ = defer(this.initConversationMessages).pipe(
     map(() => this.history),
     shareReplay(1),
@@ -78,9 +86,11 @@ export class Address extends Destroyable {
     return this._state$.value;
   }
 
+  /** Unique address identifier. */
   public get id(): string {
     return this.addressId;
   }
+  /** Address name (resource identifier). */
   public get name(): string {
     if (!this._state$.value) {
       throw new DependencyError('state not initialized');
@@ -88,6 +98,7 @@ export class Address extends Destroyable {
     return this._state$.value.id;
   }
 
+  /** ISO timestamp of when the address was created. */
   public get createdAt(): string {
     if (!this._state$.value) {
       throw new DependencyError('state not initialized');
@@ -95,10 +106,12 @@ export class Address extends Destroyable {
     return this._state$.value.created_at;
   }
 
+  /** Default communication channel URI (video for rooms, audio otherwise). */
   public get defaultChannel(): string | undefined {
     return this.type === 'room' ? this.channels.video : this.channels.audio;
   }
 
+  /** Observable of the human-readable display name. */
   public get displayName$(): Observable<string> {
     return this._state$.pipe(
       filterNull(),
@@ -107,6 +120,7 @@ export class Address extends Destroyable {
     );
   }
 
+  /** Human-readable display name. */
   public get displayName(): string {
     if (!this._state$.value) {
       throw new DependencyError('state not initialized');
@@ -114,6 +128,7 @@ export class Address extends Destroyable {
     return this._state$.value.display_name;
   }
 
+  /** Observable of the preview image URL. */
   public get previewUrl$(): Observable<string | undefined> {
     return this._state$.pipe(
       filterNull(),
@@ -122,6 +137,7 @@ export class Address extends Destroyable {
     );
   }
 
+  /** Preview image URL. */
   public get previewUrl(): string | undefined {
     if (!this._state$.value) {
       throw new DependencyError('state not initialized');
@@ -129,6 +145,7 @@ export class Address extends Destroyable {
     return this._state$.value.preview_url;
   }
 
+  /** Observable of the cover image URL. */
   public get coverUrl$(): Observable<string | undefined> {
     return this._state$.pipe(
       filterNull(),
@@ -138,6 +155,7 @@ export class Address extends Destroyable {
     );
   }
 
+  /** Cover image URL. */
   public get coverUrl(): string | undefined {
     if (!this._state$.value) {
       throw new DependencyError('state not initialized');
@@ -145,6 +163,7 @@ export class Address extends Destroyable {
     return this._state$.value.cover_url;
   }
 
+  /** Observable of the underlying resource ID. */
   public get resourceId$(): Observable<string> {
     return this._state$.pipe(
       filterNull(),
@@ -154,6 +173,7 @@ export class Address extends Destroyable {
     );
   }
 
+  /** Underlying resource ID. */
   public get resourceId(): string {
     if (!this._state$.value) {
       throw new DependencyError('state not initialized');
@@ -161,6 +181,7 @@ export class Address extends Destroyable {
     return this._state$.value.resource_id;
   }
 
+  /** Observable of the resource type (e.g. `'room'`, `'subscriber'`). */
   public get type$(): Observable<ResourceType> {
     return this._state$.pipe(
       filterNull(),
@@ -170,6 +191,7 @@ export class Address extends Destroyable {
     );
   }
 
+  /** Resource type (e.g. `'room'`, `'subscriber'`). */
   public get type(): ResourceType {
     if (!this._state$.value) {
       throw new DependencyError('state not initialized');
@@ -177,6 +199,7 @@ export class Address extends Destroyable {
     return this._state$.value.type;
   }
 
+  /** Observable of available communication channels (audio, video, messaging). */
   public get channels$(): Observable<{
     audio?: string;
     messaging?: string;
@@ -190,6 +213,7 @@ export class Address extends Destroyable {
     );
   }
 
+  /** Available communication channels. */
   public get channels(): {
     audio?: string;
     messaging?: string;
@@ -201,6 +225,7 @@ export class Address extends Destroyable {
     return this._state$.value.channels;
   }
 
+  /** Whether the address (room) is locked. */
   public get locked(): boolean {
     if (!this._state$.value) {
       throw new DependencyError('state not initialized');
@@ -208,6 +233,7 @@ export class Address extends Destroyable {
     return this._state$.value.locked;
   }
 
+  /** Observable indicating whether the address (room) is locked. */
   public get locked$(): Observable<boolean> {
     return this._state$.pipe(
       filterNull(),
@@ -217,10 +243,12 @@ export class Address extends Destroyable {
     );
   }
 
+  /** Sends a text message to this address. */
   public async sendText(text: string): Promise<void> {
     return this.conversationManager.sendText(text, this.id);
   }
 
+  /** Collection of text messages for this address, with pagination support. */
   public get textMessage():
     | EntityCollectionTransformed<GetConversationMessageResponse, TextMessage<Address>>
     | undefined {
@@ -244,6 +272,7 @@ export class Address extends Destroyable {
     return this._textMessages$;
   }
 
+  /** Collection of call history entries for this address, with pagination support. */
   public get history():
     | EntityCollectionTransformed<GetConversationMessageResponse, AddressHistory<Address>>
     | undefined {
@@ -269,11 +298,13 @@ export class Address extends Destroyable {
     return this._history$;
   }
 
+  /** Observable of active call states for this address. @throws {UnimplementedError} Requires presence support. */
   public get activity$(): Observable<CallState[]> {
     // NEEDS Presence
     throw new UnimplementedError();
   }
 
+  /** Active call states for this address. @throws {UnimplementedError} Requires presence support. */
   public get activity(): CallState[] {
     // NEEDS Presence
     throw new UnimplementedError();

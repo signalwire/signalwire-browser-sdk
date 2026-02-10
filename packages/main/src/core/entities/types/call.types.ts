@@ -112,6 +112,7 @@ export interface CallAddress {
 // CALL STATUS
 // =============================================================================
 
+/** Lifecycle status of a call. */
 export type CallStatus =
   | 'new'
   | 'trying'
@@ -127,16 +128,27 @@ export type CallStatus =
 // CALL OPTIONS
 // =============================================================================
 
+/** Configuration options for creating a call. */
 export interface CallOptions extends MediaOptions {
+  /** Target server node ID. */
   readonly nodeId?: string;
+  /** Pre-assigned call ID (used for reattach). */
   readonly callId?: string;
+  /** Destination URI. */
   readonly to?: string;
+  /** SDP offer for inbound calls. */
   readonly initOffer?: string;
+  /** Whether this call is being reattached after reconnect. */
   readonly reattach?: boolean;
+  /** Display name of the caller. */
   readonly fromName?: string;
+  /** Address URI of the caller. */
   readonly from?: string;
+  /** Display name of the callee. */
   readonly toName?: string;
+  /** Direction hint for display purposes. */
   readonly displayDirection?: string;
+  /** Custom user variables sent with the call invite. */
   readonly userVariables?: Record<string, unknown>;
 }
 
@@ -144,6 +156,7 @@ export interface CallOptions extends MediaOptions {
 // CALL STATE INTERFACE
 // =============================================================================
 
+/** Observable state of a call (status, recording, participants, etc.). */
 export interface CallState {
   readonly id: string;
   readonly status$: Observable<CallStatus>;
@@ -168,6 +181,12 @@ export interface CallState {
 // CALL INTERFACE
 // =============================================================================
 
+/**
+ * Public interface for an active WebRTC call.
+ *
+ * Provides access to media streams, participants, layout, signaling events,
+ * and control actions (hangup, mute, transfer, etc.).
+ */
 export interface Call extends CallState {
   readonly capabilities$: Observable<string[]>;
   readonly capabilities: string[];

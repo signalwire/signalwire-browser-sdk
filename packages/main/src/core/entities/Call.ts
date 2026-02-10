@@ -75,8 +75,17 @@ export interface CallInitialization {
   deviceController?: DeviceController;
 }
 
+/**
+ * Concrete WebRTC call implementation.
+ *
+ * Manages the full lifecycle of a call including signaling, media streams,
+ * participants, layout, and event routing. Created via {@link SubscriberClient.dial}
+ * or received as an inbound call.
+ */
 export class WebRTCCall extends Destroyable implements CallManager {
+  /** Unique identifier for this call. */
   public readonly id: string;
+  /** Destination URI this call was placed to. */
   public to?: string;
   protected readonly participantsMap = new Map<string, Participant>();
   private vertoManager!: WebRTCVerto;
@@ -123,55 +132,66 @@ export class WebRTCCall extends Destroyable implements CallManager {
     );
   }
 
-  // Getters absorbed from abstract CallSession
+  /** Whether this call is `'inbound'` or `'outbound'`. */
   public get direction(): CallDirection {
     return this.options.initOffer ? 'inbound' : 'outbound';
   }
 
+  /** Observable of the address associated with this call. */
   public get address$(): Observable<Address | undefined> {
     return from([this.address]);
   }
 
+  /** Display name of the caller. */
   public get fromName(): string | undefined {
     return this.options.fromName;
   }
 
+  /** Address URI of the caller. */
   public get from(): string | undefined {
     return this.options.from;
   }
 
+  /** Display name of the callee. */
   public get toName(): string | undefined {
     return this.options.toName;
   }
 
+  /** Toggles the raise-hand priority flag for the call. @throws {UnimplementedError} Not yet implemented. */
   // eslint-disable-next-line @typescript-eslint/require-await
   public async toggleRaiseHandPriority(): Promise<void> {
     // TODO
     throw new UnimplementedError();
   }
 
+  /** Toggles whether incoming video is received. @throws {UnimplementedError} Not yet implemented. */
   // eslint-disable-next-line @typescript-eslint/require-await
   public async toggleIncomingVideo(): Promise<void> {
     throw new UnimplementedError();
   }
 
+  /** Toggles whether incoming audio is received. @throws {UnimplementedError} Not yet implemented. */
   // eslint-disable-next-line @typescript-eslint/require-await
   public async toggleIncomingAudio(): Promise<void> {
     throw new UnimplementedError();
   }
 
+  /** @internal Registers an additional call ID for event routing. */
   public addCallId(callId: string): void {
     this.callEventsManager.addCallId(callId);
   }
 
+  /** List of capabilities available in the current call. */
   public get capabilities(): string[] {
     return this.callEventsManager.capabilities;
   }
 
+  /** Current snapshot of all participants in the call. */
   public get participants(): Participant[] {
     return Array.from(this.participantsMap.values());
   }
 
+  /** The local participant, or `null` if not yet joined. */
   public get self(): SelfParticipant | null {
     return this.callEventsManager.self;
   }
@@ -212,20 +232,24 @@ export class WebRTCCall extends Destroyable implements CallManager {
     throw new UnimplementedError();
   }
 
+  /** Toggles noise reduction on the call. @throws {UnimplementedError} Not yet implemented. */
   // eslint-disable-next-line @typescript-eslint/require-await
   public async toggleDenoise(): Promise<void> {
     // TODO
     throw new UnimplementedError();
   }
 
+  /** Observable of layout layer positions for all participants. */
   public get layoutLayers$(): Observable<LayoutLayer[]> {
     return this.callEventsManager.layoutLayers$;
   }
 
+  /** Current snapshot of layout layers. */
   public get layoutLayers(): LayoutLayer[] {
     return this.callEventsManager.layoutLayers;
   }
 
+  /** Executes a Verto RPC method targeting a specific participant. */
   public async executeMethod<T extends JSONRPCResponse = JSONRPCResponse>(
     target: string,
     method: string,
@@ -264,88 +288,111 @@ export class WebRTCCall extends Destroyable implements CallManager {
     };
   }
 
+  /** Observable of the current call status (e.g. `'ringing'`, `'connected'`). */
   public get status$(): Observable<CallStatus> {
     return merge(this._status$.asObservable(), this.vertoManager.signalingStatus$);
   }
+  /** Observable of the participants list, emits on join/leave/update. */
   public get participants$(): Observable<Participant[]> {
     return this.callEventsManager.participants$;
   }
+  /** Observable of the local (self) participant. */
   public get self$(): Observable<SelfParticipant> {
     return this.callEventsManager.self$;
   }
+  /** Observable indicating whether the call is being recorded. */
   public get recording$(): Observable<boolean> {
     return this.callEventsManager.recording$;
   }
 
+  /** Observable indicating whether the call is being streamed. */
   public get streaming$(): Observable<boolean> {
     return this.callEventsManager.streaming$;
   }
 
+  /** Observable indicating whether raise-hand priority is active. */
   public get raiseHandPriority$(): Observable<boolean> {
     return this.callEventsManager.raiseHandPriority$;
   }
 
+  /** Observable indicating whether the call room is locked. */
   public get locked$(): Observable<boolean> {
     return this.callEventsManager.locked$;
   }
 
+  /** Observable of custom metadata associated with the call. */
   public get meta$(): Observable<Record<string, unknown>> {
     return this.callEventsManager.meta$;
   }
 
+  /** Observable of the call's capability flags. */
   public get capabilities$(): Observable<string[]> {
     return this.callEventsManager.capabilities$;
   }
 
+  /** Observable of the current layout name. */
   public get layout$(): Observable<string> {
     return this.callEventsManager.layout$;
   }
 
+  /** Current call status. */
   public get status(): CallStatus {
     return this._status$.value;
   }
 
+  /** Whether the call is currently being recorded. */
   public get recording(): boolean {
     return this.callEventsManager.recording;
   }
 
+  /** Whether the call is currently being streamed. */
   public get streaming(): boolean {
     return this.callEventsManager.streaming;
   }
 
+  /** Whether raise-hand priority is active. */
   public get raiseHandPriority(): boolean {
     return this.callEventsManager.raiseHandPriority;
   }
 
+  /** Whether the call room is locked. */
   public get locked(): boolean {
     return this.callEventsManager.locked;
   }
 
+  /** Current custom metadata of the call. */
   public get meta(): Record<string, unknown> {
     return this.callEventsManager.meta;
   }
 
+  /** Current layout name, or `undefined` if not set. */
   public get layout(): string | undefined {
     return this.callEventsManager.layout;
   }
 
+  /** Observable of available layout names. */
   public get layouts$(): Observable<string[]> {
     return this.callEventsManager.layouts$;
   }
 
+  /** Current snapshot of available layout names. */
   public get layouts(): string[] {
     return this.callEventsManager.layouts;
   }
 
+  /** Observable of the local media stream (camera/microphone). */
   public get localStream$(): Observable<MediaStream> {
     return this.vertoManager.localStream$;
   }
+  /** Current local media stream, or `null` if not available. */
   public get localStream(): MediaStream | null {
     return this.vertoManager.localStream;
   }
+  /** Observable of the remote media stream from the far end. */
   public get remoteStream$(): Observable<MediaStream> {
     return this.vertoManager.remoteStream$;
   }
+  /** Current remote media stream, or `null` if not available. */
   public get remoteStream(): MediaStream | null {
     return this.vertoManager.remoteStream;
   }
@@ -363,10 +410,12 @@ export class WebRTCCall extends Destroyable implements CallManager {
     return this.participantFactory.createParticipant(memberId);
   }
 
+  /** Observable of the current audio/video send/receive directions. */
   public get mediaDirections$(): Observable<MediaDirections> {
     return this.vertoManager.mediaDirections$;
   }
 
+  /** Current audio/video send/receive directions. */
   public get mediaDirections(): MediaDirections {
     return this.vertoManager.mediaDirections;
   }
@@ -377,6 +426,7 @@ export class WebRTCCall extends Destroyable implements CallManager {
     );
   }
 
+  /** Executes a raw JSON-RPC request on the client session. */
   public async execute<T extends JSONRPCResponse = JSONRPCResponse>(
     request: JSONRPCRequest,
     options?: PendingRPCOptions
@@ -384,18 +434,22 @@ export class WebRTCCall extends Destroyable implements CallManager {
     return this.clientSession.execute(request, options);
   }
 
+  /** Observable of the local participant's member ID. */
   public get selfId$(): Observable<string | null> {
     return this.vertoManager.selfId$;
   }
 
+  /** Local participant's member ID, or `null` if not joined. */
   public get selfId(): string | null {
     return this.vertoManager.selfId;
   }
 
+  /** Observable of the server node ID handling this call. */
   public get nodeId$(): Observable<string | null> {
     return this.vertoManager.nodeId$;
   }
 
+  /** Server node ID handling this call, or `null`. */
   public get nodeId(): string | null {
     return this.vertoManager.nodeId;
   }
@@ -430,12 +484,14 @@ export class WebRTCCall extends Destroyable implements CallManager {
     );
   }
 
+  /** Observable of call-updated events. */
   public get callUpdated$(): Observable<CallUpdatedPayload> {
     return this.callSessionEvents$.pipe(
       filterAs(isCallUpdatedMetadata, 'params'),
       takeUntil(this.destroyed$)
     );
   }
+  /** Observable of member-joined events. */
   public get memberJoined$(): Observable<MemberJoinedPayload> {
     return this.callSessionEvents$.pipe(
       filterAs(isMemberJoinedMetadata, 'params'),
@@ -443,12 +499,14 @@ export class WebRTCCall extends Destroyable implements CallManager {
     );
   }
 
+  /** Observable of member-left events. */
   public get memberLeft$(): Observable<MemberLeftPayload> {
     return this.callSessionEvents$.pipe(
       filterAs(isMemberLeftMetadata, 'params'),
       takeUntil(this.destroyed$)
     );
   }
+  /** Observable of member-updated events (mute, volume, etc.). */
   public get memberUpdated$(): Observable<MemberUpdatedPayload> {
     return this.callSessionEvents$.pipe(
       filterAs(isMemberUpdatedMetadata, 'params'),
@@ -456,6 +514,7 @@ export class WebRTCCall extends Destroyable implements CallManager {
     );
   }
 
+  /** Observable of member-talking events (speech start/stop). */
   public get memberTalking$(): Observable<MemberTalkingPayload> {
     return this.callSessionEvents$.pipe(
       filterAs(isMemberTalkingMetadata, 'params'),
@@ -463,6 +522,7 @@ export class WebRTCCall extends Destroyable implements CallManager {
     );
   }
 
+  /** Observable of call state-change events. */
   public get callStates$(): Observable<CallStatePayload> {
     return this.callSessionEvents$.pipe(
       filterAs(isCallStateMetadata, 'params'),
@@ -470,6 +530,7 @@ export class WebRTCCall extends Destroyable implements CallManager {
     );
   }
 
+  /** Observable of layout-changed events. */
   public get layoutUpdates$(): Observable<LayoutChangedPayload> {
     return this.callSessionEvents$.pipe(
       filterAs(isLayoutChangedMetadata, 'params'),
@@ -477,15 +538,18 @@ export class WebRTCCall extends Destroyable implements CallManager {
     );
   }
 
+  /** Underlying `RTCPeerConnection`, for advanced use cases. */
   public get rtcPeerConnection(): RTCPeerConnection | undefined {
     return this.vertoManager.mainPeerConnection.peerConnection;
   }
+  /** Observable of raw signaling events as plain objects. */
   public get signalingEvent$(): Observable<Record<string, unknown>> {
     return this.callEvent$.pipe(
       map((event) => JSON.parse(JSON.stringify(event)) as Record<string, unknown>)
     );
   }
 
+  /** Observable of WebRTC-specific signaling messages. */
   // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   public get webrtcMessages$() {
     return this.callSessionEvents$.pipe(
@@ -495,6 +559,7 @@ export class WebRTCCall extends Destroyable implements CallManager {
     );
   }
 
+  /** Observable of call-level signaling events. */
   // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   public get callEvent$() {
     return this.callSessionEvents$.pipe(
@@ -504,11 +569,13 @@ export class WebRTCCall extends Destroyable implements CallManager {
     );
   }
 
+  /** Observable of layout-changed signaling events. */
   // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   public get layoutEvent$() {
     return this.callEvent$.pipe(filterAs(isLayoutChangedMetadata, 'params'));
   }
 
+  /** Hangs up the call and releases all resources. */
   async hangup(): Promise<void> {
     this._status$.next('disconnecting');
     try {
@@ -519,22 +586,31 @@ export class WebRTCCall extends Destroyable implements CallManager {
     }
   }
 
+  /** Sends DTMF digits (e.g. `'1234#'`) on the call. */
   async sendDigits(dtmf: string): Promise<void> {
     return this.vertoManager.sendDigits(dtmf);
   }
 
+  /** Accepts an inbound call. */
   public answer(): void {
     this._answered$.next(true);
   }
 
+  /** Rejects an inbound call. */
   public reject(): void {
     this._answered$.next(false);
   }
 
+  /** Observable that emits `true` when answered, `false` when rejected. */
   public get answered$(): Observable<boolean> {
     return this._answered$.asObservable();
   }
 
+  /**
+   * Sets the call layout and participant positions.
+   * @param layout - Layout name (must be one of {@link layouts}).
+   * @param positions - Map of member IDs to video positions.
+   */
   async setLayout(layout: string, positions: Record<string, VideoPosition>): Promise<void> {
     if (!this.layouts.includes(layout)) {
       throw new InvalidParams(
@@ -551,6 +627,7 @@ export class WebRTCCall extends Destroyable implements CallManager {
     });
   }
 
+  /** Transfers the call to other participants. @throws {UnimplementedError} Not yet implemented. */
   // eslint-disable-next-line @typescript-eslint/require-await
   public async transfer(
     _participants: CallParticipant[],
@@ -560,6 +637,7 @@ export class WebRTCCall extends Destroyable implements CallManager {
     throw new UnimplementedError();
   }
 
+  /** Destroys the call, releasing all resources and subscriptions. */
   public destroy(): void {
     this.vertoManager.destroy();
     this.callEventsManager.destroy();

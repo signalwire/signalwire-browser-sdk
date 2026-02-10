@@ -32,15 +32,23 @@ interface JWTHeader {
   ch?: string;
   typ?: string;
 }
+/** Options for constructing a {@link SubscriberClient}. */
 export interface SubscriberClientOptions {
+  /** Skip automatic WebSocket connection on construction. */
   skipConnection?: boolean;
+  /** Skip automatic subscriber registration on construction. */
   skipRegister?: boolean;
+  /** Skip reconnecting to previously attached calls. */
   skipReconnect?: boolean;
+  /** Skip monitoring media device changes. */
   skipDeviceMonitoring?: boolean;
+  /** Custom storage implementation for persistence. */
   storageImplementation?: Storage;
+  /** Custom WebSocket constructor */
   webSocketConstructor?: WebSocketAdapter | NodeSocketAdapter;
 }
 
+/** Options for {@link SubscriberClient.dial}. Extends {@link MediaOptions} with dial-specific settings. */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface DialOptions extends MediaOptions {
   // Define any options for dialing here
@@ -64,8 +72,22 @@ const buildOptionsFromDestination = (destination: string | Address): DialOptions
 
   return {};
 };
+/**
+ * Main entry point for the SignalWire Browser SDK.
+ *
+ * Manages authentication, WebSocket transport, call creation, and media devices.
+ *
+ * @example
+ * ```ts
+ * const client = new SubscriberClient(credentialProvider);
+ * client.isConnected$.subscribe(connected => console.log('Connected:', connected));
+ * const call = await client.dial('/public/my-room');
+ * ```
+ */
 class SubscriberClient extends Destroyable implements DeviceController {
+  /** Global SDK preferences (timeouts, ICE config, media defaults). */
   public preferences = new ClientPreferences();
+  /** Authenticated subscriber profile, populated after connection. */
   public subscriber!: Subscriber;
   private _directory?: Directory;
   private _transport!: TransportManager;
@@ -197,6 +219,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
     }
   }
 
+  /** Establishes the WebSocket connection and authenticates the session. */
   public async connect(): Promise<void> {
     // Wait for subscriber to be fetched first to get the subscriber ID
     try {
@@ -263,6 +286,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
     this._isConnected$.next(true);
   }
 
+  /** Address directory for browsing and searching contacts. Throws if not connected. */
   public get directory(): Directory {
     if (!this._directory) {
       throw new DependencyError('Client not connected');
@@ -270,26 +294,32 @@ class SubscriberClient extends Destroyable implements DeviceController {
     return this._directory;
   }
 
+  /** Observable that emits when the subscriber registration state changes. */
   public get isRegistered$(): Observable<boolean> {
     return this._isRegistered$.asObservable();
   }
 
+  /** Whether the subscriber is currently registered. */
   public get isRegistered(): boolean {
     return this._isRegistered$.value;
   }
 
+  /** Whether the client is currently connected. */
   public get isConnected(): boolean {
     return this._isConnected$.value;
   }
 
+  /** Observable that emits when the connection state changes. */
   public get isConnected$(): Observable<boolean> {
     return this._isConnected$.asObservable();
   }
 
+  /** Observable stream of errors from transport, authentication, and devices. */
   public get errors$(): Observable<Error> {
     return this._errors$.asObservable();
   }
 
+  /** Disconnects the WebSocket and tears down the session. */
   public async disconnect(): Promise<void> {
     await this._clientSession.disconnect();
     this._clientSession.destroy();
@@ -302,6 +332,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
     );
   }
 
+  /** Registers the subscriber as online to receive inbound calls and events. */
   public async register(): Promise<void> {
     try {
       // Wait for client session to be authenticated before registering subscriber
@@ -313,6 +344,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
     }
   }
 
+  /** Unregisters the subscriber, going offline for inbound calls. */
   public async unregister(): Promise<void> {
     try {
       await this._transport.execute(RPCExecute({ method: 'subscriber.offline', params: {} }));
@@ -323,6 +355,12 @@ class SubscriberClient extends Destroyable implements DeviceController {
     }
   }
 
+  /**
+   * Places an outbound call to the given destination.
+   * @param destination - Address URI string or {@link Address} instance to call.
+   * @param options - Media and dial options (audio/video, constraints).
+   * @returns The created {@link Call} instance.
+   */
   public async dial(destination: string | Address, options: DialOptions = {}): Promise<Call> {
     const computed_options = {
       ...PreferencesContainer.instance.preferredMediaOptions,
@@ -333,81 +371,102 @@ class SubscriberClient extends Destroyable implements DeviceController {
     return this._clientSession.createOutboundCall(destination, computed_options);
   }
 
+  /** The underlying client session for advanced RPC operations. */
   public get session(): ClientSessionWrapper {
     return this._publicSession;
   }
 
   // DeviceController interface implementation
 
+  /** Observable list of available audio input (microphone) devices. */
   public get audioInputDevices$(): Observable<MediaDeviceInfo[]> {
     return this._deviceController.audioInputDevices$;
   }
 
+  /** Current snapshot of available audio input devices. */
   public get audioInputDevices(): MediaDeviceInfo[] {
     return this._deviceController.audioInputDevices;
   }
 
+  /** Observable list of available audio output (speaker) devices. */
   public get audioOutputDevices$(): Observable<MediaDeviceInfo[]> {
     return this._deviceController.audioOutputDevices$;
   }
 
+  /** Current snapshot of available audio output devices. */
   public get audioOutputDevices(): MediaDeviceInfo[] {
     return this._deviceController.audioOutputDevices;
   }
 
+  /** Observable list of available video input (camera) devices. */
   public get videoInputDevices$(): Observable<MediaDeviceInfo[]> {
     return this._deviceController.videoInputDevices$;
   }
 
+  /** Current snapshot of available video input devices. */
   public get videoInputDevices(): MediaDeviceInfo[] {
     return this._deviceController.videoInputDevices;
   }
 
+  /** Observable of the currently selected audio input device. */
   public get selectedAudioInputDevice$(): Observable<MediaDeviceInfo | null> {
     return this._deviceController.selectedAudioInputDevice$;
   }
+  /** Observable of the currently selected audio output device. */
   public get selectedAudioOutputDevice$(): Observable<MediaDeviceInfo | null> {
     return this._deviceController.selectedAudioOutputDevice$;
   }
+  /** Observable of the currently selected video input device. */
   public get selectedVideoInputDevice$(): Observable<MediaDeviceInfo | null> {
     return this._deviceController.selectedVideoInputDevice$;
   }
+  /** Currently selected audio input device, or `null` if none. */
   public get selectedAudioInputDevice(): MediaDeviceInfo | null {
     return this._deviceController.selectedAudioInputDevice;
   }
+  /** Currently selected audio output device, or `null` if none. */
   public get selectedAudioOutputDevice(): MediaDeviceInfo | null {
     return this._deviceController.selectedAudioOutputDevice;
   }
+  /** Currently selected video input device, or `null` if none. */
   public get selectedVideoInputDevice(): MediaDeviceInfo | null {
     return this._deviceController.selectedVideoInputDevice;
   }
+  /** Media track constraints for the selected audio input device. */
   public get selectedAudioInputDeviceConstraints(): MediaTrackConstraints {
     return this._deviceController.selectedAudioInputDeviceConstraints;
   }
+  /** Media track constraints for the selected video input device. */
   public get selectedVideoInputDeviceConstraints(): MediaTrackConstraints {
     return this._deviceController.selectedVideoInputDeviceConstraints;
   }
 
+  /** Converts a `MediaDeviceInfo` to track constraints suitable for `getUserMedia`. */
   public deviceInfoToConstraints(deviceInfo: MediaDeviceInfo | null): MediaTrackConstraints {
     return this._deviceController.deviceInfoToConstraints(deviceInfo);
   }
 
+  /** Sets the preferred audio input device. */
   public setSelectedAudioInputDevice(device: MediaDeviceInfo | null): void {
     this._deviceController.setSelectedAudioInputDevice(device);
   }
 
+  /** Sets the preferred video input device. */
   public setSelectedVideoInputDevice(device: MediaDeviceInfo | null): void {
     this._deviceController.setSelectedVideoInputDevice(device);
   }
 
+  /** Sets the preferred audio output device. */
   public setSelectedAudioOutputDevice(device: MediaDeviceInfo | null): void {
     this._deviceController.setSelectedAudioOutputDevice(device);
   }
 
+  /** Starts monitoring for media device changes (connect/disconnect). */
   public enableDeviceMonitoring(): void {
     this._deviceController.enableDeviceMonitoring();
   }
 
+  /** Stops monitoring for media device changes. */
   public disableDeviceMonitoring(): void {
     this._deviceController.disableDeviceMonitoring();
   }

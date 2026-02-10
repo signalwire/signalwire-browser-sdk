@@ -4,23 +4,44 @@ import type { HTTPRequestController } from '../../controllers/HTTPRequestControl
 import type { GetAddressResponse } from '../types/address.types';
 import type { GetSubscriberInfoResponse } from '@signalwire/js';
 
+/** Subscriber online presence state. */
 export type SubscriberPresence = 'online' | 'offline' | 'busy';
+
+/**
+ * Authenticated subscriber profile.
+ *
+ * Fetched automatically when a {@link SubscriberClient} connects.
+ * Contains identity, contact, and organization details.
+ */
 export class Subscriber extends Fetchable<GetSubscriberInfoResponse> {
+  /** Unique subscriber identifier. */
   public id!: string;
+  /** Subscriber email address. */
   public email!: string;
+  /** First name. */
   public firstName?: string;
+  /** Last name. */
   public lastName?: string;
+  /** Display name shown to other participants. */
   public displayName?: string;
+  /** Job title. */
   public jobTitle?: string;
+  /** Time zone offset. */
   public timeZone?: number;
+  /** Country code. */
   public country?: string;
+  /** Region/state. */
   public region?: string;
+  /** Company name. */
   public companyName?: string;
+  /** Push notification key for mobile/web push. */
   public pushNotificationKey!: string;
+  /** Application-level settings (display name, permission scopes). */
   public appSettings?: {
     displayName: string;
     scopes: string[];
   };
+  /** Fabric addresses associated with this subscriber. */
   public addresses!: GetAddressResponse[];
 
   constructor(http: HTTPRequestController) {
