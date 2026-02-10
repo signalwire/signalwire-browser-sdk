@@ -14,7 +14,7 @@
     "test:debug": "playwright test --debug"
   },
   "dependencies": {
-    "@signalwire/signalwire-js": "*",
+    "@signalwire/signalwire-js": "3.30.0",
     "@signalwire/web-components": "*",
     "happy-dom": "20.4.0"
   },
