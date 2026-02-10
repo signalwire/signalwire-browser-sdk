@@ -17,7 +17,7 @@ Step-by-step guide to configure both the private and public repositories to enab
 | `.github/workflows/sync-to-public.yml` | New | Sanitize code, strip RC, create PR on public repo |
 | `.github/workflows/dev-release.yml` | New | Snapshot releases on non-release merges |
 | `.github/workflows/validate-changeset.yml` | New | Block PRs without changesets |
-| `.github/workflows/security-scan.yml` | New | Gitleaks + private content leak detection |
+| `.github/workflows/security-scan.yml` | New | Gitleaks secret detection on PRs |
 | `.github/CODEOWNERS` | New | PR review ownership rules |
 | `.gitignore-private` | New | Files to strip during public sync |
 | `.gitignore-public` | New | Replaces `.gitignore` in public repo |
@@ -167,7 +167,7 @@ Go to **GitHub > signalwire/browser-sdk > Settings > Branches > Add branch prote
 | Require a pull request before merging | Yes |
 | Required approvals | 1 (or your team preference) |
 | Require status checks to pass | Yes |
-| Required status checks | `Require changeset`, `Secret detection`, `Private content leak detection` |
+| Required status checks | `Require changeset`, `Secret detection` |
 | Require branches to be up to date | Yes |
 | Block force pushes | Yes |
 | Restrict who can push to matching branches | Only bot accounts for release automation |
@@ -364,7 +364,7 @@ git push origin HEAD --dry-run
 ### Test 4: CI Workflows (Security Scan)
 
 1. Verify `security-scan.yml` runs on the same PR
-2. Confirm both `Secret detection` and `Private content leak detection` pass
+2. Confirm `Secret detection` passes
 
 ### Test 5: Full Release Dry Run
 
@@ -390,7 +390,7 @@ These are not blockers but worth addressing:
 |---|---|---|
 | Install `gitleaks` locally | Recommended | `brew install gitleaks` (macOS) or download from [releases](https://github.com/gitleaks/gitleaks/releases) |
 | Install `lint-staged` | Nice-to-have | `npm i -D lint-staged` + add config to `package.json` for faster pre-commit |
-| Tune `.gitleaks.toml` UUID rule | Recommended | The `signalwire-project-key` regex matches ALL UUIDs. Narrow it or add more allowlist paths to avoid false positives |
+| ~~Tune `.gitleaks.toml` UUID rule~~ | Done | Replaced broad UUID rule with `PT` prefix pattern for API tokens |
 | Add `scripts/dual-repo/tsconfig.json` | Nice-to-have | For IDE support in the scripts directory (CLI runs via `tsx` so not strictly required) |
 | Enable GitHub secret scanning | Recommended | On both repos: Settings > Code security and analysis > Secret scanning = Enabled |
 | Enable GitHub push protection | Recommended | On both repos: Settings > Code security and analysis > Push protection = Enabled |

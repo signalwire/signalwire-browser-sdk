@@ -107,7 +107,7 @@ Added layout selection API and updated the call media component to render layout
 
 ---
 
-## ``Workflow 2: Approving a PR in the Private Repo``
+## Workflow 2: Approving a PR in the Private Repo
 
 When a PR is opened against `main` in the private repository, CI automatically runs several checks to ensure quality and security.
 
@@ -116,7 +116,7 @@ When a PR is opened against `main` in the private repository, CI automatically r
 | Workflow | File | What It Does |
 |---|---|---|
 | **Validate Changeset** | `validate-changeset.yml` | Ensures at least one `.changeset/*.md` file exists in the PR |
-| **Security Scan** | `security-scan.yml` | Runs gitleaks for secret detection and checks for private content leaks |
+| **Security Scan** | `security-scan.yml` | Runs gitleaks for secret detection (SAT tokens, API tokens) |
 
 ### Changeset Validation
 
@@ -130,10 +130,7 @@ When a PR is opened against `main` in the private repository, CI automatically r
 
 ### Security Scan
 
-The security scan has two jobs:
-
-1. **Secret detection** - Uses [gitleaks](https://github.com/gitleaks/gitleaks) with the project's `.gitleaks.toml` configuration to scan for potential secrets (SAT tokens, project keys, etc.).
-2. **Private content leak detection** - Checks if any files changed in the PR match patterns in `.gitignore-private`. This prevents accidentally committing files that should only exist in the private repo.
+The security scan uses [gitleaks](https://github.com/gitleaks/gitleaks) with the project's `.gitleaks.toml` configuration to scan for potential secrets (SAT tokens, API tokens with `PT` prefix, etc.). Private content protection is handled separately by the `sync-to-public.yml` workflow, which strips all `.gitignore-private` entries before creating the public PR.
 
 ### Review and Merge
 
@@ -480,16 +477,16 @@ This file lists all files and directories that **must be removed** before code i
 
 **Current entries:**
 
-| Pattern | Description |
+| Category | Patterns |
 |---|---|
-| `scripts/issue-sat.js` | Internal SAT token generator |
-| `repos_setup.md` | Internal repository setup notes |
-| `specs/` | Internal specifications |
-| `claude-notes/` | Internal AI assistant notes |
-| `.claude/`, `CLAUDE.md` | Claude Code configuration |
-| `.gitignore-private` | This file itself |
-| `*.local/` | Local development artifacts |
-| `local-sat.ts` | Local SAT token configuration |
+| Internal tooling | `scripts/issue-sat.js`, `scripts/dual-repo/` |
+| Internal documentation | `repos_setup.md`, `specs/`, `claude-notes/`, `docs/dual-repo-workflow.md`, `docs/dual-repo-setup-guide.md`, `docs/adr/` |
+| Claude Code configuration | `.claude/`, `CLAUDE.md` |
+| Private repo config | `.gitignore-private`, `.gitignore-public`, `.gitleaks.toml` |
+| Local development | `*.local/`, `local-sat.ts` |
+| Private CI/CD workflows | `.github/workflows/release.yml`, `sync-to-public.yml`, `dev-release.yml`, `validate-changeset.yml`, `security-scan.yml`, `.github/CODEOWNERS` |
+
+> The canonical source is the `.gitignore-private` file itself. This table may be outdated.
 
 **Maintaining `.gitignore-private`:**
 
@@ -514,8 +511,8 @@ This file replaces the private `.gitignore` during the sync to public. It contai
 
 **Custom rules** in `.gitleaks.toml`:
 
-- `signalwire-sat-token` - Detects JWT-format SAT tokens
-- `signalwire-project-key` - Detects UUID-format project keys
+- `signalwire-sat-token` - Detects JWT-format SAT tokens (`eyJ...`)
+- `signalwire-api-token` - Detects API tokens with `PT` prefix (`PT` + 40+ hex chars)
 - **Allowlist** - Test files (`*.test.ts`, `*.spec.ts`), example files, and test fixtures are excluded from scanning
 
 ### What to Do If a Private File Is Accidentally Committed

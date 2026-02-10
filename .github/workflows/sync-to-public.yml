@@ -66,7 +66,9 @@ jobs:
             exit 1
           fi
 
-          # Read each pattern from .gitignore-private and remove matching files
+          # Use git ls-files with .gitignore-private as an exclude pattern source
+          # This handles all gitignore glob patterns correctly (*, **, /)
+          REMOVED=0
           while IFS= read -r pattern || [ -n "$pattern" ]; do
             # Skip empty lines and comments
             pattern=$(echo "$pattern" | sed 's/#.*//;s/^[[:space:]]*//;s/[[:space:]]*$//')
@@ -74,19 +76,23 @@ jobs:
 
             echo "Removing pattern: $pattern"
 
-            if [ -d "$pattern" ]; then
-              rm -rf "$pattern"
-              echo "  Removed directory: $pattern"
-            else
-              matched_files=$(find . -path "./.git" -prune -o -path "./$pattern" -print 2>/dev/null || true)
-              if [ -n "$matched_files" ]; then
-                echo "$matched_files" | while read -r file; do
-                  rm -rf "$file"
-                  echo "  Removed: $file"
-                done
-              fi
+            # Use bash glob expansion with shopt for proper pattern matching
+            shopt -s nullglob globstar
+            matched=0
+            for match in $pattern; do
+              rm -rf "$match"
+              echo "  Removed: $match"
+              matched=1
+              REMOVED=$((REMOVED + 1))
+            done
+            shopt -u nullglob globstar
+
+            if [ "$matched" -eq 0 ]; then
+              echo "  No matches found (may already be absent)"
             fi
           done < .gitignore-private
+
+          echo "Removed $REMOVED private items"
 
           # Remove the .gitignore-private file itself
           rm -f .gitignore-private

@@ -7,9 +7,9 @@ description = "SignalWire SAT Token"
 regex = '''eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+'''
 
 [[rules]]
-id = "signalwire-project-key"
-description = "SignalWire Project Key"
-regex = '''[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}'''
+id = "signalwire-api-token"
+description = "SignalWire API Token (PT prefix)"
+regex = '''PT[a-f0-9]{40,}'''
 
 [allowlist]
 paths = [

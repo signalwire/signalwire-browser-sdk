@@ -59,11 +59,7 @@ pids/
 *~
 .DS_Store
 
-# IDE - VSCode
-.vscode/settings.json
-.vscode/tasks.json
-.vscode/launch.json
-.vscode/extensions.json
+# IDE
 .history/*
 
 # System Files
