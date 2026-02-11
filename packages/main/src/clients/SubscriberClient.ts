@@ -378,9 +378,8 @@ class SubscriberClient extends Destroyable implements DeviceController {
   }
 
   private async waitAuthentication(): Promise<void> {
-    await firstValueFrom(
-      this._clientSession.authenticated$.pipe(filter((authenticated) => authenticated))
-    );
+    // Wait for client to be ready (authenticated)
+    await firstValueFrom(this.ready$.pipe(filter((ready) => ready === true)));
   }
 
   /** Registers the subscriber as online to receive inbound calls and events. */
@@ -424,6 +423,10 @@ class SubscriberClient extends Destroyable implements DeviceController {
       ...buildOptionsFromDestination(destination),
       ...options
     };
+
+    // Wait for client to be ready
+    await this.waitAuthentication();
+
     logger.debug('[SubscriberClient] Dialing with options:', computed_options);
     return this._clientSession.createOutboundCall(destination, computed_options);
   }
