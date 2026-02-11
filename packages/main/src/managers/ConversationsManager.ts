@@ -50,15 +50,20 @@ export class ConversationMessageCollection extends EntityCollection<GetConversat
   constructor(
     groupId: string,
     update$: Observable<Partial<GetConversationMessageResponse>>,
-    http: HTTPRequestController
+    http: HTTPRequestController,
+    onError?: (error: Error) => void
   ) {
-    super(new ConversationMessagesFetcher(groupId, http), update$);
+    super(new ConversationMessagesFetcher(groupId, http), update$, onError);
   }
 }
 
 export class ConversationCollection extends EntityCollection<GetConversationResponse> {
-  constructor(update$: Observable<Partial<GetConversationResponse>>, http: HTTPRequestController) {
-    super(new ConversationsFetcher(http), update$);
+  constructor(
+    update$: Observable<Partial<GetConversationResponse>>,
+    http: HTTPRequestController,
+    onError?: (error: Error) => void
+  ) {
+    super(new ConversationsFetcher(http), update$, onError);
   }
 }
 
@@ -68,7 +73,8 @@ export class ConversationsManager implements ConversationsProvider {
   constructor(
     private clientSession: ClientSessionManager,
     private http: HTTPRequestController,
-    private getSubscriberAddressId: () => string
+    private getSubscriberAddressId: () => string,
+    private readonly onError?: (error: Error) => void
   ) {}
   private async join(addressId: string): Promise<string> {
     const subscriberFromAddressId = this.getSubscriberAddressId();
@@ -120,7 +126,8 @@ export class ConversationsManager implements ConversationsProvider {
               }) as Partial<GetConversationMessageResponse>
           )
         ),
-        this.http
+        this.http,
+        this.onError
       )
     );
   }

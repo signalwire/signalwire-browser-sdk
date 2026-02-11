@@ -243,12 +243,17 @@ class SubscriberClient extends Destroyable implements DeviceController {
       throw new UnexpectedError('Error fetching subscriber information');
     }
 
+    const errorHandler = (error: Error) => {
+      this._errors$.next(error);
+    };
+
     // Now initialize transport and session with subscriber ID available
     this._transport = new TransportManager(
       this._deps.storage,
       this._deps.protocolKey,
       this._deps.WebSocket,
-      PreferencesContainer.instance.relayHost ?? this._deps.relayHost
+      PreferencesContainer.instance.relayHost ?? this._deps.relayHost,
+      errorHandler
     );
 
     // Create AttachManager (needed by CallFactory -> VertoManager)
@@ -269,18 +274,26 @@ class SubscriberClient extends Destroyable implements DeviceController {
     );
     this._publicSession = new ClientSessionWrapper(this._clientSession);
 
+    this.subscribeTo(this._clientSession.errors$, (error) => {
+      this._errors$.next(error);
+    });
+
     await this._clientSession.connect();
 
     // Create conversationManager first to inject into DirectoryManager
-    const conversationManager = new ConversationsManager(this._clientSession, this._deps.http, () =>
-      this._deps.getSubscriberFromAddressId()
+    const conversationManager = new ConversationsManager(
+      this._clientSession,
+      this._deps.http,
+      () => this._deps.getSubscriberFromAddressId(),
+      errorHandler
     );
 
     // Create directory with all dependencies injected
     const directory = new DirectoryManager(
       this._deps.http,
       this._clientSession,
-      conversationManager
+      conversationManager,
+      errorHandler
     );
     this._directory$.next(directory);
     this._clientSession.setDirectory(directory);

@@ -5,7 +5,7 @@ import { Destroyable } from '../behaviors/Destroyable';
 import { PreferencesContainer } from '../containers/PreferencesContainer';
 import { RTCPeerConnectionController } from '../controllers/RTCPeerConnectionController';
 import { INVITE_VERSION } from '../core/constants';
-import { DependencyError, InvalidParams, JSONRPCError } from '../core/errors';
+import { DependencyError, InvalidParams, JSONRPCError, VertoPongError } from '../core/errors';
 import {
   VertoAnswer,
   VertoBye,
@@ -71,6 +71,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
   public mediaDirections$!: Observable<MediaDirections>;
   public localStream$!: Observable<MediaStream>;
   public remoteStream$!: Observable<MediaStream>;
+  private readonly onError?: (error: Error) => void;
   private _rtcPeerConnections$ = this.createBehaviorSubject<RTCPeerConnectionController[]>([]);
 
   private _nodeId$: BehaviorSubject<string | null>;
@@ -89,6 +90,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
   ) {
     super(webRtcCallSession);
     this._nodeId$ = this.createBehaviorSubject<string | null>(options.nodeId ?? null);
+    this.onError = options.onError;
     this.initSubscriptions();
     this.initMainPeerConnection();
   }
@@ -191,6 +193,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
       await this.executeVerto(vertoPongMessage);
     } catch (error) {
       logger.warn('[WebRTCManager] Call might disconnect, error sending Verto pong:', error);
+      this.onError?.(new VertoPongError(error));
     }
   }
 
@@ -375,6 +378,9 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
     this.initObservables(rtcPeerConnController);
     this._rtcPeerConnectionsMap.set(rtcPeerConnController.id, rtcPeerConnController);
     this._rtcPeerConnections$.next(Array.from(this._rtcPeerConnectionsMap.values()));
+    this.subscribeTo(rtcPeerConnController.errors$, (error) => {
+      this.onError?.(error);
+    });
     //}
   }
 
@@ -631,6 +637,9 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
       // TODO handle additional devices ids
       this._rtcPeerConnectionsMap.set(rtcPeerConnController.id, rtcPeerConnController);
       this._rtcPeerConnections$.next(Array.from(this._rtcPeerConnectionsMap.values()));
+      this.subscribeTo(rtcPeerConnController.errors$, (error) => {
+        this.onError?.(error);
+      });
       await firstValueFrom(
         rtcPeerConnController.connectionState$.pipe(
           filter((state) => state === 'connected'),

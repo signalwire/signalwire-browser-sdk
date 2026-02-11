@@ -97,6 +97,7 @@ export class WebRTCCall extends Destroyable implements CallManager {
   private vertoManager!: WebRTCVerto;
   private callEventsManager!: CallEventsManager;
   private participantFactory: ParticipantFactory;
+  private _errors$ = this.createSubject<Error>();
   private _status$: BehaviorSubject<CallStatus>;
   private _answered$ = this.createReplaySubject<boolean>();
 
@@ -136,6 +137,16 @@ export class WebRTCCall extends Destroyable implements CallManager {
       this.vertoManager,
       deviceController
     );
+  }
+
+  /** Observable stream of errors from media, signaling, and peer connection layers. */
+  public get errors$(): Observable<Error> {
+    return this._errors$.asObservable();
+  }
+
+  /** @internal Push an error to the call's error stream. */
+  public emitError(error: Error): void {
+    this._errors$.next(error);
   }
 
   /** Whether this call is `'inbound'` or `'outbound'`. */

@@ -1,4 +1,5 @@
 import { Destroyable } from '../behaviors/Destroyable';
+import { MediaTrackError } from '../core/errors';
 import { getLogger } from '../utils/logger';
 
 import type { LocalStreamController } from './LocalStreamController';
@@ -30,6 +31,7 @@ export interface TransceiverControllerOptions {
   getInputAudioDeviceConstraints: () => MediaTrackConstraints | boolean;
   getInputVideoDeviceConstraints: () => MediaTrackConstraints | boolean;
   getUserMedia: (constraints: MediaStreamConstraints) => Promise<MediaStream>;
+  onError?: (error: Error) => void;
 }
 
 export class TransceiverController extends Destroyable {
@@ -224,6 +226,7 @@ export class TransceiverController extends Destroyable {
       }
     } catch (error) {
       logger.error('[TransceiverController] stopTrackSender error', kind, error);
+      this.options.onError?.(new MediaTrackError('stopTrackSender', kind, error));
     }
   }
 
@@ -271,6 +274,7 @@ export class TransceiverController extends Destroyable {
       }
     } catch (error) {
       logger.error('[TransceiverController] restoreTrackSender error', kind, error);
+      this.options.onError?.(new MediaTrackError('restoreTrackSender', kind, error));
     }
   }
 
@@ -343,6 +347,7 @@ export class TransceiverController extends Destroyable {
             `[TransceiverController] Failed to apply constraints to ${kind} track ${track.id}:`,
             error
           );
+          this.options.onError?.(new MediaTrackError('updateSendersConstraints', kind, error));
         }
       }
     }

@@ -18,6 +18,18 @@ export { embeddableCall } from './utils/embeddableCall';
 export { StaticCredentialProvider } from './dependencies/StaticCredentialProvider';
 
 // ============================================================================
+// Error Types (exported as values for instanceof checks)
+// ============================================================================
+
+export {
+  CallCreateError,
+  CollectionFetchError,
+  MediaTrackError,
+  MessageParseError,
+  VertoPongError
+} from './core/errors';
+
+// ============================================================================
 // Domain Model Classes (exported as values for instanceof and type guards)
 // ============================================================================
 

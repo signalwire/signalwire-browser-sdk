@@ -14,6 +14,7 @@ import {
 
 import { Destroyable } from './Destroyable';
 import { GET_PARAMS } from '../controllers/HTTPRequestController';
+import { CollectionFetchError } from '../core/errors';
 import { getLogger } from '../utils/logger';
 
 import type {
@@ -91,7 +92,8 @@ export class EntityCollection<T extends Entity = Entity>
   private _destroy$ = new Subject<void>();
   constructor(
     private fetchController: FetchController<T>,
-    private update$: Observable<Partial<T>>
+    private update$: Observable<Partial<T>>,
+    private readonly onError?: (error: Error) => void
   ) {
     super();
     this.updateSubscription = this.update$.subscribe(this.upsertData);
@@ -136,6 +138,8 @@ export class EntityCollection<T extends Entity = Entity>
       this.loading$.next(false);
     } catch (error) {
       logger.error(`Failed to fetch initial collection data`, error);
+      this.loading$.next(false);
+      this.onError?.(new CollectionFetchError('fetchMore', error));
     }
   }
 
@@ -150,6 +154,8 @@ export class EntityCollection<T extends Entity = Entity>
       return data;
     } catch (error) {
       logger.error(`Failed to fetch data for (${String(key)}:${String(value)}) :`, error);
+      this.loading$.next(false);
+      this.onError?.(new CollectionFetchError(`tryFetch(${String(key)})`, error));
     }
   }
 

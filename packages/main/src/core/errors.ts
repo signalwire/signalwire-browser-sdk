@@ -187,6 +187,7 @@ export class CallCreateError extends Error {
   ) {
     super(message);
     this.name = 'CallCreateError';
+    this.cause = error instanceof Error ? error : undefined;
   }
 }
 
@@ -232,5 +233,44 @@ export class ValidationError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'ValidationError';
+  }
+}
+
+export class VertoPongError extends Error {
+  constructor(public originalError: unknown) {
+    super('Failed to send Verto pong - call may disconnect');
+    this.name = 'VertoPongError';
+    this.cause = originalError instanceof Error ? originalError : undefined;
+  }
+}
+
+export class MessageParseError extends Error {
+  constructor(public originalError: unknown) {
+    super('Failed to parse incoming WebSocket message');
+    this.name = 'MessageParseError';
+    this.cause = originalError instanceof Error ? originalError : undefined;
+  }
+}
+
+export class CollectionFetchError extends Error {
+  constructor(
+    public operation: string,
+    public originalError: unknown
+  ) {
+    super(`Collection fetch failed during ${operation}`);
+    this.name = 'CollectionFetchError';
+    this.cause = originalError instanceof Error ? originalError : undefined;
+  }
+}
+
+export class MediaTrackError extends Error {
+  constructor(
+    public operation: string,
+    public kind: string,
+    public originalError: unknown
+  ) {
+    super(`Media track ${operation} failed for ${kind}`);
+    this.name = 'MediaTrackError';
+    this.cause = originalError instanceof Error ? originalError : undefined;
   }
 }

@@ -576,7 +576,10 @@ export class RTCPeerConnectionController extends Destroyable {
       localStreamController: this.localStreamController,
       getInputAudioDeviceConstraints: () => this.inputAudioDeviceConstraints,
       getInputVideoDeviceConstraints: () => this.inputVideoDeviceConstraints,
-      getUserMedia: async (constraints: MediaStreamConstraints) => this.getUserMedia(constraints)
+      getUserMedia: async (constraints: MediaStreamConstraints) => this.getUserMedia(constraints),
+      onError: (error: Error) => {
+        this._errors$.next(error);
+      }
     });
   }
 

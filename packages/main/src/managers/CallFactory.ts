@@ -30,7 +30,10 @@ export class CallFactory {
           this.attachManager,
           this.deviceController,
           {
-            nodeId: options.nodeId
+            nodeId: options.nodeId,
+            onError: (error: Error) => {
+              callInstance.emitError(error);
+            }
           }
         );
 

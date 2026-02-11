@@ -242,6 +242,7 @@ export interface Call extends CallState {
   readonly remoteStream$: Observable<MediaStream | null>;
   readonly remoteStream: MediaStream | null;
   readonly rtcPeerConnection: RTCPeerConnection | undefined;
+  readonly errors$: Observable<Error>;
   readonly signalingEvent$: Observable<Record<string, unknown>>;
   readonly address?: CallAddress;
   readonly address$: Observable<CallAddress | undefined>;

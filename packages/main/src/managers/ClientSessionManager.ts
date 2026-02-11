@@ -76,12 +76,12 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
   public initialized$: Observable<boolean>;
   public authorization$ = this.createSubject<Authorization>();
   private authorizationState$ = this.createReplaySubject<string | undefined>(1);
-  public errors$ = this.createSubject<Error>();
   private connectVersion = {
     major: 4,
     minor: 0,
     revision: 0
   };
+  private _errors$ = this.createSubject<Error>();
   private _directory?: Directory;
 
   private _authenticated$ = this.createBehaviorSubject<boolean>(false);
@@ -135,6 +135,10 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
     return this._iceServers$.value;
   }
 
+  public get errors$(): Observable<Error> {
+    return this._errors$.asObservable();
+  }
+
   public get authenticated$(): Observable<boolean> {
     return this._authenticated$.asObservable();
   }
@@ -183,7 +187,7 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
         await this.updateAuthorizationStateInStorage(authStateEvent.authorization_state);
       } catch (error) {
         logger.error('[Session] Failed to handle authorization state update:', error);
-        this.errors$.next(new AuthStateHandlerError(error));
+        this._errors$.next(new AuthStateHandlerError(error));
       }
     });
 
@@ -207,7 +211,7 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
         await this.createInboundCall(invite);
       } catch (error) {
         logger.error('[Session] Error handling Verto invite:', error);
-        this.errors$.next(new VertoInviteHandlerError(error));
+        this._errors$.next(new VertoInviteHandlerError(error));
       }
     });
   }
@@ -305,7 +309,7 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
 
   private async handleAuthenticationError(error: Error): Promise<void> {
     logger.error('Authentication error:', error);
-    this.errors$.next(error);
+    this._errors$.next(error);
     if (error.message === 'Requester validation failed') {
       // the server is not accepting our credentials, potentially corrupted authorizationState or protocol
       try {
@@ -329,7 +333,7 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
       await this.storage.setItem(this.authorizationStateKey, authorization_state);
     } catch (error) {
       logger.error('Failed to update authorization state in storage:', error);
-      this.errors$.next(new AuthStateHandlerError(error));
+      this._errors$.next(new AuthStateHandlerError(error));
     }
   }
 
@@ -448,7 +452,7 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
       return callSession;
     } catch (error) {
       logger.error('[Session] Error creating outbound call:', error);
-      throw new CallCreateError('Call create timeout');
+      throw new CallCreateError('Call create timeout', error);
     }
   }
 
