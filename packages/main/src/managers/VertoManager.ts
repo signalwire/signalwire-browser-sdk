@@ -213,7 +213,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
       }
     } catch (error) {
       logger.warn('[WebRTCManager] Error updating media constraints:', error);
-      this.onError?.(error instanceof Error ? error : new Error(String(error)));
+      this.onError?.(error instanceof Error ? error : new Error(String(error), { cause: error }));
       throw error;
     }
   }
@@ -305,7 +305,9 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
           });
         } catch (error) {
           logger.warn('[WebRTCManager] Error processing modify response:', error);
-          this.onError?.(error instanceof Error ? error : new Error(String(error)));
+          this.onError?.(
+            error instanceof Error ? error : new Error(String(error), { cause: error })
+          );
         }
       }
     }
@@ -517,7 +519,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
         await this.attachManager.attach(this.webRtcCallSession);
       } catch (error) {
         logger.error('[WebRTCManager] Error sending Verto answer:', error);
-        this.onError?.(error instanceof Error ? error : new Error(String(error)));
+        this.onError?.(error instanceof Error ? error : new Error(String(error), { cause: error }));
         await rtcPeerConnectionController.updateAnswerStatus({
           status: 'failed'
         });
@@ -660,7 +662,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
       return rtcPeerConnController.id;
     } catch (error) {
       logger.warn('[WebRTCManager] Error initializing additional peer connection:', error);
-      this.onError?.(error instanceof Error ? error : new Error(String(error)));
+      this.onError?.(error instanceof Error ? error : new Error(String(error), { cause: error }));
       if (rtcPeerConnController) {
         rtcPeerConnController.destroy();
       }
@@ -739,7 +741,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
         '[WebRTCManager] Call might already be disconnected, error sending Verto bye:',
         error
       );
-      this.onError?.(error instanceof Error ? error : new Error(String(error)));
+      this.onError?.(error instanceof Error ? error : new Error(String(error), { cause: error }));
       throw error;
     }
   }

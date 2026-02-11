@@ -164,7 +164,9 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
       return await this.transport.execute(request, options);
     } catch (error) {
       logger.debug('[Session] Execute Error', error);
-      this._errors$.next(error instanceof Error ? error : new Error(String(error)));
+      this._errors$.next(
+        error instanceof Error ? error : new Error(String(error), { cause: error })
+      );
       throw error;
     }
   }

@@ -126,7 +126,7 @@ export class TransportManager extends Destroyable {
       ),
       catchError((error) => {
         logger.error('[Transport] Message processing error:', error);
-        this.onError?.(error instanceof Error ? error : new Error(String(error)));
+        this.onError?.(error instanceof Error ? error : new Error(String(error), { cause: error }));
         return EMPTY;
       }),
       share(),
@@ -189,7 +189,7 @@ export class TransportManager extends Destroyable {
             error: (err) => {
               this.isConnecting = false;
               logger.error('[Transport] Connection error:', err);
-              this.onError?.(err instanceof Error ? err : new Error(String(err)));
+              this.onError?.(err instanceof Error ? err : new Error(String(err), { cause: err }));
               reject(err as Error);
             }
           });

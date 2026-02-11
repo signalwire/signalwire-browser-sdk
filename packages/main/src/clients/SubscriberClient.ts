@@ -130,12 +130,16 @@ class SubscriberClient extends Destroyable implements DeviceController {
       .then(() => {
         this.init().catch((error: unknown) => {
           logger.error('[SubscriberClient] Initialization error:', error);
-          this._errors$.next(error instanceof Error ? error : new Error(String(error)));
+          this._errors$.next(
+            error instanceof Error ? error : new Error(String(error), { cause: error })
+          );
         });
       })
       .catch((error: unknown) => {
         logger.error('[SubscriberClient] Initialization error:', error);
-        this._errors$.next(error instanceof Error ? error : new Error(String(error)));
+        this._errors$.next(
+          error instanceof Error ? error : new Error(String(error), { cause: error })
+        );
       });
   }
 
@@ -150,7 +154,9 @@ class SubscriberClient extends Destroyable implements DeviceController {
         this._deps.ch = decodeHeader.ch;
       } catch (error) {
         logger.error('[SubscriberClient] Invalid JWT token provided in credentials:', error);
-        throw new InvalidCredentialsError('Invalid JWT token provided in credentials.');
+        throw new InvalidCredentialsError('Invalid JWT token provided in credentials.', {
+          cause: error
+        });
       }
     }
     if (!_credentials.token && !_credentials.authorizationState) {
@@ -174,11 +180,15 @@ class SubscriberClient extends Destroyable implements DeviceController {
           // Schedule next refresh
           this.validateCredentials(credentialProvider, newCredentials).catch((error: unknown) => {
             logger.error('[SubscriberClient] Credential refresh error:', error);
-            this._errors$.next(error instanceof Error ? error : new Error(String(error)));
+            this._errors$.next(
+              error instanceof Error ? error : new Error(String(error), { cause: error })
+            );
           });
         } catch (error: unknown) {
           logger.error('[SubscriberClient] Credential refresh failed:', error);
-          this._errors$.next(error instanceof Error ? error : new Error(String(error)));
+          this._errors$.next(
+            error instanceof Error ? error : new Error(String(error), { cause: error })
+          );
         }
       }, refreshInterval);
     }
@@ -218,7 +228,9 @@ class SubscriberClient extends Destroyable implements DeviceController {
       await this._attachManager.reattachCalls();
     } catch (error) {
       logger.error('[SubscriberClient] Failed to reattach calls:', error);
-      this._errors$.next(error instanceof Error ? error : new Error(String(error)));
+      this._errors$.next(
+        error instanceof Error ? error : new Error(String(error), { cause: error })
+      );
     }
   }
 
@@ -241,7 +253,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
         `[SubscriberClient] Failed to fetch subscriber information: ${error instanceof Error ? error.message : 'Unknown error'}. ` +
           `This usually means the subscriber token is invalid or expired.`
       );
-      throw new UnexpectedError('Error fetching subscriber information');
+      throw new UnexpectedError('Error fetching subscriber information', { cause: error });
     }
 
     const errorHandler = (error: Error) => {
@@ -380,7 +392,9 @@ class SubscriberClient extends Destroyable implements DeviceController {
       this._isRegistered$.next(true);
     } catch (error) {
       logger.error('[SubscriberClient] Failed to register subscriber:', error);
-      this._errors$.next(error instanceof Error ? error : new Error(String(error)));
+      this._errors$.next(
+        error instanceof Error ? error : new Error(String(error), { cause: error })
+      );
     }
   }
 
@@ -391,7 +405,9 @@ class SubscriberClient extends Destroyable implements DeviceController {
       this._isRegistered$.next(false);
     } catch (error) {
       logger.error('[SubscriberClient] Failed to unregister subscriber:', error);
-      this._errors$.next(error instanceof Error ? error : new Error(String(error)));
+      this._errors$.next(
+        error instanceof Error ? error : new Error(String(error), { cause: error })
+      );
       throw error;
     }
   }
