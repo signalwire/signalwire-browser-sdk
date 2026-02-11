@@ -218,6 +218,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
       await this._attachManager.reattachCalls();
     } catch (error) {
       logger.error('[SubscriberClient] Failed to reattach calls:', error);
+      this._errors$.next(error instanceof Error ? error : new Error(String(error)));
     }
   }
 
@@ -379,6 +380,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
       this._isRegistered$.next(true);
     } catch (error) {
       logger.error('[SubscriberClient] Failed to register subscriber:', error);
+      this._errors$.next(error instanceof Error ? error : new Error(String(error)));
     }
   }
 
@@ -389,6 +391,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
       this._isRegistered$.next(false);
     } catch (error) {
       logger.error('[SubscriberClient] Failed to unregister subscriber:', error);
+      this._errors$.next(error instanceof Error ? error : new Error(String(error)));
       throw error;
     }
   }

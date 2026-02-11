@@ -213,6 +213,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
       }
     } catch (error) {
       logger.warn('[WebRTCManager] Error updating media constraints:', error);
+      this.onError?.(error instanceof Error ? error : new Error(String(error)));
       throw error;
     }
   }
@@ -304,6 +305,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
           });
         } catch (error) {
           logger.warn('[WebRTCManager] Error processing modify response:', error);
+          this.onError?.(error instanceof Error ? error : new Error(String(error)));
         }
       }
     }
@@ -335,7 +337,10 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
       );
     } else {
       logger.error('[WebRTCManager] Verto invite failed:', response);
-      // TODO Handle invite error
+      const inviteError = response.error
+        ? new JSONRPCError(response.error.code, response.error.message, response.error.data)
+        : new Error('Verto invite failed: unexpected response');
+      this.onError?.(inviteError);
     }
   }
 
@@ -512,6 +517,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
         await this.attachManager.attach(this.webRtcCallSession);
       } catch (error) {
         logger.error('[WebRTCManager] Error sending Verto answer:', error);
+        this.onError?.(error instanceof Error ? error : new Error(String(error)));
         await rtcPeerConnectionController.updateAnswerStatus({
           status: 'failed'
         });
@@ -606,7 +612,9 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
       this.mainPeerConnection.updateMediaDevicesOptions(options);
       await this.mainPeerConnection.restoreTrackSender(deviceKind);
     } else {
-      throw new InvalidParams('No valid device to be added');
+      const error = new InvalidParams('No valid device to be added');
+      this.onError?.(error);
+      throw error;
     }
   }
 
@@ -652,6 +660,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
       return rtcPeerConnController.id;
     } catch (error) {
       logger.warn('[WebRTCManager] Error initializing additional peer connection:', error);
+      this.onError?.(error instanceof Error ? error : new Error(String(error)));
       if (rtcPeerConnController) {
         rtcPeerConnController.destroy();
       }
@@ -730,6 +739,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
         '[WebRTCManager] Call might already be disconnected, error sending Verto bye:',
         error
       );
+      this.onError?.(error instanceof Error ? error : new Error(String(error)));
       throw error;
     }
   }
@@ -753,7 +763,13 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
 
     // Check for error at top level
     if (response.error) {
-      throw new JSONRPCError(response.error.code, response.error.message, response.error.data);
+      const error = new JSONRPCError(
+        response.error.code,
+        response.error.message,
+        response.error.data
+      );
+      this.onError?.(error);
+      throw error;
     }
 
     // Check for nested error in result.result (webrtc.verto wraps the inner response)
@@ -762,11 +778,13 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
       'result.result'
     );
     if (innerResult?.error) {
-      throw new JSONRPCError(
+      const error = new JSONRPCError(
         innerResult.error.code,
         innerResult.error.message,
         innerResult.error.data
       );
+      this.onError?.(error);
+      throw error;
     }
   }
 

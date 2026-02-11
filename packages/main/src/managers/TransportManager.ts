@@ -182,12 +182,14 @@ export class TransportManager extends Destroyable {
                 this.isConnecting = false;
                 const error = new TransportConnectionError('Failed to connect');
                 logger.error('[Transport] Connection failed');
+                this.onError?.(error);
                 reject(error);
               }
             },
             error: (err) => {
               this.isConnecting = false;
               logger.error('[Transport] Connection error:', err);
+              this.onError?.(err instanceof Error ? err : new Error(String(err)));
               reject(err as Error);
             }
           });

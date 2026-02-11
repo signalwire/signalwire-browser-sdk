@@ -639,6 +639,7 @@ export class RTCPeerConnectionController extends Destroyable {
       }
     } catch (error) {
       logger.error('[RTCPeerConnectionController] Error updating answer status:', error);
+      this._errors$.next(error as Error);
       readyToConnect = false;
     } finally {
       if (readyToConnect) {
@@ -886,7 +887,9 @@ export class RTCPeerConnectionController extends Destroyable {
    */
   public addLocalTrack(track: MediaStreamTrack): void {
     if (!this.peerConnection) {
-      throw new DependencyError('RTCPeerConnection is not initialized');
+      const error = new DependencyError('RTCPeerConnection is not initialized');
+      this._errors$.next(error);
+      throw error;
     }
 
     try {
@@ -909,7 +912,9 @@ export class RTCPeerConnectionController extends Destroyable {
    */
   public removeLocalTrack(trackId: string): void {
     if (!this.peerConnection) {
-      throw new DependencyError('RTCPeerConnection is not initialized');
+      const error = new DependencyError('RTCPeerConnection is not initialized');
+      this._errors$.next(error);
+      throw error;
     }
 
     const sender = this.peerConnection.getSenders().find((sender) => sender.track?.id === trackId);

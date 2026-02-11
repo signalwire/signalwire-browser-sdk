@@ -164,6 +164,7 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
       return await this.transport.execute(request, options);
     } catch (error) {
       logger.debug('[Session] Execute Error', error);
+      this._errors$.next(error instanceof Error ? error : new Error(String(error)));
       throw error;
     }
   }
@@ -452,7 +453,9 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
       return callSession;
     } catch (error) {
       logger.error('[Session] Error creating outbound call:', error);
-      throw new CallCreateError('Call create timeout', error);
+      const callError = new CallCreateError('Call create timeout', error);
+      this._errors$.next(callError);
+      throw callError;
     }
   }
 
