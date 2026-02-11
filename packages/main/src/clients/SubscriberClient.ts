@@ -5,7 +5,7 @@ import { Destroyable } from '../behaviors/Destroyable';
 import { DependencyContainer } from '../containers/DependencyContainer';
 import { ClientPreferences, PreferencesContainer } from '../containers/PreferencesContainer';
 import { Subscriber } from '../core/entities/Subscriber';
-import { DependencyError, InvalidCredentialsError, UnexpectedError } from '../core/errors';
+import { InvalidCredentialsError, UnexpectedError } from '../core/errors';
 import { RPCExecute } from '../core/RPCMessages';
 import { AttachManager } from '../managers/AttachManager';
 import { ClientSessionManager, ClientSessionWrapper } from '../managers/ClientSessionManager';
@@ -89,7 +89,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
   public preferences = new ClientPreferences();
   /** Authenticated subscriber profile, populated after connection. */
   public subscriber!: Subscriber;
-  private _directory?: Directory;
+  private _directory$ = this.createBehaviorSubject<Directory | undefined>(undefined);
   private _transport!: TransportManager;
   private _clientSession!: ClientSessionManager;
   private _publicSession!: ClientSessionWrapper;
@@ -277,22 +277,39 @@ class SubscriberClient extends Destroyable implements DeviceController {
     );
 
     // Create directory with all dependencies injected
-    this._directory = new DirectoryManager(
+    const directory = new DirectoryManager(
       this._deps.http,
       this._clientSession,
       conversationManager
     );
-    this._clientSession.setDirectory(this._directory);
+    this._directory$.next(directory);
+    this._clientSession.setDirectory(directory);
 
     this._isConnected$.next(true);
   }
 
-  /** Address directory for browsing and searching contacts. Throws if not connected. */
-  public get directory(): Directory {
-    if (!this._directory) {
-      throw new DependencyError('Client not connected');
-    }
-    return this._directory;
+  /**
+   * Observable that emits the {@link Directory} instance once the client is connected,
+   * or `undefined` while disconnected. Subscribe to this to safely wait for the directory
+   * to become available without risking an error.
+   *
+   * @example
+   * ```ts
+   * client.directory$.subscribe(dir => {
+   *   if (dir) dir.addresses$.subscribe(console.log);
+   * });
+   * ```
+   */
+  public get directory$(): Observable<Directory | undefined> {
+    return this._directory$.asObservable();
+  }
+
+  /**
+   * Current directory snapshot, or `undefined` if the client is not yet connected.
+   * Prefer {@link directory$} when you need to react to the directory becoming available.
+   */
+  public get directory(): Directory | undefined {
+    return this._directory$.value;
   }
 
   /** Observable that emits when the subscriber registration state changes. */

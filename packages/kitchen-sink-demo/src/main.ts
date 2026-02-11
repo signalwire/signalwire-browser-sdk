@@ -257,6 +257,7 @@ const callAddress = async (address: Address) => {
 // Subscribe to directory addresses when connected
 const subscribeToDirectory = () => {
   const directory = client.directory;
+  if (!directory) return;
   let currentAddressCount = 0;
 
   // Subscribe to addresses list
