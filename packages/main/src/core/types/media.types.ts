@@ -1,9 +1,11 @@
 /** WebRTC transceiver direction for a single media kind. */
 export type MediaDirection = RTCRtpTransceiverDirection;
 
-/** Audio and video send/receive directions for a call. */
+/** Audio and video directions "inactive" | "recvonly" | "sendonly" | "sendrecv" | "stopped" */
 export interface MediaDirections {
+  /** Audio direction */
   audio: MediaDirection;
+  /** Video direction */
   video: MediaDirection;
 }
 

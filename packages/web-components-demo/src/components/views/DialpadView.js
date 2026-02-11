@@ -151,10 +151,12 @@ async function initiateCall(state, destination, statusEl) {
 
     // Subscribe to call status changes for cleanup
     // When call ends or fails, clear the activeCall to return to dialpad view
-    call.status$.subscribe(status => {
+    // Self-cleaning subscription: unsubscribe when call reaches terminal state
+    const statusSub = call.status$.subscribe(status => {
       console.log('[DialpadView] Call status changed:', status);
-      if (status === 'ended' || status === 'failed') {
+      if (status === 'destroyed' || status === 'failed') {
         state.activeCall = null;
+        statusSub.unsubscribe();
       }
     });
   } catch (error) {
