@@ -1012,12 +1012,6 @@ const subscribeToCallObservables = (call: Call) => {
     }
   });
 
-  call.localStream$.subscribe((stream) => {
-    if (stream) {
-      DOM.localVideo.srcObject = stream;
-    }
-  });
-
   call.remoteStream$.subscribe((stream) => {
     if (stream) {
       DOM.remoteVideo.srcObject = stream;
