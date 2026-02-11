@@ -17,10 +17,8 @@ import { v4 as uuid } from 'uuid';
 
 import { ICEGatheringController } from './ICEGatheringController';
 import { LocalStreamController } from './LocalStreamController';
-import { NavigatorDeviceController } from './NavigatorDeviceController';
 import { TransceiverController } from './TransceiverController';
 import { Destroyable } from '../behaviors/Destroyable';
-import { DependencyContainer } from '../containers/DependencyContainer';
 import { PreferencesContainer } from '../containers/PreferencesContainer';
 import { DependencyError } from '../core/errors';
 import { isValidLocalDescription } from '../helpers/SDPHelper';
@@ -29,6 +27,7 @@ import { getLogger } from '../utils/logger';
 
 import type { RTCPeerConnectionPropose, RTCPeerConnectionType } from '../core/types/call.types';
 import type { MediaOptions } from '../core/types/media.types';
+import type { DeviceController } from '../interfaces/DeviceController';
 import type { Observable } from 'rxjs';
 
 const logger = getLogger();
@@ -63,7 +62,7 @@ export class RTCPeerConnectionController extends Destroyable {
   public firstSDPExchangeCompleted = false;
   public sdpInit?: RTCSessionDescriptionInit;
   private negotiationNeeded$ = this.createSubject<void>();
-  private deviceController = new NavigatorDeviceController();
+  private deviceController: DeviceController;
   private localStreamController: LocalStreamController;
   // Transceiver controller - initialized lazily when peerConnection is created
   private transceiverController?: TransceiverController;
@@ -165,7 +164,7 @@ export class RTCPeerConnectionController extends Destroyable {
         const stream = await navigator.mediaDevices.getUserMedia({
           [kind]: {
             ...track.getConstraints(),
-            ...DependencyContainer.instance.deviceController.deviceInfoToConstraints(deviceInfo)
+            ...this.deviceController.deviceInfoToConstraints(deviceInfo)
           }
         });
 
@@ -212,9 +211,11 @@ export class RTCPeerConnectionController extends Destroyable {
   private _remoteStream$ = this.createBehaviorSubject<MediaStream | null>(null);
   constructor(
     protected options: RTCPeerConnectionControllerOptionsPartial = {},
-    remoteSessionDescription?: string
+    remoteSessionDescription?: string,
+    deviceController?: DeviceController
   ) {
     super();
+    this.deviceController = deviceController ?? ({} as DeviceController);
     this.id = options.callId ?? uuid();
     this._type = remoteSessionDescription ? 'answer' : 'offer';
 
@@ -241,10 +242,6 @@ export class RTCPeerConnectionController extends Destroyable {
       getUserMedia: async (constraints: MediaStreamConstraints) => this.getUserMedia(constraints),
       getDisplayMedia: async (options: DisplayMediaStreamOptions) => this.getDisplayMedia(options)
     });
-
-    if (PreferencesContainer.instance.enableDeviceMonitoring) {
-      this.deviceController.enableDeviceMonitoring();
-    }
   }
 
   private get iceGatheringController(): ICEGatheringController {
@@ -518,10 +515,10 @@ export class RTCPeerConnectionController extends Destroyable {
 
       this.subscribeTo(
         merge(
-          DependencyContainer.instance.deviceController.selectedAudioInputDevice$.pipe(
+          this.deviceController.selectedAudioInputDevice$.pipe(
             map((deviceInfo) => ['audio', deviceInfo] as const)
           ),
-          DependencyContainer.instance.deviceController.selectedVideoInputDevice$.pipe(
+          this.deviceController.selectedVideoInputDevice$.pipe(
             map((deviceInfo) => ['video', deviceInfo] as const)
           )
         ).pipe(
@@ -970,7 +967,6 @@ export class RTCPeerConnectionController extends Destroyable {
       `[RTCPeerConnectionController] Destroying RTCPeerConnectionController. ${this.propose}`
     );
     this.removeConnectionTimer();
-    this.deviceController.destroy();
     this._iceGatheringController?.destroy();
     this.localStreamController.destroy();
     this.transceiverController?.destroy();

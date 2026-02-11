@@ -1,6 +1,34 @@
+import { BehaviorSubject } from 'rxjs';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { RTCPeerConnectionController } from './RTCPeerConnectionController';
+import { RTCPeerConnectionController, type RTCPeerConnectionControllerOptionsPartial } from './RTCPeerConnectionController';
 import { filter, firstValueFrom, take, timeout } from 'rxjs';
+
+import type { DeviceController } from '../interfaces/DeviceController';
+
+// Mock DeviceController for injection into RTCPeerConnectionController
+const createMockDeviceController = (): DeviceController => ({
+  audioInputDevices$: new BehaviorSubject<MediaDeviceInfo[]>([]),
+  audioOutputDevices$: new BehaviorSubject<MediaDeviceInfo[]>([]),
+  videoInputDevices$: new BehaviorSubject<MediaDeviceInfo[]>([]),
+  selectedAudioInputDevice$: new BehaviorSubject<MediaDeviceInfo | null>(null),
+  selectedAudioOutputDevice$: new BehaviorSubject<MediaDeviceInfo | null>(null),
+  selectedVideoInputDevice$: new BehaviorSubject<MediaDeviceInfo | null>(null),
+  selectedAudioInputDevice: null,
+  selectedAudioOutputDevice: null,
+  selectedVideoInputDevice: null,
+  audioInputDevices: [],
+  audioOutputDevices: [],
+  videoInputDevices: [],
+  selectedAudioInputDeviceConstraints: {},
+  selectedVideoInputDeviceConstraints: {},
+  deviceInfoToConstraints: vi.fn(() => ({})),
+  selectAudioInputDevice: vi.fn(),
+  selectVideoInputDevice: vi.fn(),
+  selectAudioOutputDevice: vi.fn(),
+  enableDeviceMonitoring: vi.fn(),
+  disableDeviceMonitoring: vi.fn(),
+  errors$: new BehaviorSubject<Error>(null as unknown as Error).asObservable()
+});
 
 // Mock PreferencesManager
 vi.mock('../managers/PreferencesManager', () => ({
@@ -551,12 +579,14 @@ describe('RTCPeerConnectionController', () => {
   let mockPeerConnection: MockRTCPeerConnection;
   let mockMediaDevices: ReturnType<typeof createMockMediaDevices>;
   let mockGetUserMedia: (constraints: MediaStreamConstraints) => Promise<MediaStream>;
+  let mockDeviceController: DeviceController;
 
   beforeEach(() => {
     vi.useFakeTimers();
 
     mockPeerConnection = new MockRTCPeerConnection();
     mockMediaDevices = createMockMediaDevices();
+    mockDeviceController = createMockDeviceController();
 
     // Setup global navigator.mediaDevices
     Object.defineProperty(global, 'navigator', {
@@ -581,13 +611,23 @@ describe('RTCPeerConnectionController', () => {
 
     mockGetUserMedia = createMockGetUserMedia();
 
-    controller = new RTCPeerConnectionController({
-      WebRTCPeerConnectionConstructor:
-        MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
-      getUserMedia: mockGetUserMedia,
-      inputAudioDeviceConstraints: { echoCancellation: true }
-    });
+    controller = new RTCPeerConnectionController(
+      {
+        WebRTCPeerConnectionConstructor:
+          MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
+        getUserMedia: mockGetUserMedia,
+        inputAudioDeviceConstraints: { echoCancellation: true }
+      },
+      undefined,
+      mockDeviceController
+    );
   });
+
+  // Helper to create controllers with mock device controller injected
+  const createTestController = (
+    options?: RTCPeerConnectionControllerOptionsPartial,
+    remoteSessionDescription?: string
+  ) => new RTCPeerConnectionController(options, remoteSessionDescription, mockDeviceController);
 
   afterEach(async () => {
     await vi.runAllTimersAsync();
@@ -607,7 +647,7 @@ describe('RTCPeerConnectionController', () => {
       const MockPeerConnectionConstructor = vi.fn(function (this: unknown) {
         return mockPeerConnection as unknown as RTCPeerConnection;
       });
-      const answerController = new RTCPeerConnectionController(
+      const answerController = createTestController(
         {
           WebRTCPeerConnectionConstructor:
             MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection
@@ -623,7 +663,7 @@ describe('RTCPeerConnectionController', () => {
       const MockPeerConnectionConstructor = vi.fn(function (this: unknown) {
         return mockPeerConnection as unknown as RTCPeerConnection;
       });
-      const lazyController = new RTCPeerConnectionController({
+      const lazyController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection
       });
@@ -644,7 +684,7 @@ describe('RTCPeerConnectionController', () => {
       const MockPeerConnectionConstructor = vi.fn(function (this: unknown) {
         return mockPeerConnection as unknown as RTCPeerConnection;
       });
-      const customController = new RTCPeerConnectionController({
+      const customController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
         receiveVideo: false
@@ -792,7 +832,7 @@ describe('RTCPeerConnectionController', () => {
           new MockMediaStream([new MockMediaStreamTrack('video')]) as unknown as MediaStream
       );
 
-      const screenshareController = new RTCPeerConnectionController({
+      const screenshareController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
         getUserMedia: createMockGetUserMedia(),
@@ -824,7 +864,7 @@ describe('RTCPeerConnectionController', () => {
         answerMockPeerConnection = new MockRTCPeerConnection();
         return answerMockPeerConnection as unknown as RTCPeerConnection;
       });
-      answerController = new RTCPeerConnectionController(
+      answerController = createTestController(
         {
           WebRTCPeerConnectionConstructor:
             MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
@@ -965,7 +1005,7 @@ describe('RTCPeerConnectionController', () => {
         return gatheringMockPeerConnection as unknown as RTCPeerConnection;
       });
 
-      const gatheringController = new RTCPeerConnectionController({
+      const gatheringController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
         getUserMedia: createMockGetUserMedia(),
@@ -1055,7 +1095,7 @@ describe('RTCPeerConnectionController', () => {
         return pc as unknown as RTCPeerConnection;
       });
 
-      const timeoutController = new RTCPeerConnectionController({
+      const timeoutController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
         getUserMedia: createMockGetUserMedia(),
@@ -1088,42 +1128,8 @@ describe('RTCPeerConnectionController', () => {
     });
   });
 
-  describe('Device Management', () => {
-    it('should enumerate devices on initialization', async () => {
-      const sub = controller.localDescription$.subscribe();
-      vi.runAllTimers();
-
-      expect(mockMediaDevices.enumerateDevices).toHaveBeenCalled();
-
-      sub.unsubscribe();
-    });
-
-    it('should listen for device changes', async () => {
-      const sub = controller.localDescription$.subscribe();
-      vi.runAllTimers();
-
-      expect(mockMediaDevices.addEventListener).toHaveBeenCalledWith(
-        'devicechange',
-        expect.any(Function)
-      );
-
-      sub.unsubscribe();
-    });
-
-    it('should remove device change listener on destroy', async () => {
-      const sub = controller.localDescription$.subscribe();
-      vi.runAllTimers();
-
-      controller.destroy();
-
-      expect(mockMediaDevices.removeEventListener).toHaveBeenCalledWith(
-        'devicechange',
-        expect.any(Function)
-      );
-
-      sub.unsubscribe();
-    });
-  });
+  // Device monitoring tests removed: RTCPeerConnectionController no longer owns
+  // the DeviceController — it receives it via constructor injection from SubscriberClient.
 
   describe('Track Management', () => {
     it('should request user media with constraints', async () => {
@@ -1188,7 +1194,7 @@ describe('RTCPeerConnectionController', () => {
       const audioTrack = new MockMediaStreamTrack('audio');
       const inputStream = new MockMediaStream([audioTrack]);
 
-      const streamController = new RTCPeerConnectionController({
+      const streamController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
         inputAudioStream: inputStream as unknown as MediaStream
@@ -1214,7 +1220,7 @@ describe('RTCPeerConnectionController', () => {
       const audioTrack = new MockMediaStreamTrack('audio');
       const inputStream = new MockMediaStream([audioTrack]);
 
-      const streamController = new RTCPeerConnectionController({
+      const streamController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
         inputAudioStream: inputStream as unknown as MediaStream
@@ -1247,7 +1253,7 @@ describe('RTCPeerConnectionController', () => {
         return pc as unknown as RTCPeerConnection;
       });
 
-      const errorController = new RTCPeerConnectionController({
+      const errorController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
         getUserMedia: createMockGetUserMedia(),
@@ -1276,7 +1282,7 @@ describe('RTCPeerConnectionController', () => {
         throw new Error('Permission denied');
       }) as unknown as (constraints: MediaStreamConstraints) => Promise<MediaStream>;
 
-      const errorController = new RTCPeerConnectionController({
+      const errorController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
         getUserMedia: failingGetUserMedia,
@@ -1319,7 +1325,7 @@ describe('RTCPeerConnectionController', () => {
       const videoTrack = new MockMediaStreamTrack('video');
       const inputStream = new MockMediaStream([audioTrack, videoTrack]);
 
-      const streamController = new RTCPeerConnectionController({
+      const streamController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
         inputAudioStream: inputStream as unknown as MediaStream
@@ -1384,18 +1390,6 @@ describe('RTCPeerConnectionController', () => {
       expect(completions).toContain('signalingState');
     });
 
-    it('should remove device change listener on destroy', async () => {
-      const sub = controller.localDescription$.subscribe();
-      vi.runAllTimers();
-
-      sub.unsubscribe();
-      controller.destroy();
-
-      expect(mockMediaDevices.removeEventListener).toHaveBeenCalledWith(
-        'devicechange',
-        expect.any(Function)
-      );
-    });
   });
 
   describe('RTC Configuration', () => {
@@ -1418,7 +1412,7 @@ describe('RTCPeerConnectionController', () => {
         return mockPeerConnection as unknown as RTCPeerConnection;
       });
 
-      const customController = new RTCPeerConnectionController({
+      const customController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
         getUserMedia: createMockGetUserMedia(),
@@ -1449,7 +1443,7 @@ describe('RTCPeerConnectionController', () => {
         return mockPeerConnection as unknown as RTCPeerConnection;
       });
 
-      const customController = new RTCPeerConnectionController({
+      const customController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
         getUserMedia: createMockGetUserMedia(),
@@ -1494,7 +1488,7 @@ describe('RTCPeerConnectionController', () => {
         return mockPeerConnection as unknown as RTCPeerConnection;
       });
 
-      const customController = new RTCPeerConnectionController({
+      const customController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
         getUserMedia: createMockGetUserMedia(),
@@ -1529,7 +1523,7 @@ describe('RTCPeerConnectionController', () => {
         return mockPeerConnection as unknown as RTCPeerConnection;
       });
 
-      const customController = new RTCPeerConnectionController({
+      const customController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
         getUserMedia: createMockGetUserMedia(),
@@ -1561,7 +1555,7 @@ describe('RTCPeerConnectionController', () => {
         return mockPeerConnection as unknown as RTCPeerConnection;
       });
 
-      const customController = new RTCPeerConnectionController({
+      const customController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
         getUserMedia: createMockGetUserMedia(),
@@ -1598,7 +1592,7 @@ describe('RTCPeerConnectionController', () => {
         return mockPeerConnection as unknown as RTCPeerConnection;
       });
 
-      const customController = new RTCPeerConnectionController({
+      const customController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
         getUserMedia: createMockGetUserMedia(),
@@ -1629,7 +1623,7 @@ describe('RTCPeerConnectionController', () => {
         return mockPeerConnection as unknown as RTCPeerConnection;
       });
 
-      const customController = new RTCPeerConnectionController({
+      const customController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
         getUserMedia: createMockGetUserMedia()
@@ -1670,7 +1664,7 @@ describe('RTCPeerConnectionController', () => {
         return mockPeerConnection as unknown as RTCPeerConnection;
       });
 
-      const sfuController = new RTCPeerConnectionController({
+      const sfuController = createTestController({
         WebRTCPeerConnectionConstructor:
           MockPeerConnectionConstructor as unknown as typeof RTCPeerConnection,
         getUserMedia: createMockGetUserMedia(),

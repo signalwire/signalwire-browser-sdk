@@ -100,6 +100,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
   private _errors$ = this.createSubject<Error>();
   private _options: SubscriberClientOptions = {};
   private _refreshTimerId?: ReturnType<typeof setTimeout>;
+  private _deps = new DependencyContainer();
 
   constructor(credentialProvider: CredentialProvider, options: SubscriberClientOptions = {}) {
     super();
@@ -110,14 +111,14 @@ class SubscriberClient extends Destroyable implements DeviceController {
 
     // Set custom storage implementation if provided
     if (this._options.storageImplementation) {
-      DependencyContainer.instance.storageImpl = this._options.storageImplementation;
+      this._deps.storageImpl = this._options.storageImplementation;
     }
 
     if (this._options.webSocketConstructor) {
-      DependencyContainer.instance.WebSocket = this._options.webSocketConstructor;
+      this._deps.WebSocket = this._options.webSocketConstructor;
     }
 
-    this._deviceController = DependencyContainer.instance.deviceController;
+    this._deviceController = this._deps.deviceController;
     if (!this._options.skipDeviceMonitoring) {
       this._deviceController.enableDeviceMonitoring();
     }
@@ -146,7 +147,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
     if (_credentials.token) {
       try {
         const decodeHeader: JWTHeader = jwtDecode(_credentials.token, { header: true });
-        DependencyContainer.instance.ch = decodeHeader.ch;
+        this._deps.ch = decodeHeader.ch;
       } catch (error) {
         logger.error('[SubscriberClient] Invalid JWT token provided in credentials:', error);
         throw new InvalidCredentialsError('Invalid JWT token provided in credentials.');
@@ -168,7 +169,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
       this._refreshTimerId = setTimeout(async () => {
         try {
           const newCredentials = await refreshFn();
-          DependencyContainer.instance.credential = newCredentials;
+          this._deps.credential = newCredentials;
           logger.info('[SubscriberClient] Credentials refreshed successfully.');
           // Schedule next refresh
           this.validateCredentials(credentialProvider, newCredentials).catch((error: unknown) => {
@@ -182,19 +183,20 @@ class SubscriberClient extends Destroyable implements DeviceController {
       }, refreshInterval);
     }
 
-    DependencyContainer.instance.credential = _credentials;
+    this._deps.credential = _credentials;
   }
 
   private async init() {
     // Initialize subscriber first (before transport) to fetch subscriber info
-    this.subscriber = new Subscriber(DependencyContainer.instance.http);
-
-    if (this._options.skipReconnect) {
-      await DependencyContainer.attachManager.flush();
-    }
+    this.subscriber = new Subscriber(this._deps.http);
 
     if (!this._options.skipConnection) {
       await this.connect();
+    }
+
+    // Flush attached calls after connect creates the AttachManager
+    if (this._options.skipReconnect && this._attachManager) {
+      await this._attachManager.flush();
     }
 
     if (!this._options.skipRegister) {
@@ -232,7 +234,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
       }
 
       // Set the subscriber ID in the dependency container
-      DependencyContainer.instance.subscriber = this.subscriber;
+      this._deps.subscriber = this.subscriber;
     } catch (error) {
       logger.error(
         `[SubscriberClient] Failed to fetch subscriber information: ${error instanceof Error ? error.message : 'Unknown error'}. ` +
@@ -242,28 +244,27 @@ class SubscriberClient extends Destroyable implements DeviceController {
     }
 
     // Now initialize transport and session with subscriber ID available
-    const deps = DependencyContainer.instance;
     this._transport = new TransportManager(
-      deps.storage,
-      deps.protocolKey,
-      deps.WebSocket,
-      PreferencesContainer.instance.relayHost ?? deps.relayHost
+      this._deps.storage,
+      this._deps.protocolKey,
+      this._deps.WebSocket,
+      PreferencesContainer.instance.relayHost ?? this._deps.relayHost
     );
 
     // Create AttachManager (needed by CallFactory -> VertoManager)
     this._attachManager = new AttachManager(
-      deps.storage,
-      deps.deviceController,
+      this._deps.storage,
+      this._deps.deviceController,
       PreferencesContainer.instance.reconnectCallsTimeout,
-      deps.attachedCallsKey
+      this._deps.attachedCallsKey
     );
 
     this._clientSession = new ClientSessionManager(
-      deps.credential,
+      this._deps.credential,
       this._transport,
-      deps.storage,
-      deps.authorizationStateKey,
-      deps.deviceController,
+      this._deps.storage,
+      this._deps.authorizationStateKey,
+      this._deps.deviceController,
       this._attachManager
     );
     this._publicSession = new ClientSessionWrapper(this._clientSession);
@@ -271,15 +272,15 @@ class SubscriberClient extends Destroyable implements DeviceController {
     await this._clientSession.connect();
 
     // Create conversationManager first to inject into DirectoryManager
-    DependencyContainer.instance.conversationManager = new ConversationsManager(
-      this._clientSession
+    const conversationManager = new ConversationsManager(this._clientSession, this._deps.http, () =>
+      this._deps.getSubscriberFromAddressId()
     );
 
     // Create directory with all dependencies injected
     this._directory = new DirectoryManager(
-      DependencyContainer.instance.http,
+      this._deps.http,
       this._clientSession,
-      DependencyContainer.instance.conversationManager
+      conversationManager
     );
     this._clientSession.setDirectory(this._directory);
 

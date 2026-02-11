@@ -49,6 +49,7 @@ import type {
 import type { RTCPeerConnectionPropose } from '../core/types/call.types';
 import type { MediaOptions, MediaDirections } from '../core/types/media.types';
 import type { VertoMethod } from '../core/types/rpc.types';
+import type { DeviceController } from '../interfaces/DeviceController';
 import type { WebRTCVerto } from '../interfaces/WebRTCVerto';
 import type { BehaviorSubject, Observable } from 'rxjs';
 
@@ -83,6 +84,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
   constructor(
     protected webRtcCallSession: WebRTCCall,
     private readonly attachManager: AttachManager,
+    private readonly deviceController: DeviceController,
     options: WebRTCVertoManagerOptions = {}
   ) {
     super(webRtcCallSession);
@@ -364,7 +366,8 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
         receiveVideo: options.receiveVideo,
         ...this.RTCPeerConnectionConfig
       },
-      options.initOffer
+      options.initOffer,
+      this.deviceController
     );
     this.setupLocalDescriptionHandler(rtcPeerConnController);
     this.setupVertoByeHandler();
@@ -612,11 +615,15 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
     let rtcPeerConnController: RTCPeerConnectionController | null = null;
     try {
       this._screenShareStatus$.next('starting');
-      rtcPeerConnController = new RTCPeerConnectionController({
-        ...options,
-        ...this.RTCPeerConnectionConfig,
-        propose
-      });
+      rtcPeerConnController = new RTCPeerConnectionController(
+        {
+          ...options,
+          ...this.RTCPeerConnectionConfig,
+          propose
+        },
+        undefined,
+        this.deviceController
+      );
       this.setupLocalDescriptionHandler(rtcPeerConnController);
       if (propose === 'screenshare') {
         this._screenShareId = rtcPeerConnController.id;
