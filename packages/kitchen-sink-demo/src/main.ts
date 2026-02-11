@@ -99,7 +99,7 @@ const DOM = {
   dialpadErrorText: document.querySelector<HTMLParagraphElement>('#dialpadErrorText')!
 } as const;
 
-// Initialize SubscriberClient with hard-coded parameters
+// Initialize SubscriberClient with injected parameters
 //@ts-expect-error SAT_TOKEN is injected by vite config
 const credentialProvider = new StaticCredentialProvider({ token: SAT_TOKEN });
 const client = new SubscriberClient(credentialProvider);
@@ -928,11 +928,11 @@ const subscribeToCallObservables = (call: Call) => {
     DOM.callCapabilities.innerHTML =
       capabilities.length > 0
         ? capabilities
-            .map(
-              (cap) =>
-                `<span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">${cap}</span>`
-            )
-            .join('')
+          .map(
+            (cap) =>
+              `<span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">${cap}</span>`
+          )
+          .join('')
         : '<span class="text-gray-400">No capabilities</span>';
   });
 
@@ -952,11 +952,11 @@ const subscribeToCallObservables = (call: Call) => {
     DOM.callLayouts.innerHTML =
       layouts.length > 0
         ? layouts
-            .map(
-              (layout) =>
-                `<span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm font-medium">${layout}</span>`
-            )
-            .join('')
+          .map(
+            (layout) =>
+              `<span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm font-medium">${layout}</span>`
+          )
+          .join('')
         : '<span class="text-gray-400">No layouts available</span>';
   });
 

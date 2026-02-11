@@ -725,7 +725,6 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
       const causeParams = cause
         ? {
             cause: cause,
-
             cause_code: VertoByeCauseCodes[cause]
           }
         : {};
@@ -799,5 +798,3 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
     super.destroy();
   }
 }
-
-export class RelayVertoManager extends VertoManager {}

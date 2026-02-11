@@ -1,4 +1,4 @@
-import { filter, from, map, merge, takeUntil, tap } from 'rxjs';
+import { filter, firstValueFrom, from, map, merge, takeUntil, tap } from 'rxjs';
 import { v4 as uuid } from 'uuid';
 
 import { Destroyable } from '../../behaviors/Destroyable';
@@ -6,7 +6,7 @@ import { ParticipantFactory } from '../../managers/ParticipantFactory';
 import { filterAs } from '../../operators';
 import { getValueFrom } from '../../utils/getValueFrom';
 import { getLogger } from '../../utils/logger';
-import { DependencyError, InvalidParams, UnimplementedError } from '../errors';
+import { InvalidParams, UnimplementedError } from '../errors';
 import { buildRPCRequest } from '../RPCMessages';
 import {
   isCallStateMetadata,
@@ -627,11 +627,12 @@ export class WebRTCCall extends Destroyable implements CallManager {
         `Layout ${layout} is not available in the current call layouts: ${this.layouts.join(', ')}`
       );
     }
-    if (!this.selfId) {
-      throw new DependencyError('Self ID is not available');
-    }
 
-    await this.executeMethod(this.selfId, 'call.layout.set', {
+    const selfId = await firstValueFrom(
+      this.selfId$.pipe(filter((id): id is string => id !== null))
+    );
+
+    await this.executeMethod(selfId, 'call.layout.set', {
       layout,
       positions
     });

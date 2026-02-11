@@ -13,7 +13,7 @@ export class UnimplementedError extends Error {
     public reason = 'Not Implemented',
     options?: ErrorOptions
   ) {
-    super('Not Implemented', options);
+    super(reason, options);
     this.name = 'UnimplementedError';
   }
 }
@@ -23,7 +23,7 @@ export class NotConnectedError extends Error {
     public reason = 'Not Connected',
     options?: ErrorOptions
   ) {
-    super('Not Connected', options);
+    super(reason, options);
     this.name = 'NotConnectedError';
   }
 }

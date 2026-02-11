@@ -178,7 +178,7 @@ function updateModalState(container, state) {
   const modeButtons = container.querySelectorAll('.mode-btn');
 
   // Update mode buttons
-  modeButtons.forEach(btn => {
+  modeButtons.forEach((btn) => {
     const isActive = btn.dataset.mode === state.authMode;
     btn.classList.toggle('active', isActive);
     btn.setAttribute('aria-pressed', isActive);
@@ -222,7 +222,7 @@ function setupEventHandlers(container, state) {
   const input = container.querySelector('#auth-input');
 
   // Mode toggle
-  modeButtons.forEach(btn => {
+  modeButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       state.authMode = btn.dataset.mode;
       state.authError = null;
@@ -280,7 +280,7 @@ function setupEventHandlers(container, state) {
           reject(new Error('Connection timeout - could not connect to SignalWire'));
         }, 15000);
 
-        const subscription = client.isConnected$.subscribe(isConnected => {
+        const subscription = client.isConnected$.subscribe((isConnected) => {
           if (isConnected) {
             clearTimeout(timeout);
             subscription.unsubscribe();
@@ -291,11 +291,11 @@ function setupEventHandlers(container, state) {
 
       // Set up reactive observers for connection and registration state
       // These observables allow the UI to react to real-time state changes
-      client.isConnected$.subscribe(isConnected => {
+      client.isConnected$.subscribe((isConnected) => {
         state.isConnected = isConnected;
       });
 
-      client.isRegistered$.subscribe(isRegistered => {
+      client.isRegistered$.subscribe((isRegistered) => {
         state.isRegistered = isRegistered;
       });
 
@@ -306,15 +306,15 @@ function setupEventHandlers(container, state) {
         // Channels/scopes are available through appSettings
         const scopes = client.subscriber.appSettings?.scopes || [];
         state.channels = {
-          audio: scopes.includes('audio') || scopes.includes('voice') || true, // Default to true for demo
-          video: scopes.includes('video') || true,
+          audio: true, // Default to true for demo
+          video: true,
           messaging: scopes.includes('messaging') || false
         };
       }
 
       // Set up listener for incoming calls via the session
       // The session provides access to the incomingCalls$ observable
-      client.session.incomingCalls$.subscribe(calls => {
+      client.session.incomingCalls$.subscribe((calls) => {
         // incomingCalls$ emits an array of incoming calls
         // We're interested in the first/newest incoming call
         if (calls && calls.length > 0) {
@@ -326,7 +326,6 @@ function setupEventHandlers(container, state) {
       state.subscriberClient = client;
       state.isAuthenticated = true;
       state.authLoading = false;
-
     } catch (error) {
       console.error('Authentication error:', error);
       state.authError = error.message || 'Authentication failed';
