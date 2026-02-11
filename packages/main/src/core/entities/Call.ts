@@ -68,17 +68,18 @@ export interface CallManagers {
 export type ManagerInitializer = (call: WebRTCCall) => CallManagers;
 
 /**
- * Optional initialization configuration for Call constructor
+ * Required initialization configuration for Call constructor.
+ * Calls must be created via {@link CallFactory} which provides these dependencies.
  */
 export interface CallInitialization {
   /**
    * Callback function that creates and wires manager instances
    */
-  initializeManagers?: ManagerInitializer;
+  initializeManagers: ManagerInitializer;
   /**
    * Device controller for media device access
    */
-  deviceController?: DeviceController;
+  deviceController: DeviceController;
 }
 
 /**
@@ -104,20 +105,16 @@ export class WebRTCCall extends Destroyable implements CallManager {
   constructor(
     public clientSession: ClientSession,
     public options: CallOptions,
-    public address?: Address,
-    initialization?: CallInitialization
+    initialization: CallInitialization,
+    public address?: Address
   ) {
     super();
     this.id = options.callId ?? uuid();
     this.to = options.to;
 
-    if (initialization?.initializeManagers) {
-      const managers = initialization.initializeManagers(this);
-      this.vertoManager = managers.vertoManager;
-      this.callEventsManager = managers.callEventsManager;
-    } else {
-      throw new DependencyError('WebRTCCall must be created via CallFactory');
-    }
+    const managers = initialization.initializeManagers(this);
+    this.vertoManager = managers.vertoManager;
+    this.callEventsManager = managers.callEventsManager;
 
     if (options.initOffer) {
       this._status$ = this.createBehaviorSubject<CallStatus>('ringing');
@@ -125,10 +122,6 @@ export class WebRTCCall extends Destroyable implements CallManager {
       this._status$ = this.createBehaviorSubject<CallStatus>('new');
     }
 
-    // Device controller must be provided via initialization
-    if (!initialization.deviceController) {
-      throw new DependencyError('deviceController must be provided via CallInitialization');
-    }
     const { deviceController } = initialization;
 
     // Create participant factory with bound executeMethod
