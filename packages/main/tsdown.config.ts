@@ -2,7 +2,7 @@ import { defineConfig } from 'tsdown';
 import pkg from './package.json' with { type: 'json' };
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  entry: ['src/index.ts', 'src/operators/index.ts'],
   format: ['esm', 'cjs'],
   dts: true,
   clean: true,
