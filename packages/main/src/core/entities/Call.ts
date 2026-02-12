@@ -101,6 +101,7 @@ export class WebRTCCall extends Destroyable implements CallManager {
   private _errors$ = this.createSubject<Error>();
   private _status$: BehaviorSubject<CallStatus>;
   private _answered$ = this.createReplaySubject<boolean>();
+  private _holdState = false;
 
   constructor(
     public clientSession: ClientSession,
@@ -205,10 +206,13 @@ export class WebRTCCall extends Destroyable implements CallManager {
     throw new UnimplementedError();
   }
 
-  // eslint-disable-next-line @typescript-eslint/require-await
   async toggleHold(): Promise<void> {
-    // TODO
-    throw new UnimplementedError();
+    if (this._holdState) {
+      await this.vertoManager.unhold();
+    } else {
+      await this.vertoManager.hold();
+    }
+    this._holdState = !this._holdState;
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
