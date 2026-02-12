@@ -167,13 +167,6 @@ export class WebRTCCall extends Destroyable implements CallManager {
     return this.options.toName;
   }
 
-  /** Toggles the raise-hand priority flag for the call. @throws {UnimplementedError} Not yet implemented. */
-  // eslint-disable-next-line @typescript-eslint/require-await
-  public async toggleRaiseHandPriority(): Promise<void> {
-    // TODO
-    throw new UnimplementedError();
-  }
-
   /** Toggles whether incoming video is received. @throws {UnimplementedError} Not yet implemented. */
   // eslint-disable-next-line @typescript-eslint/require-await
   public async toggleIncomingVideo(): Promise<void> {
@@ -206,9 +199,9 @@ export class WebRTCCall extends Destroyable implements CallManager {
     return this.callEventsManager.self;
   }
 
-  // eslint-disable-next-line @typescript-eslint/require-await
   async toggleLock(): Promise<void> {
-    // TODO
+    const method = this.locked ? 'call.unlock' : 'call.lock';
+    await this.executeMethod(this.selfId ?? '', method, {});
     throw new UnimplementedError();
   }
 
