@@ -100,7 +100,6 @@ export interface RoomSession {
   locked: boolean;
   meta: Record<string, unknown>;
   members: Member[];
-  // TODO check types
   recordings: Record<string, unknown>[];
   streams: Record<string, unknown>[];
   playbacks: Record<string, unknown>[];

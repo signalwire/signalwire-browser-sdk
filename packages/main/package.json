@@ -5,21 +5,27 @@
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
-  "types": "./dist/index.d.mts",
+  "types": "./dist/index.d.cts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.mts",
+      "types": {
+        "import": "./dist/index.d.mts",
+        "require": "./dist/index.d.cts"
+      },
       "import": "./dist/index.mjs",
       "require": "./dist/index.cjs",
       "default": "./dist/index.mjs"
     },
     "./operators": {
-      "types": "./dist/operators/index.d.ts",
-      "import": "./dist/operators/index.js",
+      "types": {
+        "import": "./dist/operators/index.d.mts",
+        "require": "./dist/operators/index.d.cts"
+      },
+      "import": "./dist/operators/index.mjs",
       "require": "./dist/operators/index.cjs"
     },
     "./bundle": {
-      "types": "./dist/index.d.ts",
+      "types": "./dist/index.d.mts",
       "import": "./dist/browser.mjs",
       "browser": "./dist/browser.umd.js",
       "default": "./dist/browser.mjs"
@@ -45,7 +51,8 @@
     "format": "prettier --write \"src/**/*.ts\"",
     "type-check": "tsc --noEmit",
     "check:circular": "madge --circular --extensions ts src --warning",
-    "check:circular:error": "madge --circular --extensions ts src"
+    "check:circular:error": "madge --circular --extensions ts src",
+    "check:exports": "publint"
   },
   "keywords": [
     "signalwire",
@@ -69,6 +76,7 @@
     "@vitest/ui": "^4.0.7",
     "happy-dom": "^20.0.10",
     "madge": "^8.0.0",
+    "publint": "^0.3.16",
     "rxjs": "^7.8.2",
     "tsdown": "^0.16.0",
     "typescript": "^5.9.3",

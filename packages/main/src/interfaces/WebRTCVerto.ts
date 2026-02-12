@@ -23,5 +23,7 @@ export interface WebRTCVerto extends VertoManager {
   readonly mainPeerConnection: RTCPeerConnectionController;
   bye(cause?: string): Promise<void>;
   sendDigits(dtmf: string): Promise<void>;
+  hold(): Promise<void>;
+  unhold(): Promise<void>;
   destroy(): void;
 }

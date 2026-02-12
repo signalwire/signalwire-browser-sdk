@@ -27,7 +27,6 @@ interface Attachment {
 
 export class AttachManager {
   private session!: OutboundCallProvider;
-
   constructor(
     private readonly storage: StorageManager,
 
@@ -35,6 +34,13 @@ export class AttachManager {
     private readonly reconnectCallsTimeout: number,
     private attachKey: string
   ) {}
+
+  async detachAll(): Promise<void> {
+    const attached = await this.readAttached();
+    for (const callId of Object.keys(attached)) {
+      await this.detach({ id: callId, mediaDirections: attached[callId].mediaDirections });
+    }
+  }
 
   public setSession(session: OutboundCallProvider): void {
     this.session = session;

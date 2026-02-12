@@ -74,10 +74,9 @@ export class PreferencesContainer implements Preferences {
   preferredVideoInput: MediaDeviceInfo | null = null;
   inviteSubscribeScreenshare: string[] = ['video.room.screenshare'];
   inviteSubscribeAdditionalDevice: string[] = [
-    // TODO: verify what to subscribe to for additional devices
+    // FIXME verify what to subscribe to for additional devices
   ];
   inviteSubscribeMainDevice: string[] = [
-    // TODO: verify which of these are needed
     'track',
     'destroy',
     'member.updated.videoMuted',
@@ -124,7 +123,14 @@ export class PreferencesContainer implements Preferences {
   }
 }
 
+/**
+ * Public preferences API for configuring SDK behavior.
+ *
+ * Exposed as {@link SubscriberClient.preferences}. All timeout values
+ * are in seconds when accessed through this class.
+ */
 export class ClientPreferences {
+  /** WebSocket connection timeout in seconds. */
   public get connectionTimeout(): number {
     return PreferencesContainer.instance.connectionTimeout;
   }
@@ -132,6 +138,7 @@ export class ClientPreferences {
     PreferencesContainer.instance.connectionTimeout = fromSecToMs(seconds);
   }
 
+  /** Timeout for reconnecting to previously attached calls, in seconds. */
   public get reconnectCallsTimeout(): number {
     return fromMsToSec(PreferencesContainer.instance.reconnectCallsTimeout);
   }
@@ -140,6 +147,7 @@ export class ClientPreferences {
     PreferencesContainer.instance.reconnectCallsTimeout = fromSecToMs(seconds);
   }
 
+  /** Minimum reconnection backoff delay in seconds. */
   public get reconnectDelayMin(): number {
     return fromMsToSec(PreferencesContainer.instance.reconnectDelayMin);
   }
@@ -147,6 +155,7 @@ export class ClientPreferences {
     PreferencesContainer.instance.reconnectDelayMin = fromSecToMs(seconds);
   }
 
+  /** Maximum reconnection backoff delay in seconds. */
   public get reconnectDelayMax(): number {
     return fromMsToSec(PreferencesContainer.instance.reconnectDelayMax);
   }
@@ -154,6 +163,7 @@ export class ClientPreferences {
     PreferencesContainer.instance.reconnectDelayMax = fromSecToMs(seconds);
   }
 
+  /** Custom relay host URL. Empty string uses the default. */
   public get relayHost(): string {
     return PreferencesContainer.instance.relayHost ?? '';
   }
@@ -162,6 +172,7 @@ export class ClientPreferences {
     PreferencesContainer.instance.relayHost = value;
   }
 
+  /** Whether to receive remote video by default. */
   public get receiveVideo(): boolean {
     return PreferencesContainer.instance.receiveVideo;
   }
@@ -170,6 +181,7 @@ export class ClientPreferences {
     PreferencesContainer.instance.receiveVideo = value;
   }
 
+  /** Whether to receive remote audio by default. */
   public get receiveAudio(): boolean {
     return PreferencesContainer.instance.receiveAudio;
   }
@@ -178,6 +190,7 @@ export class ClientPreferences {
     PreferencesContainer.instance.receiveAudio = value;
   }
 
+  /** Preferred audio input device for new calls. */
   public get preferredAudioInput(): MediaDeviceInfo | null {
     return PreferencesContainer.instance.preferredAudioInput;
   }
@@ -186,6 +199,7 @@ export class ClientPreferences {
     PreferencesContainer.instance.preferredAudioInput = value;
   }
 
+  /** Preferred audio output device for new calls. */
   public get preferredAudioOutput(): MediaDeviceInfo | null {
     return PreferencesContainer.instance.preferredAudioOutput;
   }
@@ -194,6 +208,7 @@ export class ClientPreferences {
     PreferencesContainer.instance.preferredAudioOutput = value;
   }
 
+  /** Preferred video input device for new calls. */
   public get preferredVideoInput(): MediaDeviceInfo | null {
     return PreferencesContainer.instance.preferredVideoInput;
   }
@@ -202,6 +217,7 @@ export class ClientPreferences {
     PreferencesContainer.instance.preferredVideoInput = value;
   }
 
+  /** Default audio input track constraints. */
   public get inputAudioConstraints(): MediaTrackConstraints | undefined {
     return PreferencesContainer.instance.inputAudioDeviceConstraints;
   }
@@ -210,6 +226,7 @@ export class ClientPreferences {
     PreferencesContainer.instance.inputAudioDeviceConstraints = value;
   }
 
+  /** Default video input track constraints. */
   public get inputVideoConstraints(): MediaTrackConstraints | undefined {
     return PreferencesContainer.instance.inputVideoDeviceConstraints;
   }
@@ -218,6 +235,7 @@ export class ClientPreferences {
     PreferencesContainer.instance.inputVideoDeviceConstraints = value;
   }
 
+  /** Debounce time for device change events, in seconds. */
   public get deviceDebounceTime(): number {
     return fromMsToSec(PreferencesContainer.instance.deviceDebounceTime);
   }
@@ -226,6 +244,7 @@ export class ClientPreferences {
     PreferencesContainer.instance.deviceDebounceTime = fromSecToMs(seconds);
   }
 
+  /** Polling interval for device enumeration, in seconds. */
   public get devicePollingInterval(): number {
     return fromMsToSec(PreferencesContainer.instance.devicePollingInterval);
   }
@@ -234,6 +253,7 @@ export class ClientPreferences {
     PreferencesContainer.instance.devicePollingInterval = fromSecToMs(seconds);
   }
 
+  /** Whether to filter out UDP-based ICE servers. */
   public get disableUdpIceServers(): boolean {
     return PreferencesContainer.instance.disableUdpIceServers;
   }
@@ -242,6 +262,7 @@ export class ClientPreferences {
     PreferencesContainer.instance.disableUdpIceServers = value;
   }
 
+  /** Whether to force TURN relay-only ICE candidates. */
   public get relayOnly(): boolean {
     return PreferencesContainer.instance.relayOnly;
   }
@@ -250,6 +271,7 @@ export class ClientPreferences {
     PreferencesContainer.instance.relayOnly = value;
   }
 
+  /** Timeout for individual ICE candidate gathering, in seconds. */
   public get iceCandidateTimeout(): number {
     return fromMsToSec(PreferencesContainer.instance.iceCandidateTimeout);
   }
@@ -258,6 +280,7 @@ export class ClientPreferences {
     PreferencesContainer.instance.iceCandidateTimeout = fromSecToMs(seconds);
   }
 
+  /** Timeout for the entire ICE gathering phase, in seconds. */
   public get iceGatheringTimeout(): number {
     return fromMsToSec(PreferencesContainer.instance.iceGatheringTimeout);
   }

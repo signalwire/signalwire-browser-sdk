@@ -169,9 +169,10 @@ export function renderInboundCallModal(container, state) {
       state.inboundCall = null;
 
       // Subscribe to call end
-      call.status$.subscribe(status => {
-        if (status === 'ended' || status === 'failed') {
+      const sub = call.status$.subscribe(status => {
+        if (status === 'destroyed' || status === 'failed') {
           state.activeCall = null;
+          sub.unsubscribe();
         }
       });
     } catch (error) {
@@ -189,9 +190,10 @@ export function renderInboundCallModal(container, state) {
   });
 
   // Auto-dismiss if call is cancelled
-  call.status$.subscribe(status => {
-    if (status === 'ended' || status === 'failed') {
+  const autoDismissSub = call.status$.subscribe(status => {
+    if (status === 'destroyed' || status === 'failed') {
       state.inboundCall = null;
+      autoDismissSub.unsubscribe();
     }
   });
 }

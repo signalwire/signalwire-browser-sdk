@@ -99,14 +99,14 @@ const DOM = {
   dialpadErrorText: document.querySelector<HTMLParagraphElement>('#dialpadErrorText')!
 } as const;
 
-// Initialize SubscriberClient with hard-coded parameters
+// Initialize SubscriberClient with injected parameters
 //@ts-expect-error SAT_TOKEN is injected by vite config
 const credentialProvider = new StaticCredentialProvider({ token: SAT_TOKEN });
 const client = new SubscriberClient(credentialProvider);
 //@ts-expect-error
 window.client = client;
 
-let call: Call| null = null;
+let call: Call | null = null;
 // Update status
 const statusElement = DOM.statusElement;
 const clientInfoElement = DOM.clientInfoElement;
@@ -257,6 +257,7 @@ const callAddress = async (address: Address) => {
 // Subscribe to directory addresses when connected
 const subscribeToDirectory = () => {
   const directory = client.directory;
+  if (!directory) return;
   let currentAddressCount = 0;
 
   // Subscribe to addresses list
@@ -927,11 +928,11 @@ const subscribeToCallObservables = (call: Call) => {
     DOM.callCapabilities.innerHTML =
       capabilities.length > 0
         ? capabilities
-            .map(
-              (cap) =>
-                `<span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">${cap}</span>`
-            )
-            .join('')
+          .map(
+            (cap) =>
+              `<span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">${cap}</span>`
+          )
+          .join('')
         : '<span class="text-gray-400">No capabilities</span>';
   });
 
@@ -951,11 +952,11 @@ const subscribeToCallObservables = (call: Call) => {
     DOM.callLayouts.innerHTML =
       layouts.length > 0
         ? layouts
-            .map(
-              (layout) =>
-                `<span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm font-medium">${layout}</span>`
-            )
-            .join('')
+          .map(
+            (layout) =>
+              `<span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm font-medium">${layout}</span>`
+          )
+          .join('')
         : '<span class="text-gray-400">No layouts available</span>';
   });
 
@@ -1005,12 +1006,6 @@ const subscribeToCallObservables = (call: Call) => {
   });
 
   // Handle local and remote video streams
-  call.localStream$.subscribe((stream) => {
-    if (stream) {
-      DOM.localVideo.srcObject = stream;
-    }
-  });
-
   call.localStream$.subscribe((stream) => {
     if (stream) {
       DOM.localVideo.srcObject = stream;
@@ -1096,7 +1091,10 @@ const subscribeToCallObservables = (call: Call) => {
 };
 
 // Helper function to subscribe to participant observables
-const subscribeToParticipantObservables = (participant: CallParticipant, element: HTMLDivElement) => {
+const subscribeToParticipantObservables = (
+  participant: CallParticipant,
+  element: HTMLDivElement
+) => {
   const updateParticipantUI = () => {
     const isSelf = false; // Self participant is handled separately via call.self$
 

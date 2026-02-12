@@ -39,7 +39,7 @@ export class EmbedTokenCredentialProvider implements CredentialProvider {
       clearTimeout(timeoutId);
 
       if (error instanceof Error && error.name === 'AbortError') {
-        throw new RequestTimeoutError(`Request timeout after ${timeout}ms`);
+        throw new RequestTimeoutError(`Request timeout after ${timeout}ms`, { cause: error });
       }
 
       logger.error('[EmbedCredentialProvider] Request failed:', error);

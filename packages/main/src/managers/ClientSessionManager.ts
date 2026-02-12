@@ -76,12 +76,12 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
   public initialized$: Observable<boolean>;
   public authorization$ = this.createSubject<Authorization>();
   private authorizationState$ = this.createReplaySubject<string | undefined>(1);
-  public errors$ = this.createSubject<Error>();
   private connectVersion = {
     major: 4,
     minor: 0,
     revision: 0
   };
+  private _errors$ = this.createSubject<Error>();
   private _directory?: Directory;
 
   private _authenticated$ = this.createBehaviorSubject<boolean>(false);
@@ -92,11 +92,11 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
 
   constructor(
     private credential: SDKCredential,
-    private transport: TransportManager,
+    private readonly transport: TransportManager,
     private readonly storage: StorageManager,
     private readonly authorizationStateKey: string,
     deviceController: DeviceController,
-    attachManager: AttachManager
+    private readonly attachManager: AttachManager
   ) {
     super();
     attachManager.setSession(this);
@@ -135,6 +135,10 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
     return this._iceServers$.value;
   }
 
+  public get errors$(): Observable<Error> {
+    return this._errors$.asObservable();
+  }
+
   public get authenticated$(): Observable<boolean> {
     return this._authenticated$.asObservable();
   }
@@ -160,6 +164,9 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
       return await this.transport.execute(request, options);
     } catch (error) {
       logger.debug('[Session] Execute Error', error);
+      this._errors$.next(
+        error instanceof Error ? error : new Error(String(error), { cause: error })
+      );
       throw error;
     }
   }
@@ -183,7 +190,7 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
         await this.updateAuthorizationStateInStorage(authStateEvent.authorization_state);
       } catch (error) {
         logger.error('[Session] Failed to handle authorization state update:', error);
-        this.errors$.next(new AuthStateHandlerError(error));
+        this._errors$.next(new AuthStateHandlerError(error));
       }
     });
 
@@ -207,7 +214,7 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
         await this.createInboundCall(invite);
       } catch (error) {
         logger.error('[Session] Error handling Verto invite:', error);
-        this.errors$.next(new VertoInviteHandlerError(error));
+        this._errors$.next(new VertoInviteHandlerError(error));
       }
     });
   }
@@ -305,7 +312,7 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
 
   private async handleAuthenticationError(error: Error): Promise<void> {
     logger.error('Authentication error:', error);
-    this.errors$.next(error);
+    this._errors$.next(error);
     if (error.message === 'Requester validation failed') {
       // the server is not accepting our credentials, potentially corrupted authorizationState or protocol
       try {
@@ -321,7 +328,7 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
   async cleanupStoredConnectionParams(): Promise<void> {
     await this.transport.setProtocol(undefined);
     await this.updateAuthorizationStateInStorage(undefined);
-    // TODO: remove attached calls
+    await this.attachManager.detachAll();
   }
 
   protected async updateAuthState(authorization_state: string): Promise<void> {
@@ -329,7 +336,7 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
       await this.storage.setItem(this.authorizationStateKey, authorization_state);
     } catch (error) {
       logger.error('Failed to update authorization state in storage:', error);
-      this.errors$.next(new AuthStateHandlerError(error));
+      this._errors$.next(new AuthStateHandlerError(error));
     }
   }
 
@@ -448,7 +455,9 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
       return callSession;
     } catch (error) {
       logger.error('[Session] Error creating outbound call:', error);
-      throw new CallCreateError('Call create timeout');
+      const callError = new CallCreateError('Call create timeout', error);
+      this._errors$.next(callError);
+      throw callError;
     }
   }
 
@@ -491,7 +500,9 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
   }
 
   public destroy(): void {
-    // TODO this._calls$.value.forEach((call) => call.destroy());
+    for (const call of Object.values(this._calls$.value)) {
+      void call.hangup();
+    }
     super.destroy();
   }
 }

@@ -1,7 +1,6 @@
 import { map, tap, type Observable } from 'rxjs';
 
 import { EntityCollection, Fetcher } from '../behaviors/Collection';
-import { DependencyContainer } from '../containers/DependencyContainer';
 import { POST_PARAMS } from '../controllers/HTTPRequestController';
 import { ConversationError } from '../core/errors';
 import { isConversationMessageMetadata } from '../core/RPCMessages/guards/events.guards';
@@ -51,31 +50,37 @@ export class ConversationMessageCollection extends EntityCollection<GetConversat
   constructor(
     groupId: string,
     update$: Observable<Partial<GetConversationMessageResponse>>,
-    http: HTTPRequestController
+    http: HTTPRequestController,
+    onError?: (error: Error) => void
   ) {
-    super(new ConversationMessagesFetcher(groupId, http), update$);
+    super(new ConversationMessagesFetcher(groupId, http), update$, onError);
   }
 }
 
 export class ConversationCollection extends EntityCollection<GetConversationResponse> {
-  constructor(update$: Observable<Partial<GetConversationResponse>>, http: HTTPRequestController) {
-    super(new ConversationsFetcher(http), update$);
+  constructor(
+    update$: Observable<Partial<GetConversationResponse>>,
+    http: HTTPRequestController,
+    onError?: (error: Error) => void
+  ) {
+    super(new ConversationsFetcher(http), update$, onError);
   }
 }
 
 export class ConversationsManager implements ConversationsProvider {
   private groupIds = new Map<string, string>();
-  private http: HTTPRequestController;
 
-  constructor(private clientSession: ClientSessionManager) {
-    this.http = DependencyContainer.instance.http;
-  }
+  constructor(
+    private clientSession: ClientSessionManager,
+    private http: HTTPRequestController,
+    private getSubscriberAddressId: () => string,
+    private readonly onError?: (error: Error) => void
+  ) {}
   private async join(addressId: string): Promise<string> {
-    const subscriberFromAddressId = DependencyContainer.instance.getSubscriberFromAddressId();
-    const { http } = DependencyContainer.instance;
+    const subscriberFromAddressId = this.getSubscriberAddressId();
 
     try {
-      const response = await http.request({
+      const response = await this.http.request({
         ...POST_PARAMS,
         url: `/api/fabric/conversations/join`,
         body: JSON.stringify({
@@ -113,7 +118,7 @@ export class ConversationsManager implements ConversationsProvider {
         this.clientSession.signalingEvent$.pipe(
           filterAs(isConversationMessageMetadata, 'params'),
           tap((event) => logger.debug('[ConversationsManager ] Conversation Event:', event)),
-          // TODO needs Conversation API Fixes
+          // FIXME after Conversation API Fixes
           map(
             (params) =>
               ({
@@ -121,7 +126,8 @@ export class ConversationsManager implements ConversationsProvider {
               }) as Partial<GetConversationMessageResponse>
           )
         ),
-        this.http
+        this.http,
+        this.onError
       )
     );
   }
@@ -129,11 +135,10 @@ export class ConversationsManager implements ConversationsProvider {
   public async sendText(text: string, destinationAddressId: string): Promise<void> {
     const groupId =
       this.groupIds.get(destinationAddressId) ?? (await this.join(destinationAddressId));
-    const subscriberFromAddressId = DependencyContainer.instance.getSubscriberFromAddressId();
-    const { http } = DependencyContainer.instance;
+    const subscriberFromAddressId = this.getSubscriberAddressId();
 
     try {
-      const response = await http.request({
+      const response = await this.http.request({
         ...POST_PARAMS,
         url: '/api/fabric/messages',
         body: JSON.stringify({

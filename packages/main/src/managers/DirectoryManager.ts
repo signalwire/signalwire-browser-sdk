@@ -40,8 +40,12 @@ class AddressFetcher extends Fetcher<GetAddressResponse> {
 }
 
 export class AddressStateCollection extends EntityCollection<GetAddressResponse> {
-  constructor(update$: Observable<Partial<GetAddressResponse>>, http: HTTPRequestController) {
-    super(new AddressFetcher(http), update$);
+  constructor(
+    update$: Observable<Partial<GetAddressResponse>>,
+    http: HTTPRequestController,
+    onError?: (error: Error) => void
+  ) {
+    super(new AddressFetcher(http), update$, onError);
   }
 }
 
@@ -69,16 +73,18 @@ export class DirectoryManager extends Destroyable implements Directory {
   constructor(
     private http: HTTPRequestController,
     clientSession: ClientSessionManager,
-    private conversationManager: ConversationsProvider
+    private conversationManager: ConversationsProvider,
+    private readonly onError?: (error: Error) => void
   ) {
     super();
     this._statesCollection = new AddressStateCollection(
       clientSession.signalingEvent$.pipe(
         filterAs(isConversationMessageUpdatedMetadata, 'params'),
-        // TODO needs Conversation API Fixes
+        // FIXME after Conversation API Fixes
         map((_) => ({}) as Partial<GetAddressResponse>)
       ),
-      this.http
+      this.http,
+      this.onError
     );
     this.initSubscriptions();
   }

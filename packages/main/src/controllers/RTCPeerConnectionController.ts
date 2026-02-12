@@ -17,10 +17,8 @@ import { v4 as uuid } from 'uuid';
 
 import { ICEGatheringController } from './ICEGatheringController';
 import { LocalStreamController } from './LocalStreamController';
-import { NavigatorDeviceController } from './NavigatorDeviceController';
 import { TransceiverController } from './TransceiverController';
 import { Destroyable } from '../behaviors/Destroyable';
-import { DependencyContainer } from '../containers/DependencyContainer';
 import { PreferencesContainer } from '../containers/PreferencesContainer';
 import { DependencyError } from '../core/errors';
 import { isValidLocalDescription } from '../helpers/SDPHelper';
@@ -29,6 +27,7 @@ import { getLogger } from '../utils/logger';
 
 import type { RTCPeerConnectionPropose, RTCPeerConnectionType } from '../core/types/call.types';
 import type { MediaOptions } from '../core/types/media.types';
+import type { DeviceController } from '../interfaces/DeviceController';
 import type { Observable } from 'rxjs';
 
 const logger = getLogger();
@@ -63,7 +62,7 @@ export class RTCPeerConnectionController extends Destroyable {
   public firstSDPExchangeCompleted = false;
   public sdpInit?: RTCSessionDescriptionInit;
   private negotiationNeeded$ = this.createSubject<void>();
-  private deviceController = new NavigatorDeviceController();
+  private deviceController: DeviceController;
   private localStreamController: LocalStreamController;
   // Transceiver controller - initialized lazily when peerConnection is created
   private transceiverController?: TransceiverController;
@@ -165,7 +164,7 @@ export class RTCPeerConnectionController extends Destroyable {
         const stream = await navigator.mediaDevices.getUserMedia({
           [kind]: {
             ...track.getConstraints(),
-            ...DependencyContainer.instance.deviceController.deviceInfoToConstraints(deviceInfo)
+            ...this.deviceController.deviceInfoToConstraints(deviceInfo)
           }
         });
 
@@ -212,9 +211,11 @@ export class RTCPeerConnectionController extends Destroyable {
   private _remoteStream$ = this.createBehaviorSubject<MediaStream | null>(null);
   constructor(
     protected options: RTCPeerConnectionControllerOptionsPartial = {},
-    remoteSessionDescription?: string
+    remoteSessionDescription?: string,
+    deviceController?: DeviceController
   ) {
     super();
+    this.deviceController = deviceController ?? ({} as DeviceController);
     this.id = options.callId ?? uuid();
     this._type = remoteSessionDescription ? 'answer' : 'offer';
 
@@ -225,7 +226,6 @@ export class RTCPeerConnectionController extends Destroyable {
         }
       : undefined;
     this.options = {
-      // TODO create instance getters for these preferences
       receiveAudio: options.receiveAudio ?? PreferencesContainer.instance.receiveAudio,
       receiveVideo: options.receiveVideo ?? PreferencesContainer.instance.receiveVideo,
       ...options
@@ -241,10 +241,6 @@ export class RTCPeerConnectionController extends Destroyable {
       getUserMedia: async (constraints: MediaStreamConstraints) => this.getUserMedia(constraints),
       getDisplayMedia: async (options: DisplayMediaStreamOptions) => this.getDisplayMedia(options)
     });
-
-    if (PreferencesContainer.instance.enableDeviceMonitoring) {
-      this.deviceController.enableDeviceMonitoring();
-    }
   }
 
   private get iceGatheringController(): ICEGatheringController {
@@ -414,11 +410,11 @@ export class RTCPeerConnectionController extends Destroyable {
     };
   }
 
-  private get receiveVideo(): boolean {
+  public get receiveVideo(): boolean {
     return Boolean(this.options.receiveVideo);
   }
 
-  private get receiveAudio(): boolean {
+  public get receiveAudio(): boolean {
     return Boolean(this.options.receiveAudio);
   }
 
@@ -456,7 +452,7 @@ export class RTCPeerConnectionController extends Destroyable {
 
   private get offerOptions(): RTCOfferOptions {
     const options: RTCOfferOptions = {
-      // TODO iceRestart:
+      iceRestart: this.firstSDPExchangeCompleted ? true : undefined
     };
     switch (this.propose) {
       case 'screenshare':
@@ -518,10 +514,10 @@ export class RTCPeerConnectionController extends Destroyable {
 
       this.subscribeTo(
         merge(
-          DependencyContainer.instance.deviceController.selectedAudioInputDevice$.pipe(
+          this.deviceController.selectedAudioInputDevice$.pipe(
             map((deviceInfo) => ['audio', deviceInfo] as const)
           ),
-          DependencyContainer.instance.deviceController.selectedVideoInputDevice$.pipe(
+          this.deviceController.selectedVideoInputDevice$.pipe(
             map((deviceInfo) => ['video', deviceInfo] as const)
           )
         ).pipe(
@@ -579,7 +575,10 @@ export class RTCPeerConnectionController extends Destroyable {
       localStreamController: this.localStreamController,
       getInputAudioDeviceConstraints: () => this.inputAudioDeviceConstraints,
       getInputVideoDeviceConstraints: () => this.inputVideoDeviceConstraints,
-      getUserMedia: async (constraints: MediaStreamConstraints) => this.getUserMedia(constraints)
+      getUserMedia: async (constraints: MediaStreamConstraints) => this.getUserMedia(constraints),
+      onError: (error: Error) => {
+        this._errors$.next(error);
+      }
     });
   }
 
@@ -639,6 +638,7 @@ export class RTCPeerConnectionController extends Destroyable {
       }
     } catch (error) {
       logger.error('[RTCPeerConnectionController] Error updating answer status:', error);
+      this._errors$.next(error as Error);
       readyToConnect = false;
     } finally {
       if (readyToConnect) {
@@ -660,7 +660,7 @@ export class RTCPeerConnectionController extends Destroyable {
         await this.handleOfferReceived();
         break;
       case 'failed':
-        // TODO: Handle failed offer case if needed
+        logger.error('[RTCPeerConnectionController] Offer failed to be processed by remote.');
         break;
       case 'sent':
       default:
@@ -886,7 +886,9 @@ export class RTCPeerConnectionController extends Destroyable {
    */
   public addLocalTrack(track: MediaStreamTrack): void {
     if (!this.peerConnection) {
-      throw new DependencyError('RTCPeerConnection is not initialized');
+      const error = new DependencyError('RTCPeerConnection is not initialized');
+      this._errors$.next(error);
+      throw error;
     }
 
     try {
@@ -909,7 +911,9 @@ export class RTCPeerConnectionController extends Destroyable {
    */
   public removeLocalTrack(trackId: string): void {
     if (!this.peerConnection) {
-      throw new DependencyError('RTCPeerConnection is not initialized');
+      const error = new DependencyError('RTCPeerConnection is not initialized');
+      this._errors$.next(error);
+      throw error;
     }
 
     const sender = this.peerConnection.getSenders().find((sender) => sender.track?.id === trackId);
@@ -970,7 +974,6 @@ export class RTCPeerConnectionController extends Destroyable {
       `[RTCPeerConnectionController] Destroying RTCPeerConnectionController. ${this.propose}`
     );
     this.removeConnectionTimer();
-    this.deviceController.destroy();
     this._iceGatheringController?.destroy();
     this.localStreamController.destroy();
     this.transceiverController?.destroy();

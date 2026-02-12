@@ -112,15 +112,21 @@ export interface NodeSocketAdapter {
   ): NodeSocketClient;
 }
 
+/** Browser-compatible WebSocket constructor type. */
 export type WebSocketAdapter = new (
   url: string | URL,
   protocols?: string | string[]
 ) => WebSocketClient;
 
+/** Authentication credentials for the SDK. */
 export interface SDKCredential {
+  /** JWT subscriber access token. */
   token?: string;
+  /** Pre-authorized session state (alternative to token). */
   authorizationState?: string;
+  /** Token expiry timestamp in milliseconds since epoch. */
   expiry_at?: number;
 }
 
+/** Types of addressable resources in the fabric. */
 export type ResourceType = 'app' | 'call' | 'room' | 'subscriber';

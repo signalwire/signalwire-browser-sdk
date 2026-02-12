@@ -24,8 +24,14 @@ export const increasingDelay = ({
   initialDelay = DEFAULT_INITIAL_DELAY,
   variation = DEFAULT_DELAY_VARIATION
 }: DelayOptions): (() => number) => {
-  if (initialDelay < 0 || upperDelayLimit < 0 || variation < 0) {
-    throw new ValidationError('No Negative Numbers');
+  if (initialDelay < 0) {
+    throw new ValidationError('initialDelay must be gte 0');
+  }
+  if (upperDelayLimit < 0) {
+    throw new ValidationError('upperDelayLimit must be gte 0');
+  }
+  if (variation < 0) {
+    throw new ValidationError('variation must be gte 0');
   }
   if (initialDelay > upperDelayLimit) {
     throw new ValidationError('initialDelay must be lte delayLimit');
@@ -49,8 +55,14 @@ export const decreasingDelay = ({
   initialDelay = DEFAULT_INITIAL_DELAY,
   variation = DEFAULT_DELAY_VARIATION
 }: DelayOptions): (() => number) => {
-  if (initialDelay < 0 || bottomDelayLimit < 0 || variation < 0) {
-    throw new ValidationError('No Negative Numbers');
+  if (initialDelay < 0) {
+    throw new ValidationError('initialDelay must be gte 0');
+  }
+  if (bottomDelayLimit < 0) {
+    throw new ValidationError('bottomDelayLimit must be gte 0');
+  }
+  if (variation < 0) {
+    throw new ValidationError('variation must be gte 0');
   }
   if (initialDelay < bottomDelayLimit) {
     throw new ValidationError('initialDelay must be gte delayLimit');
@@ -74,7 +86,7 @@ export const constDelay = ({
   initialDelay = DEFAULT_INITIAL_DELAY
 }: Pick<DelayOptions, 'initialDelay'>): (() => number) => {
   if (initialDelay < 0) {
-    throw new ValidationError('No Negative Numbers');
+    throw new ValidationError('initialDelay must be gte 0');
   }
   return () => initialDelay;
 };

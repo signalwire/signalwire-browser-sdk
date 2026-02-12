@@ -1,9 +1,7 @@
-import { PreferencesContainer } from './PreferencesContainer';
 import { HTTPRequestController } from '../controllers/HTTPRequestController';
 import { NavigatorDeviceController } from '../controllers/NavigatorDeviceController';
 import { DependencyError } from '../core/errors';
 import { DefaultLocalStorage } from '../dependencies/DefaultLocalStorage';
-import { AttachManager } from '../managers/AttachManager';
 import { StorageManager } from '../managers/StorageManager';
 
 import type { Subscriber } from '../core/entities/Subscriber';
@@ -18,21 +16,6 @@ import type { Dependency } from '../interfaces/Dependency';
 import type { DeviceController } from '../interfaces/DeviceController';
 
 export class DependencyContainer implements Dependency {
-  static get instance(): Dependency {
-    this._instance ??= new DependencyContainer();
-    return this._instance;
-  }
-  public static get attachManager(): AttachManager {
-    const instance = DependencyContainer.instance as DependencyContainer;
-    instance._attachManager ??= new AttachManager(
-      instance.storage,
-      instance.deviceController,
-      PreferencesContainer.instance.reconnectCallsTimeout,
-      instance.attachedCallsKey
-    );
-    return instance._attachManager;
-  }
-
   private _conversationManager?: ConversationsProvider;
 
   private _subscriber?: Subscriber;
@@ -41,7 +24,6 @@ export class DependencyContainer implements Dependency {
 
   private _domain?: string;
 
-  private static _instance?: DependencyContainer;
   private _storageManager?: StorageManager;
   private _storageImpl?: Storage;
   private _webSocketConstructor?: WebSocketAdapter | NodeSocketAdapter =
@@ -50,11 +32,6 @@ export class DependencyContainer implements Dependency {
   private _credential: SDKCredential = {};
   private _httpRequestController?: HTTPRequestController;
   private _deviceController?: NavigatorDeviceController;
-  private _attachManager?: AttachManager;
-
-  private constructor() {
-    // Private constructor to enforce singleton pattern
-  }
   public get subscriberId(): string {
     return this.subscriber.id;
   }

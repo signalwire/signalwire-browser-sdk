@@ -19,7 +19,7 @@ export interface VertoManager {
   addMainInputDevices(options?: MediaOptions): Promise<void>;
 
   // Media constraints
-  updadeMediaConstraints(options?: {
+  updateMediaConstraints(options?: {
     audio?: MediaTrackConstraints;
     video?: MediaTrackConstraints;
   }): Promise<void>;

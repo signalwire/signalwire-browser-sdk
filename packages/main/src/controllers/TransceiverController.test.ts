@@ -196,7 +196,9 @@ class MockLocalStreamController {
   });
 
   removeTrack = vi.fn((trackId: string) => {
-    const track = this._localStream?.getTracks().find((t: MockMediaStreamTrack) => t.id === trackId);
+    const track = this._localStream
+      ?.getTracks()
+      .find((t: MockMediaStreamTrack) => t.id === trackId);
     if (track) {
       this._localStream?.removeTrack(track);
       track.stop();
@@ -240,7 +242,8 @@ describe('[TransceiverController]', () => {
       getInputAudioDeviceConstraints: () => ({ echoCancellation: true }),
       getInputVideoDeviceConstraints: () => ({ width: 1280, height: 720 }),
       getUserMedia:
-        options.getUserMedia ?? (mockGetUserMedia as (c: MediaStreamConstraints) => Promise<MediaStream>)
+        options.getUserMedia ??
+        (mockGetUserMedia as (c: MediaStreamConstraints) => Promise<MediaStream>)
     });
   };
 
@@ -301,7 +304,9 @@ describe('[TransceiverController]', () => {
         localStreamController: localStreamCtrl as unknown as LocalStreamController,
         getInputAudioDeviceConstraints: () => ({ echoCancellation: true }),
         getInputVideoDeviceConstraints: () => ({ width: 1280, height: 720 }),
-        getUserMedia: vi.fn().mockResolvedValue(new MockMediaStream()) as (c: MediaStreamConstraints) => Promise<MediaStream>
+        getUserMedia: vi.fn().mockResolvedValue(new MockMediaStream()) as (
+          c: MediaStreamConstraints
+        ) => Promise<MediaStream>
       });
 
       expect(mainController.audioDirection).toBe('sendrecv');
@@ -321,7 +326,9 @@ describe('[TransceiverController]', () => {
         localStreamController: localStreamCtrl as unknown as LocalStreamController,
         getInputAudioDeviceConstraints: () => ({}), // {} is truthy, so wantsToSendAudio=true
         getInputVideoDeviceConstraints: () => ({}),
-        getUserMedia: vi.fn().mockResolvedValue(new MockMediaStream()) as (c: MediaStreamConstraints) => Promise<MediaStream>
+        getUserMedia: vi.fn().mockResolvedValue(new MockMediaStream()) as (
+          c: MediaStreamConstraints
+        ) => Promise<MediaStream>
       });
 
       // When there's no local stream but constraints exist (truthy), wantsToSendAudio is true
@@ -403,7 +410,9 @@ describe('[TransceiverController]', () => {
         localStreamController: localStreamCtrl as unknown as LocalStreamController,
         getInputAudioDeviceConstraints: () => ({ echoCancellation: true }),
         getInputVideoDeviceConstraints: () => ({ width: 1280, height: 720 }),
-        getUserMedia: vi.fn().mockResolvedValue(new MockMediaStream()) as (c: MediaStreamConstraints) => Promise<MediaStream>
+        getUserMedia: vi.fn().mockResolvedValue(new MockMediaStream()) as (
+          c: MediaStreamConstraints
+        ) => Promise<MediaStream>
       });
 
       await sendController.setupTransceiverSender(
@@ -433,7 +442,9 @@ describe('[TransceiverController]', () => {
         localStreamController: localStreamCtrl as unknown as LocalStreamController,
         getInputAudioDeviceConstraints: () => ({ echoCancellation: true }),
         getInputVideoDeviceConstraints: () => ({ width: 1280, height: 720 }),
-        getUserMedia: vi.fn().mockResolvedValue(new MockMediaStream()) as (c: MediaStreamConstraints) => Promise<MediaStream>
+        getUserMedia: vi.fn().mockResolvedValue(new MockMediaStream()) as (
+          c: MediaStreamConstraints
+        ) => Promise<MediaStream>
       });
 
       await sendController.setupTransceiverSender(

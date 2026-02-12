@@ -95,7 +95,8 @@ export class HTTPRequestController {
     } catch (error) {
       logger.error('[HTTPRequestController] Request error:', error);
       this._status$.next('error');
-      const err = error instanceof Error ? error : new Error('HTTP request failed');
+      const err =
+        error instanceof Error ? error : new Error('HTTP request failed', { cause: error });
       this._errors$.next(err);
       throw err;
     }
@@ -172,7 +173,7 @@ export class HTTPRequestController {
       clearTimeout(timeoutId);
 
       if (error instanceof Error && error.name === 'AbortError') {
-        throw new RequestTimeoutError(`Request timeout after ${timeout}ms`);
+        throw new RequestTimeoutError(`Request timeout after ${timeout}ms`, { cause: error });
       }
 
       logger.error('[HTTPRequestController] Request failed:', error);

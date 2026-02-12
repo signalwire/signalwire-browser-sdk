@@ -4,12 +4,24 @@ import { EmbedTokenCredentialProvider } from '../dependencies/EmbedTokenCredenti
 
 import type { Call } from '../core/entities/types/call.types';
 
+/** Options for {@link embeddableCall}. */
 export interface EmbeddableCallOptions {
+  /** Destination URI to call. */
   to: string;
+  /** Embed token for authentication. */
   embedToken: string;
+  /** SignalWire host URL. */
   host: string;
 }
 
+/**
+ * Creates a call using an embed token for simple, embeddable integrations.
+ *
+ * Handles client creation, authentication, and dialing in a single call.
+ *
+ * @param options - Embed token, host, and destination.
+ * @returns The created {@link Call} instance.
+ */
 export async function embeddableCall(options: EmbeddableCallOptions): Promise<Call> {
   const { to, embedToken, host } = options;
   const requiredFailed = [];

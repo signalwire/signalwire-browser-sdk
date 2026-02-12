@@ -94,21 +94,32 @@ describe('[LocalStreamController]', () => {
       inputVideoDeviceConstraints: MediaTrackConstraints;
     }> = {}
   ) => {
-    mockGetUserMedia = vi.fn().mockResolvedValue(
-      new MockMediaStream([new MockMediaStreamTrack('audio'), new MockMediaStreamTrack('video')])
-    );
-    mockGetDisplayMedia = vi.fn().mockResolvedValue(
-      new MockMediaStream([new MockMediaStreamTrack('video')])
-    );
+    mockGetUserMedia = vi
+      .fn()
+      .mockResolvedValue(
+        new MockMediaStream([new MockMediaStreamTrack('audio'), new MockMediaStreamTrack('video')])
+      );
+    mockGetDisplayMedia = vi
+      .fn()
+      .mockResolvedValue(new MockMediaStream([new MockMediaStreamTrack('video')]));
 
     return new LocalStreamController({
       propose: options.propose ?? 'main',
       inputAudioStream: options.inputAudioStream,
       inputVideoStream: options.inputVideoStream,
-      inputAudioDeviceConstraints: options.inputAudioDeviceConstraints ?? { echoCancellation: true },
-      inputVideoDeviceConstraints: options.inputVideoDeviceConstraints ?? { width: 1280, height: 720 },
-      getUserMedia: mockGetUserMedia as (constraints: MediaStreamConstraints) => Promise<MediaStream>,
-      getDisplayMedia: mockGetDisplayMedia as (options: DisplayMediaStreamOptions) => Promise<MediaStream>
+      inputAudioDeviceConstraints: options.inputAudioDeviceConstraints ?? {
+        echoCancellation: true
+      },
+      inputVideoDeviceConstraints: options.inputVideoDeviceConstraints ?? {
+        width: 1280,
+        height: 720
+      },
+      getUserMedia: mockGetUserMedia as (
+        constraints: MediaStreamConstraints
+      ) => Promise<MediaStream>,
+      getDisplayMedia: mockGetDisplayMedia as (
+        options: DisplayMediaStreamOptions
+      ) => Promise<MediaStream>
     });
   };
 

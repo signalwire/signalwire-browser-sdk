@@ -366,9 +366,10 @@ export function renderSidebar(container, state) {
         state.activeCall = call;
 
         // Subscribe to call end
-        call.status$.subscribe(status => {
-          if (status === 'ended' || status === 'failed') {
+        const statusSub = call.status$.subscribe(status => {
+          if (status === 'destroyed' || status === 'failed') {
             state.activeCall = null;
+            statusSub.unsubscribe();
           }
         });
       } catch (error) {

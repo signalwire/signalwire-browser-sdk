@@ -103,7 +103,7 @@ describe('WebSocketController - Connection Lifecycle', () => {
   describe('Initialization', () => {
     it('should initialize with disconnected status', () => {
       const statuses: string[] = [];
-      const sub = manager.status$.subscribe(s => statuses.push(s));
+      const sub = manager.status$.subscribe((s) => statuses.push(s));
 
       // BehaviorSubject emits current value immediately on subscribe
       expect(statuses[0]).toBe('disconnected');
@@ -119,7 +119,7 @@ describe('WebSocketController - Connection Lifecycle', () => {
   describe('Connection', () => {
     it('should change status to connecting when connect is called', () => {
       const statuses: string[] = [];
-      manager.status$.subscribe(s => statuses.push(s));
+      manager.status$.subscribe((s) => statuses.push(s));
 
       manager.connect();
 
@@ -133,7 +133,7 @@ describe('WebSocketController - Connection Lifecycle', () => {
 
     it('should change status to connected when WebSocket opens', () => {
       const statuses: string[] = [];
-      manager.status$.subscribe(s => statuses.push(s));
+      manager.status$.subscribe((s) => statuses.push(s));
 
       manager.connect();
       mockWebSocket.simulateOpen();
@@ -160,7 +160,7 @@ describe('WebSocketController - Connection Lifecycle', () => {
 
     it('should change status to disconnecting when disconnect is called', () => {
       const statuses: string[] = [];
-      manager.status$.subscribe(s => statuses.push(s));
+      manager.status$.subscribe((s) => statuses.push(s));
 
       manager.disconnect();
 
@@ -174,7 +174,7 @@ describe('WebSocketController - Connection Lifecycle', () => {
 
     it('should change status to disconnected after WebSocket closes', () => {
       const statuses: string[] = [];
-      manager.status$.subscribe(s => statuses.push(s));
+      manager.status$.subscribe((s) => statuses.push(s));
 
       manager.disconnect();
       mockWebSocket.simulateClose(); // Close is async, need to simulate it
@@ -205,7 +205,7 @@ describe('WebSocketController - Connection Lifecycle', () => {
 
     it('should change status to reconnecting after connection error', () => {
       const statuses: string[] = [];
-      manager.status$.subscribe(s => statuses.push(s));
+      manager.status$.subscribe((s) => statuses.push(s));
 
       manager.connect();
       mockWebSocket.simulateError();
@@ -250,7 +250,7 @@ describe('WebSocketController - Automatic Reconnection', () => {
   describe('Exponential Backoff', () => {
     it('should attempt to reconnect after unexpected disconnection', () => {
       const statuses: string[] = [];
-      manager.status$.subscribe(s => statuses.push(s));
+      manager.status$.subscribe((s) => statuses.push(s));
 
       manager.connect();
       mockWebSocket.simulateOpen();
@@ -316,7 +316,7 @@ describe('WebSocketController - Automatic Reconnection', () => {
 
     it('should reset backoff delay after successful connection', () => {
       const statuses: string[] = [];
-      manager.status$.subscribe(s => statuses.push(s));
+      manager.status$.subscribe((s) => statuses.push(s));
 
       manager.connect();
       mockWebSocket.simulateOpen();
@@ -343,7 +343,7 @@ describe('WebSocketController - Automatic Reconnection', () => {
 
     it('should continue reconnecting indefinitely on failure', () => {
       const statuses: string[] = [];
-      manager.status$.subscribe(s => statuses.push(s));
+      manager.status$.subscribe((s) => statuses.push(s));
 
       manager.connect();
       mockWebSocket.simulateOpen();
@@ -375,7 +375,7 @@ describe('WebSocketController - Automatic Reconnection', () => {
 
     it('should stop reconnecting when disconnect is called', () => {
       const statuses: string[] = [];
-      manager.status$.subscribe(s => statuses.push(s));
+      manager.status$.subscribe((s) => statuses.push(s));
 
       manager.connect();
       mockWebSocket.simulateOpen();
@@ -534,7 +534,7 @@ describe('WebSocketController - Message Queuing', () => {
 
     it('should queue messages during reconnection', () => {
       const statuses: string[] = [];
-      manager.status$.subscribe(s => statuses.push(s));
+      manager.status$.subscribe((s) => statuses.push(s));
 
       manager.connect();
       mockWebSocket.simulateOpen();
@@ -686,7 +686,7 @@ describe('WebSocketController - Observable Streams', () => {
   describe('status$ Observable', () => {
     it('should be a BehaviorSubject with initial value', () => {
       const statuses: string[] = [];
-      const sub = manager.status$.subscribe(s => statuses.push(s));
+      const sub = manager.status$.subscribe((s) => statuses.push(s));
 
       // BehaviorSubject emits current value immediately on subscribe
       expect(statuses[0]).toBe('disconnected');
@@ -823,7 +823,7 @@ describe('WebSocketController - Connection Timeout', () => {
 
     it('should transition to reconnecting after timeout', () => {
       const statuses: string[] = [];
-      manager.status$.subscribe(s => statuses.push(s));
+      manager.status$.subscribe((s) => statuses.push(s));
 
       manager.connect();
 
@@ -837,7 +837,7 @@ describe('WebSocketController - Connection Timeout', () => {
       const errors: Error[] = [];
       manager.errors$.subscribe((error) => errors.push(error));
       const statuses: string[] = [];
-      manager.status$.subscribe(s => statuses.push(s));
+      manager.status$.subscribe((s) => statuses.push(s));
 
       manager.connect();
 
@@ -853,7 +853,7 @@ describe('WebSocketController - Connection Timeout', () => {
 
     it('should clear timeout timer when connection opens', () => {
       const statuses: string[] = [];
-      manager.status$.subscribe(s => statuses.push(s));
+      manager.status$.subscribe((s) => statuses.push(s));
 
       manager.connect();
 

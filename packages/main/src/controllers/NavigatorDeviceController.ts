@@ -182,14 +182,14 @@ export class NavigatorDeviceController extends Destroyable implements DeviceCont
   }
 
   // Setters for selected devices
-  public setSelectedAudioInputDevice(device: MediaDeviceInfo | null): void {
+  public selectAudioInputDevice(device: MediaDeviceInfo | null): void {
     this._selectedDevicesState$.next({
       ...this._selectedDevicesState$.value,
       audioinput: device
     });
   }
 
-  public setSelectedVideoInputDevice(device: MediaDeviceInfo | null): void {
+  public selectVideoInputDevice(device: MediaDeviceInfo | null): void {
     logger.debug('[DeviceController] Setting selected video input device:', device);
     this._selectedDevicesState$.next({
       ...this._selectedDevicesState$.value,
@@ -197,7 +197,7 @@ export class NavigatorDeviceController extends Destroyable implements DeviceCont
     });
   }
 
-  public setSelectedAudioOutputDevice(device: MediaDeviceInfo | null): void {
+  public selectAudioOutputDevice(device: MediaDeviceInfo | null): void {
     this._selectedDevicesState$.next({
       ...this._selectedDevicesState$.value,
       audiooutput: device

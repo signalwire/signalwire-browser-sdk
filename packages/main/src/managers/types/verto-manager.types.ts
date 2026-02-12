@@ -39,4 +39,5 @@ export type SignalingStatus =
 export interface WebRTCVertoManagerOptions {
   nodeId?: string;
   reattach?: boolean;
+  onError?: (error: Error) => void;
 }

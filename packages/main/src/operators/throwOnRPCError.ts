@@ -6,6 +6,11 @@ import { getLogger } from '../utils/logger';
 import type { JSONRPCResponse } from '../core/RPCMessages/types/base';
 
 const logger = getLogger();
+
+/**
+ * RxJS operator that throws a {@link JSONRPCError} when the RPC response contains an error.
+ * Passes successful responses through unchanged.
+ */
 export function throwOnRPCError<T extends JSONRPCResponse>(): OperatorFunction<T, T> {
   return map((response: T) => {
     if (response.error) {

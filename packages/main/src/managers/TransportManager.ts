@@ -15,7 +15,7 @@ import {
 
 import { PreferencesContainer } from '../containers/PreferencesContainer';
 import { WebSocketController } from '../controllers/WebSocketController';
-import { TransportConnectionError } from '../core/errors';
+import { MessageParseError, TransportConnectionError } from '../core/errors';
 import { RPCEventAckResponse, RPCPingResponse } from '../core/RPCMessages';
 import { isJSONRPCRequest, isJSONRPCResponse } from '../core/RPCMessages/guards/base.guards';
 import { isSignalwireRequest } from '../core/RPCMessages/guards/events.guards';
@@ -81,7 +81,8 @@ export class TransportManager extends Destroyable {
     private readonly storage: StorageManager,
     private readonly protocolKey: string,
     webSocketConstructor: WebSocketAdapter | NodeSocketAdapter,
-    relayHost: string
+    relayHost: string,
+    private readonly onError?: (error: Error) => void
   ) {
     super();
     this._webSocketConnections = new WebSocketController(
@@ -94,6 +95,9 @@ export class TransportManager extends Destroyable {
         reconnectDelayMax: PreferencesContainer.instance.reconnectDelayMax
       }
     );
+    this.subscribeTo(this._webSocketConnections.errors$, (error) => {
+      this.onError?.(error);
+    });
     this.initialized$ = defer(() => from(this._init())).pipe(
       shareReplay(1),
       takeUntil(this.destroyed$)
@@ -112,12 +116,17 @@ export class TransportManager extends Destroyable {
           return JSON.parse(event.data as string) as object;
         } catch (error) {
           logger.error('[Transport] Failed to parse incoming message:', error);
+          this.onError?.(new MessageParseError(error));
           return null;
         }
       }),
-      filter((message) => isJSONRPCResponse(message) || isJSONRPCRequest(message)),
+      filter(
+        (message): message is JSONRPCResponse | JSONRPCRequest =>
+          message !== null && (isJSONRPCResponse(message) || isJSONRPCRequest(message))
+      ),
       catchError((error) => {
         logger.error('[Transport] Message processing error:', error);
+        this.onError?.(error instanceof Error ? error : new Error(String(error), { cause: error }));
         return EMPTY;
       }),
       share(),
@@ -173,12 +182,14 @@ export class TransportManager extends Destroyable {
                 this.isConnecting = false;
                 const error = new TransportConnectionError('Failed to connect');
                 logger.error('[Transport] Connection failed');
+                this.onError?.(error);
                 reject(error);
               }
             },
             error: (err) => {
               this.isConnecting = false;
               logger.error('[Transport] Connection error:', err);
+              this.onError?.(err instanceof Error ? err : new Error(String(err), { cause: err }));
               reject(err as Error);
             }
           });

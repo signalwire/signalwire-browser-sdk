@@ -12,7 +12,12 @@ import { filterNull } from '../operators/filterNull';
 import { getLogger } from '../utils/logger';
 
 import type { Participant, SelfParticipant } from '../core/entities/Participant';
-import type { CallManager, CallStatus } from '../core/entities/types/call.types';
+import type {
+  CallManager,
+  CallParticipant,
+  CallSelfParticipant,
+  CallStatus
+} from '../core/entities/types/call.types';
 import type {
   LayoutLayer,
   Member,
@@ -52,13 +57,13 @@ export class CallEventsManager extends Destroyable {
     super();
     this.initSubscriptions();
   }
-  public get participants$(): Observable<Participant[]> {
+  public get participants$(): Observable<CallParticipant[]> {
     return this._participants$
       .asObservable()
       .pipe(map((participantsRecord) => Object.values(participantsRecord)));
   }
 
-  public get self$(): Observable<SelfParticipant> {
+  public get self$(): Observable<CallSelfParticipant> {
     return this._self$.asObservable().pipe(filterNull());
   }
 
@@ -179,7 +184,7 @@ export class CallEventsManager extends Destroyable {
     );
   }
 
-  public get self(): SelfParticipant | null {
+  public get self(): CallSelfParticipant | null {
     return this._self$.value;
   }
 

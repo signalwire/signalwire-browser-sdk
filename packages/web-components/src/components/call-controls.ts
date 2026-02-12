@@ -10,49 +10,49 @@
  * ```
  */
 
-import { LitElement, html, css, nothing } from 'lit'
-import { customElement, property, state } from 'lit/decorators.js'
-import { consume } from '@lit/context'
-import { Subscription, of } from 'rxjs'
-import { switchMap } from 'rxjs/operators'
-import type { Observable } from 'rxjs'
-import { callContext } from '../context/index.js'
+import { LitElement, html, css, nothing } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import { consume } from '@lit/context';
+import { Subscription, of } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
+import type { Observable } from 'rxjs';
+import { callContext } from '../context/index.js';
 
 /**
  * Screen share status type
  */
-export type ScreenShareStatus = 'inactive' | 'pending' | 'active'
+export type ScreenShareStatus = 'inactive' | 'pending' | 'active';
 
 /**
  * SelfParticipant interface for call controls
  */
 export interface SelfParticipant {
-  id: string
-  audioMuted$: Observable<boolean>
-  videoMuted$: Observable<boolean>
-  screenShareStatus$?: Observable<ScreenShareStatus>
-  mute: () => Promise<void>
-  unmute: () => Promise<void>
-  muteVideo: () => Promise<void>
-  unmuteVideo: () => Promise<void>
-  startScreenShare?: () => Promise<void>
-  stopScreenShare?: () => Promise<void>
+  id: string;
+  audioMuted$: Observable<boolean>;
+  videoMuted$: Observable<boolean>;
+  screenShareStatus$?: Observable<ScreenShareStatus>;
+  mute: () => Promise<void>;
+  unmute: () => Promise<void>;
+  muteVideo: () => Promise<void>;
+  unmuteVideo: () => Promise<void>;
+  startScreenShare?: () => Promise<void>;
+  stopScreenShare?: () => Promise<void>;
 }
 
 /**
  * Call interface for call controls
  */
 export interface CallControlsCall {
-  self?: SelfParticipant
-  self$?: Observable<SelfParticipant>
-  capabilities$?: Observable<string[]>
-  hangup: () => Promise<void>
+  self?: SelfParticipant;
+  self$?: Observable<SelfParticipant>;
+  capabilities$?: Observable<string[]>;
+  hangup: () => Promise<void>;
 }
 
 /**
  * Button type for controls
  */
-type ControlButtonType = 'mute-audio' | 'mute-video' | 'screen-share' | 'hangup'
+type ControlButtonType = 'mute-audio' | 'mute-video' | 'screen-share' | 'hangup';
 
 @customElement('sw-call-controls')
 export class CallControls extends LitElement {
@@ -113,7 +113,10 @@ export class CallControls extends LitElement {
       border-radius: 50%;
       color: var(--sw-color-text);
       cursor: pointer;
-      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+      transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.1s ease;
     }
 
     .control-button:hover:not(:disabled) {
@@ -123,7 +126,9 @@ export class CallControls extends LitElement {
 
     .control-button:focus {
       outline: none;
-      box-shadow: 0 0 0 2px var(--sw-color-background), 0 0 0 4px var(--sw-color-primary);
+      box-shadow:
+        0 0 0 2px var(--sw-color-background),
+        0 0 0 4px var(--sw-color-primary);
     }
 
     .control-button:focus-visible {
@@ -191,7 +196,9 @@ export class CallControls extends LitElement {
       white-space: nowrap;
       opacity: 0;
       visibility: hidden;
-      transition: opacity 0.2s ease, visibility 0.2s ease;
+      transition:
+        opacity 0.2s ease,
+        visibility 0.2s ease;
       pointer-events: none;
       z-index: 10;
     }
@@ -284,7 +291,7 @@ export class CallControls extends LitElement {
       }
     }
 
-    :host([data-theme="light"]) {
+    :host([data-theme='light']) {
       --sw-color-background: #ffffff;
       --sw-color-surface: #f5f5f5;
       --sw-color-surface-hover: #e5e5e5;
@@ -292,90 +299,90 @@ export class CallControls extends LitElement {
       --sw-color-text-muted: #666666;
       --sw-color-border: #d4d4d4;
     }
-  `
+  `;
 
   /**
    * The call object - can be provided via property or context
    */
-  @property({ type: Object }) call?: CallControlsCall
+  @property({ type: Object }) call?: CallControlsCall;
 
   /**
    * Consume call from context if not provided as property
    */
   @consume({ context: callContext, subscribe: true })
   @state()
-  private _contextCall?: CallControlsCall
+  private _contextCall?: CallControlsCall;
 
   /**
    * Orientation: horizontal (default) or vertical
    */
-  @property({ type: String }) orientation: 'horizontal' | 'vertical' = 'horizontal'
+  @property({ type: String }) orientation: 'horizontal' | 'vertical' = 'horizontal';
 
   /**
    * Show tooltips on hover
    */
-  @property({ type: Boolean, attribute: 'show-tooltips' }) showTooltips = true
+  @property({ type: Boolean, attribute: 'show-tooltips' }) showTooltips = true;
 
   /**
    * Current audio muted state
    */
-  @state() private _audioMuted = false
+  @state() private _audioMuted = false;
 
   /**
    * Current video muted state
    */
-  @state() private _videoMuted = false
+  @state() private _videoMuted = false;
 
   /**
    * Current screen share status
    */
-  @state() private _screenShareStatus: ScreenShareStatus = 'inactive'
+  @state() private _screenShareStatus: ScreenShareStatus = 'inactive';
 
   /**
    * Available capabilities
    */
-  @state() private _capabilities: string[] = []
+  @state() private _capabilities: string[] = [];
 
   /**
    * Is overflow menu open
    */
-  @state() private _overflowOpen = false
+  @state() private _overflowOpen = false;
 
   /**
    * RxJS subscriptions for cleanup
    */
-  private subscriptions: Subscription[] = []
+  private subscriptions: Subscription[] = [];
 
   /**
    * Cached self participant reference for button handlers.
    * Marked as @state() to trigger re-render when self becomes available,
    * enabling the control buttons.
    */
-  @state() private selfParticipant?: SelfParticipant
+  @state() private selfParticipant?: SelfParticipant;
 
   /**
    * Get the effective call (property or context)
    */
   private get effectiveCall(): CallControlsCall | undefined {
-    return this.call || this._contextCall
+    return this.call || this._contextCall;
   }
 
   /**
    * Lifecycle: Component connected to DOM
    */
   connectedCallback() {
-    super.connectedCallback()
-    this.setupSubscriptions()
+    super.connectedCallback();
+    this.setupSubscriptions();
   }
 
   /**
    * Lifecycle: React to property changes
    */
   protected updated(changedProperties: Map<string, unknown>): void {
-    super.updated(changedProperties)
+    super.updated(changedProperties);
     if (changedProperties.has('call') || changedProperties.has('_contextCall')) {
-      this.cleanupSubscriptions()
-      this.setupSubscriptions()
+      this.cleanupSubscriptions();
+      this.setupSubscriptions();
     }
   }
 
@@ -383,16 +390,16 @@ export class CallControls extends LitElement {
    * Lifecycle: Component disconnected from DOM
    */
   disconnectedCallback() {
-    super.disconnectedCallback()
-    this.cleanupSubscriptions()
+    super.disconnectedCallback();
+    this.cleanupSubscriptions();
   }
 
   /**
    * Subscribe to call observables
    */
   private setupSubscriptions(): void {
-    const call = this.effectiveCall
-    if (!call) return
+    const call = this.effectiveCall;
+    if (!call) return;
 
     // Use self$ observable if available (recommended for real calls)
     if (call.self$) {
@@ -400,58 +407,52 @@ export class CallControls extends LitElement {
       const audioSub = call.self$
         .pipe(
           switchMap((self) => {
-            this.selfParticipant = self
-            return self.audioMuted$
+            this.selfParticipant = self;
+            return self.audioMuted$;
           })
         )
         .subscribe((muted) => {
-          this._audioMuted = muted
-        })
-      this.subscriptions.push(audioSub)
+          this._audioMuted = muted;
+        });
+      this.subscriptions.push(audioSub);
 
       // Subscribe to videoMuted$
-      const videoSub = call.self$
-        .pipe(switchMap((self) => self.videoMuted$))
-        .subscribe((muted) => {
-          this._videoMuted = muted
-        })
-      this.subscriptions.push(videoSub)
+      const videoSub = call.self$.pipe(switchMap((self) => self.videoMuted$)).subscribe((muted) => {
+        this._videoMuted = muted;
+      });
+      this.subscriptions.push(videoSub);
 
       // Subscribe to screenShareStatus$
       const screenShareSub = call.self$
-        .pipe(
-          switchMap((self) =>
-            self.screenShareStatus$ ?? of('inactive' as ScreenShareStatus)
-          )
-        )
+        .pipe(switchMap((self) => self.screenShareStatus$ ?? of('inactive' as ScreenShareStatus)))
         .subscribe((status) => {
-          this._screenShareStatus = status
-        })
-      this.subscriptions.push(screenShareSub)
+          this._screenShareStatus = status;
+        });
+      this.subscriptions.push(screenShareSub);
     } else if (call.self) {
       // Fallback for synchronous self (tests, mocks)
-      this.selfParticipant = call.self
+      this.selfParticipant = call.self;
 
       if (call.self.audioMuted$) {
         this.subscriptions.push(
           call.self.audioMuted$.subscribe((muted) => {
-            this._audioMuted = muted
+            this._audioMuted = muted;
           })
-        )
+        );
       }
       if (call.self.videoMuted$) {
         this.subscriptions.push(
           call.self.videoMuted$.subscribe((muted) => {
-            this._videoMuted = muted
+            this._videoMuted = muted;
           })
-        )
+        );
       }
       if (call.self.screenShareStatus$) {
         this.subscriptions.push(
           call.self.screenShareStatus$.subscribe((status) => {
-            this._screenShareStatus = status
+            this._screenShareStatus = status;
           })
-        )
+        );
       }
     }
 
@@ -459,9 +460,9 @@ export class CallControls extends LitElement {
     if (call.capabilities$) {
       this.subscriptions.push(
         call.capabilities$.subscribe((caps) => {
-          this._capabilities = caps
+          this._capabilities = caps;
         })
-      )
+      );
     }
   }
 
@@ -469,9 +470,9 @@ export class CallControls extends LitElement {
    * Cleanup all subscriptions
    */
   private cleanupSubscriptions(): void {
-    this.subscriptions.forEach(sub => sub.unsubscribe())
-    this.subscriptions = []
-    this.selfParticipant = undefined
+    this.subscriptions.forEach((sub) => sub.unsubscribe());
+    this.subscriptions = [];
+    this.selfParticipant = undefined;
   }
 
   /**
@@ -480,35 +481,37 @@ export class CallControls extends LitElement {
   private hasCapability(capability: string): boolean {
     // If no capabilities defined, assume all available
     if (!this._capabilities || this._capabilities.length === 0) {
-      return true
+      return true;
     }
-    return this._capabilities.includes(capability)
+    return this._capabilities.includes(capability);
   }
 
   /**
    * Handle mute audio toggle
    */
   private async handleMuteAudio(): Promise<void> {
-    const self = this.selfParticipant ?? this.effectiveCall?.self
-    if (!self) return
+    const self = this.selfParticipant ?? this.effectiveCall?.self;
+    if (!self) return;
 
     // Capture the intended new state before calling the SDK
-    const willBeMuted = !this._audioMuted
+    const willBeMuted = !this._audioMuted;
 
     try {
       if (this._audioMuted) {
-        await self.unmute()
+        await self.unmute();
       } else {
-        await self.mute()
+        await self.mute();
       }
 
-      this.dispatchEvent(new CustomEvent('sw-mute-audio', {
-        detail: { muted: willBeMuted },
-        bubbles: true,
-        composed: true
-      }))
+      this.dispatchEvent(
+        new CustomEvent('sw-mute-audio', {
+          detail: { muted: willBeMuted },
+          bubbles: true,
+          composed: true
+        })
+      );
     } catch (error) {
-      console.error('Failed to toggle audio mute:', error)
+      console.error('Failed to toggle audio mute:', error);
     }
   }
 
@@ -516,26 +519,28 @@ export class CallControls extends LitElement {
    * Handle mute video toggle
    */
   private async handleMuteVideo(): Promise<void> {
-    const self = this.selfParticipant ?? this.effectiveCall?.self
-    if (!self) return
+    const self = this.selfParticipant ?? this.effectiveCall?.self;
+    if (!self) return;
 
     // Capture the intended new state before calling the SDK
-    const willBeMuted = !this._videoMuted
+    const willBeMuted = !this._videoMuted;
 
     try {
       if (this._videoMuted) {
-        await self.unmuteVideo()
+        await self.unmuteVideo();
       } else {
-        await self.muteVideo()
+        await self.muteVideo();
       }
 
-      this.dispatchEvent(new CustomEvent('sw-mute-video', {
-        detail: { muted: willBeMuted },
-        bubbles: true,
-        composed: true
-      }))
+      this.dispatchEvent(
+        new CustomEvent('sw-mute-video', {
+          detail: { muted: willBeMuted },
+          bubbles: true,
+          composed: true
+        })
+      );
     } catch (error) {
-      console.error('Failed to toggle video mute:', error)
+      console.error('Failed to toggle video mute:', error);
     }
   }
 
@@ -543,26 +548,28 @@ export class CallControls extends LitElement {
    * Handle screen share toggle
    */
   private async handleScreenShare(): Promise<void> {
-    const self = this.selfParticipant ?? this.effectiveCall?.self
-    if (!self) return
+    const self = this.selfParticipant ?? this.effectiveCall?.self;
+    if (!self) return;
 
     // Capture the intended new state before calling the SDK
-    const willBeActive = this._screenShareStatus !== 'active'
+    const willBeActive = this._screenShareStatus !== 'active';
 
     try {
       if (this._screenShareStatus === 'active') {
-        await self.stopScreenShare?.()
+        await self.stopScreenShare?.();
       } else {
-        await self.startScreenShare?.()
+        await self.startScreenShare?.();
       }
 
-      this.dispatchEvent(new CustomEvent('sw-screen-share', {
-        detail: { active: willBeActive },
-        bubbles: true,
-        composed: true
-      }))
+      this.dispatchEvent(
+        new CustomEvent('sw-screen-share', {
+          detail: { active: willBeActive },
+          bubbles: true,
+          composed: true
+        })
+      );
     } catch (error) {
-      console.error('Failed to toggle screen share:', error)
+      console.error('Failed to toggle screen share:', error);
     }
   }
 
@@ -570,18 +577,20 @@ export class CallControls extends LitElement {
    * Handle hangup
    */
   private async handleHangup(): Promise<void> {
-    const call = this.effectiveCall
-    if (!call) return
+    const call = this.effectiveCall;
+    if (!call) return;
 
     try {
-      await call.hangup()
+      await call.hangup();
 
-      this.dispatchEvent(new CustomEvent('sw-hangup', {
-        bubbles: true,
-        composed: true
-      }))
+      this.dispatchEvent(
+        new CustomEvent('sw-hangup', {
+          bubbles: true,
+          composed: true
+        })
+      );
     } catch (error) {
-      console.error('Failed to hangup:', error)
+      console.error('Failed to hangup:', error);
     }
   }
 
@@ -589,7 +598,7 @@ export class CallControls extends LitElement {
    * Toggle overflow menu
    */
   private toggleOverflow(): void {
-    this._overflowOpen = !this._overflowOpen
+    this._overflowOpen = !this._overflowOpen;
   }
 
   /**
@@ -598,13 +607,13 @@ export class CallControls extends LitElement {
   private getTooltipText(type: ControlButtonType): string {
     switch (type) {
       case 'mute-audio':
-        return this._audioMuted ? 'Unmute Audio' : 'Mute Audio'
+        return this._audioMuted ? 'Unmute Audio' : 'Mute Audio';
       case 'mute-video':
-        return this._videoMuted ? 'Turn On Camera' : 'Turn Off Camera'
+        return this._videoMuted ? 'Turn On Camera' : 'Turn Off Camera';
       case 'screen-share':
-        return this._screenShareStatus === 'active' ? 'Stop Sharing' : 'Share Screen'
+        return this._screenShareStatus === 'active' ? 'Stop Sharing' : 'Share Screen';
       case 'hangup':
-        return 'End Call'
+        return 'End Call';
     }
   }
 
@@ -616,48 +625,65 @@ export class CallControls extends LitElement {
       case 'mute-audio':
         return this._audioMuted
           ? html`<svg class="button-icon" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+              <path
+                d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"
+              />
             </svg>`
           : html`<svg class="button-icon" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/>
-            </svg>`
+              <path
+                d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"
+              />
+            </svg>`;
 
       case 'mute-video':
         return this._videoMuted
           ? html`<svg class="button-icon" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M21 6.5l-4 4V7c0-.55-.45-1-1-1H9.82L21 17.18V6.5zM3.27 2L2 3.27 4.73 6H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.21 0 .39-.08.54-.18L19.73 21 21 19.73 3.27 2z"/>
+              <path
+                d="M21 6.5l-4 4V7c0-.55-.45-1-1-1H9.82L21 17.18V6.5zM3.27 2L2 3.27 4.73 6H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.21 0 .39-.08.54-.18L19.73 21 21 19.73 3.27 2z"
+              />
             </svg>`
           : html`<svg class="button-icon" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/>
-            </svg>`
+              <path
+                d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"
+              />
+            </svg>`;
 
       case 'screen-share':
         return this._screenShareStatus === 'active'
           ? html`<svg class="button-icon" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M21.22 18.02l2 2H24v-2h-2.78zm.77-2l.01-10c0-1.11-.9-2-2-2H7.22l5.23 5.23c.18-.04.36-.07.55-.1V7.02l4 3.73-1.58 1.47 5.54 5.54c.61-.33 1.03-.99 1.03-1.74zM2.39 1.73L1.11 3l1.54 1.54c-.4.36-.65.89-.65 1.48v10c0 1.1.89 2 2 2H0v2h18.13l2.71 2.71 1.27-1.27L2.39 1.73zM7 15.02c.31-1.48.92-2.95 2.07-4.06l1.59 1.59c-1.54.38-2.7 1.18-3.66 2.47z"/>
+              <path
+                d="M21.22 18.02l2 2H24v-2h-2.78zm.77-2l.01-10c0-1.11-.9-2-2-2H7.22l5.23 5.23c.18-.04.36-.07.55-.1V7.02l4 3.73-1.58 1.47 5.54 5.54c.61-.33 1.03-.99 1.03-1.74zM2.39 1.73L1.11 3l1.54 1.54c-.4.36-.65.89-.65 1.48v10c0 1.1.89 2 2 2H0v2h18.13l2.71 2.71 1.27-1.27L2.39 1.73zM7 15.02c.31-1.48.92-2.95 2.07-4.06l1.59 1.59c-1.54.38-2.7 1.18-3.66 2.47z"
+              />
             </svg>`
           : html`<svg class="button-icon" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6zm9 9v-4h3l-4-4-4 4h3v4h2z"/>
-            </svg>`
+              <path
+                d="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6zm9 9v-4h3l-4-4-4 4h3v4h2z"
+              />
+            </svg>`;
 
       case 'hangup':
         return html`<svg class="button-icon" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/>
-        </svg>`
+          <path
+            d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"
+          />
+        </svg>`;
     }
   }
 
   /**
    * Render a control button
    */
-  private renderButton(type: ControlButtonType, options: {
-    onClick: () => void
-    active?: boolean
-    disabled?: boolean
-    className?: string
-  }) {
-    const { onClick, active = false, disabled = false, className = '' } = options
-    const tooltipText = this.getTooltipText(type)
+  private renderButton(
+    type: ControlButtonType,
+    options: {
+      onClick: () => void;
+      active?: boolean;
+      disabled?: boolean;
+      className?: string;
+    }
+  ) {
+    const { onClick, active = false, disabled = false, className = '' } = options;
+    const tooltipText = this.getTooltipText(type);
 
     return html`
       <button
@@ -669,27 +695,34 @@ export class CallControls extends LitElement {
         @click=${onClick}
       >
         ${this.renderIcon(type)}
-        ${this.showTooltips ? html`
-          <span class="tooltip" part="tooltip">${tooltipText}</span>
-        ` : nothing}
+        ${this.showTooltips
+          ? html` <span class="tooltip" part="tooltip">${tooltipText}</span> `
+          : nothing}
       </button>
-    `
+    `;
   }
 
   /**
    * Render the component
    */
   render() {
-    const call = this.effectiveCall
-    const hasSelf = Boolean(this.selfParticipant ?? call?.self)
+    const call = this.effectiveCall;
+    const hasSelf = Boolean(this.selfParticipant ?? call?.self);
 
     // Check capabilities - server sends: self, member, vmuted, layout, digit, screenshare, device, lock, end
     // Having 'self' capability implies self-controls are available (mute audio/video)
-    const hasSelfCapability = this.hasCapability('self')
-    const canMuteAudio = hasSelfCapability || this.hasCapability('selfMuteAudio') || this.hasCapability('muteAudio')
-    const canMuteVideo = hasSelfCapability || this.hasCapability('vmuted') || this.hasCapability('selfMuteVideo') || this.hasCapability('muteVideo')
-    const canScreenShare = (this.hasCapability('screenshare') || this.hasCapability('screenShare')) && Boolean(this.selfParticipant?.startScreenShare ?? call?.self?.startScreenShare)
-    const canHangup = true // Always allow hangup
+    const hasSelfCapability = this.hasCapability('self');
+    const canMuteAudio =
+      hasSelfCapability || this.hasCapability('selfMuteAudio') || this.hasCapability('muteAudio');
+    const canMuteVideo =
+      hasSelfCapability ||
+      this.hasCapability('vmuted') ||
+      this.hasCapability('selfMuteVideo') ||
+      this.hasCapability('muteVideo');
+    const canScreenShare =
+      (this.hasCapability('screenshare') || this.hasCapability('screenShare')) &&
+      Boolean(this.selfParticipant?.startScreenShare ?? call?.self?.startScreenShare);
+    const canHangup = true; // Always allow hangup
 
     return html`
       <div
@@ -703,19 +736,16 @@ export class CallControls extends LitElement {
           active: this._audioMuted,
           disabled: !hasSelf || !canMuteAudio
         })}
-
         ${this.renderButton('mute-video', {
           onClick: () => this.handleMuteVideo(),
           active: this._videoMuted,
           disabled: !hasSelf || !canMuteVideo
         })}
-
         ${this.renderButton('screen-share', {
           onClick: () => this.handleScreenShare(),
           active: this._screenShareStatus === 'active',
           disabled: !hasSelf || !canScreenShare
         })}
-
         ${this.renderButton('hangup', {
           onClick: () => this.handleHangup(),
           disabled: !call || !canHangup,
@@ -731,7 +761,9 @@ export class CallControls extends LitElement {
             @click=${this.toggleOverflow}
           >
             <svg class="button-icon" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
+              <path
+                d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"
+              />
             </svg>
           </button>
           <div class="overflow-content">
@@ -753,7 +785,7 @@ export class CallControls extends LitElement {
           </div>
         </div>
       </div>
-    `
+    `;
   }
 }
 
@@ -762,6 +794,6 @@ export class CallControls extends LitElement {
  */
 declare global {
   interface HTMLElementTagNameMap {
-    'sw-call-controls': CallControls
+    'sw-call-controls': CallControls;
   }
 }

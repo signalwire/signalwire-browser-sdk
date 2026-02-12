@@ -8,6 +8,7 @@ import { SelfCapabilities } from '../capabilities';
 import { UnimplementedError } from '../errors';
 import { toggleDeafMethod, toggleHandraiseMethod } from '../RPCMessages/utils';
 
+import type { CallParticipant, CallSelfParticipant } from './types/call.types';
 import type { SelectDeviceOptions } from './types/participant.types';
 import type { DeviceController } from '../../interfaces/DeviceController';
 import type { VertoManager } from '../../interfaces/VertoManager';
@@ -34,7 +35,15 @@ type ParticipantState = Member & { position: LayoutLayer };
 
 const initialState: Partial<ParticipantState> = {};
 
-export class Participant extends Destroyable {
+/**
+ * Represents a participant in a call.
+ *
+ * Provides observable state (audio/video mute, hand raise, volume, etc.)
+ * and control methods for the participant. See {@link SelfParticipant} for
+ * the local participant with additional device control.
+ */
+export class Participant extends Destroyable implements CallParticipant {
+  /** Unique member ID of this participant. */
   public readonly id!: string;
   private _state$ = this.createBehaviorSubject<Partial<ParticipantState>>(initialState);
   constructor(
@@ -50,6 +59,7 @@ export class Participant extends Destroyable {
     this._state$.next({ ...this._state$.value, ...data });
   }
 
+  /** Observable of the participant's display name. */
   public get name$(): Observable<string> {
     return this._state$.pipe(
       map((state) => state.name),
@@ -58,6 +68,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable of the participant type (e.g. `'member'`, `'screen'`). */
   public get type$(): Observable<string> {
     return this._state$.pipe(
       map((state) => state.type),
@@ -66,6 +77,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable indicating whether the participant has raised their hand. */
   public get handraised$(): Observable<boolean> {
     return this._state$.pipe(
       map((state) => state.handraised),
@@ -74,6 +86,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable indicating whether the participant is visible in the layout. */
   public get visible$(): Observable<boolean> {
     return this._state$.pipe(
       map((state) => state.visible),
@@ -82,6 +95,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable indicating whether the participant's audio is muted. */
   public get audioMuted$(): Observable<boolean> {
     return this._state$.pipe(
       map((state) => state.audio_muted),
@@ -90,6 +104,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable indicating whether the participant's video is muted. */
   public get videoMuted$(): Observable<boolean> {
     return this._state$.pipe(
       map((state) => state.video_muted),
@@ -98,6 +113,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable indicating whether the participant is deafened. */
   public get deaf$(): Observable<boolean> {
     return this._state$.pipe(
       map((state) => state.deaf),
@@ -106,6 +122,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable of the participant's microphone input volume. */
   public get inputVolume$(): Observable<number> {
     return this._state$.pipe(
       map((state) => state.input_volume),
@@ -114,6 +131,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable of the participant's speaker output volume. */
   public get outputVolume$(): Observable<number> {
     return this._state$.pipe(
       map((state) => state.output_volume),
@@ -122,6 +140,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable of the microphone input sensitivity level. */
   public get inputSensitivity$(): Observable<number> {
     return this._state$.pipe(
       map((state) => state.input_sensitivity),
@@ -130,6 +149,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable indicating whether echo cancellation is enabled. */
   public get echoCancellation$(): Observable<boolean> {
     return this._state$.pipe(
       map((state) => state.echo_cancellation),
@@ -138,6 +158,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable indicating whether auto-gain control is enabled. */
   public get autoGain$(): Observable<boolean> {
     return this._state$.pipe(
       map((state) => state.auto_gain),
@@ -146,6 +167,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable indicating whether noise suppression is enabled. */
   public get noiseSuppression$(): Observable<boolean> {
     return this._state$.pipe(
       map((state) => state.noise_suppression),
@@ -154,6 +176,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable indicating whether low-bitrate mode is active. */
   public get lowbitrate$(): Observable<boolean> {
     return this._state$.pipe(
       map((state) => state.lowbitrate),
@@ -162,6 +185,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable indicating whether noise reduction is active. */
   public get denoise$(): Observable<boolean> {
     return this._state$.pipe(
       map((state) => state.denoise),
@@ -170,6 +194,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable of custom metadata for this participant. */
   public get meta$(): Observable<Record<string, unknown>> {
     return this._state$.pipe(
       map((state) => state.meta),
@@ -178,6 +203,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable of the participant's subscriber ID. */
   public get subscriberId$(): Observable<string> {
     return this._state$.pipe(
       map((state) => state.subscriber_id),
@@ -186,6 +212,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable of the participant's address ID. */
   public get addressId$(): Observable<string> {
     return this._state$.pipe(
       map((state) => state.address_id),
@@ -194,6 +221,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable of the server node ID for this participant. */
   public get nodeId$(): Observable<string> {
     return this._state$.pipe(
       map((state) => state.node_id),
@@ -202,6 +230,7 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Observable indicating whether the participant is currently speaking. */
   public get isTalking$(): Observable<boolean> {
     return this._state$.pipe(
       map((state) => state.talking),
@@ -210,10 +239,12 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Whether the participant is currently speaking. */
   public get isTalking(): boolean {
     return this._state$.value.talking ?? false;
   }
 
+  /** Observable of the participant's layout position. */
   public get position$(): Observable<LayoutLayer | undefined> {
     return this._state$.pipe(
       map((state) => state.position),
@@ -222,18 +253,22 @@ export class Participant extends Destroyable {
     );
   }
 
+  /** Current layout position. */
   public get position(): LayoutLayer | undefined {
     return this._state$.value.position;
   }
 
+  /** Whether the participant is an audience member (view-only). */
   public get isAudience(): boolean {
     return this._state$.value.isAudience ?? false;
   }
 
+  /** Display name of this participant. */
   public get name(): string | undefined {
     return this._state$.value.name;
   }
 
+  /** Participant type (e.g. `'member'`, `'screen'`). */
   public get type(): string | undefined {
     return this._state$.value.type;
   }
@@ -311,40 +346,49 @@ export class Participant extends Destroyable {
     return this._state$.value;
   }
 
+  /** Toggles the deafened state (mutes/unmutes incoming audio). */
   public async toggleDeaf(): Promise<void> {
     const method = toggleDeafMethod(this.deaf);
     const params = {};
     await this.executeMethod(this.id, method, params);
   }
 
+  /** Toggles the hand-raised state. */
   public async toggleHandraise(): Promise<void> {
     await this.executeMethod(this.id, toggleHandraiseMethod(this.handraised), {});
   }
 
+  /** Mutes the participant's audio. */
   public async mute(): Promise<void> {
     await this.executeMethod(this.id, 'call.mute', { channels: ['audio'] });
   }
 
+  /** Unmutes the participant's audio. */
   public async unmute(): Promise<void> {
     await this.executeMethod(this.id, 'call.unmute', { channels: ['audio'] });
   }
 
+  /** Toggles the participant's audio mute state. */
   public async toggleMute(): Promise<void> {
     return this.audioMuted ? this.unmute() : this.mute();
   }
 
+  /** Mutes the participant's video. */
   public async muteVideo(): Promise<void> {
     await this.executeMethod(this.id, 'call.mute', { channels: ['video'] });
   }
 
+  /** Unmutes the participant's video. */
   public async unmuteVideo(): Promise<void> {
     await this.executeMethod(this.id, 'call.unmute', { channels: ['video'] });
   }
 
+  /** Toggles the participant's video mute state. */
   public async toggleMuteVideo(): Promise<void> {
     return this.videoMuted ? this.unmuteVideo() : this.muteVideo();
   }
 
+  /** Toggles echo cancellation on the audio input. */
   public async toggleEchoCancellation(): Promise<void> {
     await this.executeMethod(this.id, 'call.audioflags.set', {
       echo_cancellation: !this.echoCancellation,
@@ -353,6 +397,7 @@ export class Participant extends Destroyable {
     });
   }
 
+  /** Toggles automatic gain control on the audio input. */
   public async toggleAudioInputAutoGain(): Promise<void> {
     await this.executeMethod(this.id, 'call.audioflags.set', {
       echo_cancellation: this.echoCancellation,
@@ -361,6 +406,7 @@ export class Participant extends Destroyable {
     });
   }
 
+  /** Toggles noise suppression on the audio input. */
   public async toggleNoiseSuppression(): Promise<void> {
     await this.executeMethod(this.id, 'call.audioflags.set', {
       echo_cancellation: this.echoCancellation,
@@ -375,34 +421,40 @@ export class Participant extends Destroyable {
     throw new UnimplementedError();
   }
 
+  /** Sets the microphone input sensitivity level. */
   public async setAudioInputSensitivity(value: number): Promise<void> {
     await this.executeMethod(this.id, 'call.microphone.sensitivity.set', {
       sensitivity: value
     });
   }
 
+  /** Sets the microphone input volume level. */
   public async setAudioInputVolume(value: number): Promise<void> {
     await this.executeMethod(this.id, 'call.microphone.volume.set', {
       volume: value
     });
   }
 
+  /** Sets the speaker output volume level. */
   public async setAudioOutputVolume(value: number): Promise<void> {
     await this.executeMethod(this.id, 'call.speaker.volume.set', {
       volume: value
     });
   }
 
+  /** Sets the participant's position in the video layout. */
   public async setPosition(value: VideoPosition): Promise<void> {
     await this.executeMethod(this.id, 'call.member.position.set', {
       position: value
     });
   }
 
+  /** Removes this participant from the call. */
   public async remove(): Promise<void> {
     await this.executeMethod(this.id, 'call.member.remove', {});
   }
 
+  /** Ends the call for this participant. */
   public async end(): Promise<void> {
     await this.executeMethod(this.id, 'call.end', {});
   }
@@ -432,7 +484,13 @@ export class Participant extends Destroyable {
   }
 }
 
-export class SelfParticipant extends Participant {
+/**
+ * The local participant in a call, with additional device and media control.
+ *
+ * Extends {@link Participant} with screen sharing, device selection,
+ * and local media stream management.
+ */
+export class SelfParticipant extends Participant implements CallSelfParticipant {
   /**
    * Capabilities for this participant.
    * Contains all capability flags as both observables and values.
@@ -454,6 +512,7 @@ export class SelfParticipant extends Participant {
     super.destroy();
   }
 
+  /** Starts sharing the local screen. */
   public async startScreenShare(): Promise<void> {
     try {
       await this.vertoManager.addScreenMedia();
@@ -462,18 +521,22 @@ export class SelfParticipant extends Participant {
     }
   }
 
+  /** Observable of the current screen share status. */
   public get screenShareStatus$(): Observable<ScreenShareStatus> {
     return this.vertoManager.screenShareStatus$;
   }
 
+  /** Current screen share status. */
   public get screenShareStatus(): ScreenShareStatus {
     return this.vertoManager.screenShareStatus;
   }
 
+  /** Stops the current screen share. */
   public async stopScreenShare(): Promise<void> {
     return this.vertoManager.removeScreenMedia();
   }
 
+  /** Adds an additional media input device to the call. */
   public async addAdditionalDevice(options: MediaOptions): Promise<void> {
     try {
       await this.vertoManager.addInputDevice(options);
@@ -482,10 +545,12 @@ export class SelfParticipant extends Participant {
     }
   }
 
+  /** Removes an additional media input device by ID. */
   public async removeAdditionalDevice(id: string): Promise<void> {
     return this.vertoManager.removeInputDevices(id);
   }
 
+  /** Adds or replaces the primary audio input device with optional constraints or stream. */
   public async addAudioInputDevice({
     constraints,
     stream
@@ -501,6 +566,7 @@ export class SelfParticipant extends Participant {
     });
   }
 
+  /** Adds or replaces the primary video input device with optional constraints or stream. */
   public async addVideoInputDevice({
     constraints,
     stream
@@ -516,41 +582,48 @@ export class SelfParticipant extends Participant {
     });
   }
 
+  /** Adds or replaces primary input devices (audio and/or video). */
   public async addInputDevices(options: MediaOptions = {}): Promise<void> {
     await this.vertoManager.addMainInputDevices(options);
   }
 
+  /** Selects the audio input device for future calls. Optionally saves as a preference. */
   public selectAudioInputDevice(device: MediaDeviceInfo, options: SelectDeviceOptions = {}): void {
-    this.deviceController.setSelectedAudioInputDevice(device);
+    this.deviceController.selectAudioInputDevice(device);
     if (options.savePreference) {
       PreferencesContainer.instance.preferredAudioInput = device;
     }
   }
 
+  /** Updates the audio input track constraints for the active call. */
   public async setAudioInputDeviceConstraints(constraints: MediaTrackConstraints): Promise<void> {
-    await this.vertoManager.updadeMediaConstraints({ audio: constraints });
+    await this.vertoManager.updateMediaConstraints({ audio: constraints });
   }
 
+  /** Updates both audio and video input track constraints for the active call. */
   public async setInputDevicesConstraints(constraints: {
     audio: MediaTrackConstraints;
     video: MediaTrackConstraints;
   }): Promise<void> {
-    await this.vertoManager.updadeMediaConstraints(constraints);
+    await this.vertoManager.updateMediaConstraints(constraints);
   }
 
+  /** Selects the video input device for future calls. Optionally saves as a preference. */
   public selectVideoInputDevice(device: MediaDeviceInfo, options: SelectDeviceOptions = {}): void {
-    this.deviceController.setSelectedVideoInputDevice(device);
+    this.deviceController.selectVideoInputDevice(device);
     if (options.savePreference) {
       PreferencesContainer.instance.preferredVideoInput = device;
     }
   }
 
+  /** Updates the video input track constraints for the active call. */
   public async setVideoInputDeviceConstraints(constraints: MediaTrackConstraints): Promise<void> {
-    await this.vertoManager.updadeMediaConstraints({ video: constraints });
+    await this.vertoManager.updateMediaConstraints({ video: constraints });
   }
 
+  /** Selects the audio output device. Optionally saves as a preference. */
   public selectAudioOutputDevice(device: MediaDeviceInfo, options: SelectDeviceOptions = {}): void {
-    this.deviceController.setSelectedAudioOutputDevice(device);
+    this.deviceController.selectAudioOutputDevice(device);
     if (options.savePreference) {
       PreferencesContainer.instance.preferredAudioOutput = device;
     }
@@ -561,7 +634,7 @@ export class SelfParticipant extends Participant {
       await super.mute();
     } catch (error) {
       logger.warn(
-        '[Participant.toggleAudioInput] Server Error while toggling audio input, proceeding with local toggle anyway',
+        '[Participant.toggleAudioInput] Server Error while muting audio input, proceeding with local toggle anyway',
         error
       );
     } finally {
@@ -574,7 +647,7 @@ export class SelfParticipant extends Participant {
       await super.unmute();
     } catch (error) {
       logger.warn(
-        '[Participant.toggleAudioInput] Server Error while toggling audio input, proceeding with local toggle anyway',
+        '[Participant.toggleAudioInput] Server Error while unmuting audio input, proceeding with local toggle anyway',
         error
       );
     } finally {
@@ -587,7 +660,7 @@ export class SelfParticipant extends Participant {
       await super.muteVideo();
     } catch (error) {
       logger.warn(
-        '[Participant.toggleAudioInput] Server Error while toggling audio input, proceeding with local toggle anyway',
+        '[Participant.toggleVideoInput] Server Error while muting video input, proceeding with local toggle anyway',
         error
       );
     } finally {
@@ -600,7 +673,7 @@ export class SelfParticipant extends Participant {
       await super.unmuteVideo();
     } catch (error) {
       logger.warn(
-        '[Participant.toggleAudioInput] Server Error while toggling audio input, proceeding with local toggle anyway',
+        '[Participant.toggleVideoInput] Server Error while unmuting video input, proceeding with local toggle anyway',
         error
       );
     } finally {
@@ -609,6 +682,7 @@ export class SelfParticipant extends Participant {
   }
 }
 
+/** Type guard that checks if a participant is the local {@link SelfParticipant}. */
 export const isSelfParticipant = (participant: Participant): participant is SelfParticipant => {
   return participant instanceof SelfParticipant;
 };

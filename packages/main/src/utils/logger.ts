@@ -49,10 +49,6 @@ defaultLogger.methodFactory = (methodName, logLevel, loggerName) => {
 };
 
 const defaultLoggerLevel = defaultLogger.levels.DEBUG;
-// TODO: Enable this line when ready to set log level based on environment
-// 'development' === process.env.NODE_ENV
-//   ? defaultLogger.levels.DEBUG
-//   : defaultLogger.getLevel();
 defaultLogger.setLevel(defaultLoggerLevel);
 
 let userLogger: SDKLogger | null;
