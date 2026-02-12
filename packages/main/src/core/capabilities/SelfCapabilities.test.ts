@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 
 import { SelfCapabilities } from './SelfCapabilities';
 import { DEFAULT_CALL_CAPABILITIES, DEFAULT_MEMBER_CAPABILITIES, DEFAULT_ON_OFF } from './types';
@@ -108,57 +108,52 @@ describe('SelfCapabilities', () => {
       capabilities.updateFromRaw(['self']);
     });
 
-    it('should return self member capabilities', () => {
+    it('should return self.muteAudio', () => {
       expect(capabilities.self.muteAudio.on).toBe(true);
       expect(capabilities.self.muteAudio.off).toBe(true);
     });
 
-    it('should return selfMuteAudio', () => {
-      expect(capabilities.selfMuteAudio.on).toBe(true);
-      expect(capabilities.selfMuteAudio.off).toBe(true);
+    it('should return self.muteVideo', () => {
+      expect(capabilities.self.muteVideo.on).toBe(true);
+      expect(capabilities.self.muteVideo.off).toBe(true);
     });
 
-    it('should return selfMuteVideo', () => {
-      expect(capabilities.selfMuteVideo.on).toBe(true);
-      expect(capabilities.selfMuteVideo.off).toBe(true);
+    it('should return self.deaf', () => {
+      expect(capabilities.self.deaf.on).toBe(true);
+      expect(capabilities.self.deaf.off).toBe(true);
     });
 
-    it('should return selfDeaf', () => {
-      expect(capabilities.selfDeaf.on).toBe(true);
-      expect(capabilities.selfDeaf.off).toBe(true);
+    it('should return self.raisehand', () => {
+      expect(capabilities.self.raisehand.on).toBe(true);
+      expect(capabilities.self.raisehand.off).toBe(true);
     });
 
-    it('should return selfRaisehand', () => {
-      expect(capabilities.selfRaisehand.on).toBe(true);
-      expect(capabilities.selfRaisehand.off).toBe(true);
+    it('should return self.microphoneVolume', () => {
+      expect(capabilities.self.microphoneVolume).toBe(true);
     });
 
-    it('should return selfMicrophoneVolume', () => {
-      expect(capabilities.selfMicrophoneVolume).toBe(true);
+    it('should return self.microphoneSensitivity', () => {
+      expect(capabilities.self.microphoneSensitivity).toBe(true);
     });
 
-    it('should return selfMicrophoneSensitivity', () => {
-      expect(capabilities.selfMicrophoneSensitivity).toBe(true);
+    it('should return self.speakerVolume', () => {
+      expect(capabilities.self.speakerVolume).toBe(true);
     });
 
-    it('should return selfSpeakerVolume', () => {
-      expect(capabilities.selfSpeakerVolume).toBe(true);
+    it('should return self.position', () => {
+      expect(capabilities.self.position).toBe(true);
     });
 
-    it('should return selfPosition', () => {
-      expect(capabilities.selfPosition).toBe(true);
+    it('should return self.meta', () => {
+      expect(capabilities.self.meta).toBe(true);
     });
 
-    it('should return selfMeta', () => {
-      expect(capabilities.selfMeta).toBe(true);
+    it('should return self.remove', () => {
+      expect(capabilities.self.remove).toBe(true);
     });
 
-    it('should return selfRemove', () => {
-      expect(capabilities.selfRemove).toBe(true);
-    });
-
-    it('should return selfAudioFlags', () => {
-      expect(capabilities.selfAudioFlags).toBe(true);
+    it('should return self.audioFlags', () => {
+      expect(capabilities.self.audioFlags).toBe(true);
     });
   });
 
@@ -167,57 +162,52 @@ describe('SelfCapabilities', () => {
       capabilities.updateFromRaw(['member']);
     });
 
-    it('should return member capabilities', () => {
+    it('should return member.muteAudio', () => {
       expect(capabilities.member.muteAudio.on).toBe(true);
       expect(capabilities.member.muteAudio.off).toBe(true);
     });
 
-    it('should return memberMuteAudio', () => {
-      expect(capabilities.memberMuteAudio.on).toBe(true);
-      expect(capabilities.memberMuteAudio.off).toBe(true);
+    it('should return member.muteVideo', () => {
+      expect(capabilities.member.muteVideo.on).toBe(true);
+      expect(capabilities.member.muteVideo.off).toBe(true);
     });
 
-    it('should return memberMuteVideo', () => {
-      expect(capabilities.memberMuteVideo.on).toBe(true);
-      expect(capabilities.memberMuteVideo.off).toBe(true);
+    it('should return member.deaf', () => {
+      expect(capabilities.member.deaf.on).toBe(true);
+      expect(capabilities.member.deaf.off).toBe(true);
     });
 
-    it('should return memberDeaf', () => {
-      expect(capabilities.memberDeaf.on).toBe(true);
-      expect(capabilities.memberDeaf.off).toBe(true);
+    it('should return member.raisehand', () => {
+      expect(capabilities.member.raisehand.on).toBe(true);
+      expect(capabilities.member.raisehand.off).toBe(true);
     });
 
-    it('should return memberRaisehand', () => {
-      expect(capabilities.memberRaisehand.on).toBe(true);
-      expect(capabilities.memberRaisehand.off).toBe(true);
+    it('should return member.microphoneVolume', () => {
+      expect(capabilities.member.microphoneVolume).toBe(true);
     });
 
-    it('should return memberMicrophoneVolume', () => {
-      expect(capabilities.memberMicrophoneVolume).toBe(true);
+    it('should return member.microphoneSensitivity', () => {
+      expect(capabilities.member.microphoneSensitivity).toBe(true);
     });
 
-    it('should return memberMicrophoneSensitivity', () => {
-      expect(capabilities.memberMicrophoneSensitivity).toBe(true);
+    it('should return member.speakerVolume', () => {
+      expect(capabilities.member.speakerVolume).toBe(true);
     });
 
-    it('should return memberSpeakerVolume', () => {
-      expect(capabilities.memberSpeakerVolume).toBe(true);
+    it('should return member.position', () => {
+      expect(capabilities.member.position).toBe(true);
     });
 
-    it('should return memberPosition', () => {
-      expect(capabilities.memberPosition).toBe(true);
+    it('should return member.meta', () => {
+      expect(capabilities.member.meta).toBe(true);
     });
 
-    it('should return memberMeta', () => {
-      expect(capabilities.memberMeta).toBe(true);
+    it('should return member.remove', () => {
+      expect(capabilities.member.remove).toBe(true);
     });
 
-    it('should return memberRemove', () => {
-      expect(capabilities.memberRemove).toBe(true);
-    });
-
-    it('should return memberAudioFlags', () => {
-      expect(capabilities.memberAudioFlags).toBe(true);
+    it('should return member.audioFlags', () => {
+      expect(capabilities.member.audioFlags).toBe(true);
     });
   });
 
@@ -236,7 +226,9 @@ describe('SelfCapabilities', () => {
 
     it('should emit on self$ when self capability changes', async () => {
       const values: boolean[] = [];
-      const subscription = capabilities.selfMuteAudio$.subscribe((value) => values.push(value.on));
+      const subscription = capabilities.self$
+        .pipe(map((self) => self.muteAudio.on))
+        .subscribe((value) => values.push(value));
 
       capabilities.updateFromRaw(['self.mute.audio.on']);
       capabilities.updateFromRaw(['self.mute.audio']);
