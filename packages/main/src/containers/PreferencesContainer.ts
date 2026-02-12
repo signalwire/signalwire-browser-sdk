@@ -74,10 +74,9 @@ export class PreferencesContainer implements Preferences {
   preferredVideoInput: MediaDeviceInfo | null = null;
   inviteSubscribeScreenshare: string[] = ['video.room.screenshare'];
   inviteSubscribeAdditionalDevice: string[] = [
-    // TODO: verify what to subscribe to for additional devices
+    // FIXME verify what to subscribe to for additional devices
   ];
   inviteSubscribeMainDevice: string[] = [
-    // TODO: verify which of these are needed
     'track',
     'destroy',
     'member.updated.videoMuted',

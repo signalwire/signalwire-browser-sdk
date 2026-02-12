@@ -48,16 +48,6 @@ export class Subscriber extends Fetchable<GetSubscriberInfoResponse> {
     super('/api/fabric/subscriber/info', http);
   }
 
-  // TODO:
-  // public get presence$(): Observable<SubscriberPresence> {
-  //   // NEEDS backend implementation
-  //   throw new UnimplementedError();
-  // }
-  // public get presence(): SubscriberPresence {
-  //   // NEEDS backend implementation
-  //   throw new UnimplementedError();
-  // }
-
   protected populateInstance(data: GetSubscriberInfoResponse): void {
     this.id = data.id;
     this.email = data.email;

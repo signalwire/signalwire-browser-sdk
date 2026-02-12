@@ -80,7 +80,7 @@ export class DirectoryManager extends Destroyable implements Directory {
     this._statesCollection = new AddressStateCollection(
       clientSession.signalingEvent$.pipe(
         filterAs(isConversationMessageUpdatedMetadata, 'params'),
-        // TODO needs Conversation API Fixes
+        // FIXME after Conversation API Fixes
         map((_) => ({}) as Partial<GetAddressResponse>)
       ),
       this.http,

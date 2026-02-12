@@ -59,9 +59,9 @@ export class Address extends Destroyable {
 
   private _textMessages$?: TextMessageCollection<Address>;
 
-  // TODO this should be a dynamic view of the address existing calls,
+  // FIXME after presence API is available
+  // this should be a dynamic view of the address existing calls,
   // independent if the user is on the call or not.
-  // Requires new Backend features
   // private _callsStates$ = this.createBehaviorSubject<CallState[]>([]);
 
   constructor(

@@ -611,10 +611,7 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
       id: rtcPeerConnectionController.isMainDevice
         ? this.webRtcCallSession.id
         : rtcPeerConnectionController.id,
-      destinationNumber:
-        this.webRtcCallSession.to ??
-        // TODO resolve context
-        `/{context}/${this.webRtcCallSession.from}`,
+      destinationNumber: this.webRtcCallSession.to ?? this.webRtcCallSession.from,
       attach,
       reattaching: attach,
       callerName: this.webRtcCallSession.fromName,
@@ -717,7 +714,6 @@ export class WebRTCVertoManager extends VertoManager implements WebRTCVerto {
       if (propose === 'screenshare') {
         this._screenShareId = rtcPeerConnController.id;
       }
-      // TODO handle additional devices ids
       this._rtcPeerConnectionsMap.set(rtcPeerConnController.id, rtcPeerConnController);
       this._rtcPeerConnections$.next(Array.from(this._rtcPeerConnectionsMap.values()));
       this.subscribeTo(rtcPeerConnController.errors$, (error) => {

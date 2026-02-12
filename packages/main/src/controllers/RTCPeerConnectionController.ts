@@ -226,7 +226,6 @@ export class RTCPeerConnectionController extends Destroyable {
         }
       : undefined;
     this.options = {
-      // TODO create instance getters for these preferences
       receiveAudio: options.receiveAudio ?? PreferencesContainer.instance.receiveAudio,
       receiveVideo: options.receiveVideo ?? PreferencesContainer.instance.receiveVideo,
       ...options
@@ -411,11 +410,11 @@ export class RTCPeerConnectionController extends Destroyable {
     };
   }
 
-  private get receiveVideo(): boolean {
+  public get receiveVideo(): boolean {
     return Boolean(this.options.receiveVideo);
   }
 
-  private get receiveAudio(): boolean {
+  public get receiveAudio(): boolean {
     return Boolean(this.options.receiveAudio);
   }
 
@@ -453,7 +452,7 @@ export class RTCPeerConnectionController extends Destroyable {
 
   private get offerOptions(): RTCOfferOptions {
     const options: RTCOfferOptions = {
-      // TODO iceRestart:
+      iceRestart: this.firstSDPExchangeCompleted ? true : undefined
     };
     switch (this.propose) {
       case 'screenshare':
@@ -661,7 +660,7 @@ export class RTCPeerConnectionController extends Destroyable {
         await this.handleOfferReceived();
         break;
       case 'failed':
-        // TODO: Handle failed offer case if needed
+        logger.error('[RTCPeerConnectionController] Offer failed to be processed by remote.');
         break;
       case 'sent':
       default:

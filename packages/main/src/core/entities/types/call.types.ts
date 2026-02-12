@@ -249,7 +249,6 @@ export interface Call extends CallState {
 
   hangup(): Promise<void>;
   toggleLock(): Promise<void>;
-  toggleDenoise(): Promise<void>;
   toggleHold(): Promise<void>;
   setLayout(layout: string, positions: Record<string, VideoPosition>): Promise<void>;
   startRecording(): Promise<void>;

@@ -239,13 +239,6 @@ export class WebRTCCall extends Destroyable implements CallManager {
     throw new UnimplementedError();
   }
 
-  /** Toggles noise reduction on the call. @throws {UnimplementedError} Not yet implemented. */
-  // eslint-disable-next-line @typescript-eslint/require-await
-  public async toggleDenoise(): Promise<void> {
-    // TODO
-    throw new UnimplementedError();
-  }
-
   /** Observable of layout layer positions for all participants. */
   public get layoutLayers$(): Observable<LayoutLayer[]> {
     return this.callEventsManager.layoutLayers$;
@@ -462,7 +455,6 @@ export class WebRTCCall extends Destroyable implements CallManager {
   }
 
   private isCallSessionEvent(event: unknown): event is Event {
-    // TODO improve event type checking
     try {
       logger.debug('[Call] Checking if event is for this call session:', event);
       const callId =

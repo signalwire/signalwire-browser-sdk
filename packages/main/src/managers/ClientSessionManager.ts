@@ -92,11 +92,11 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
 
   constructor(
     private credential: SDKCredential,
-    private transport: TransportManager,
+    private readonly transport: TransportManager,
     private readonly storage: StorageManager,
     private readonly authorizationStateKey: string,
     deviceController: DeviceController,
-    attachManager: AttachManager
+    private readonly attachManager: AttachManager
   ) {
     super();
     attachManager.setSession(this);
@@ -328,7 +328,7 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
   async cleanupStoredConnectionParams(): Promise<void> {
     await this.transport.setProtocol(undefined);
     await this.updateAuthorizationStateInStorage(undefined);
-    // TODO: remove attached calls
+    await this.attachManager.detachAll();
   }
 
   protected async updateAuthState(authorization_state: string): Promise<void> {
@@ -500,7 +500,9 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
   }
 
   public destroy(): void {
-    // TODO this._calls$.value.forEach((call) => call.destroy());
+    for (const call of Object.values(this._calls$.value)) {
+      void call.hangup();
+    }
     super.destroy();
   }
 }

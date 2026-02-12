@@ -118,7 +118,7 @@ export class ConversationsManager implements ConversationsProvider {
         this.clientSession.signalingEvent$.pipe(
           filterAs(isConversationMessageMetadata, 'params'),
           tap((event) => logger.debug('[ConversationsManager ] Conversation Event:', event)),
-          // TODO needs Conversation API Fixes
+          // FIXME after Conversation API Fixes
           map(
             (params) =>
               ({
