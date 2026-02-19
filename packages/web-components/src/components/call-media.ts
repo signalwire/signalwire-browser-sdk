@@ -140,7 +140,7 @@ export class CallMedia extends LitElement {
    */
   protected updated(changedProperties: Map<string, unknown>): void {
     super.updated(changedProperties);
-    if (changedProperties.has('call') && this.call) {
+    if (changedProperties.has('call')) {
       // Clean up old subscriptions first
       this.cleanupSubscriptions();
       // Update context for child components
