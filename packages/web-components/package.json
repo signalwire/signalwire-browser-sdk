@@ -1,6 +1,6 @@
 {
   "name": "@signalwire/web-components",
-  "version": "0.1.0",
+  "version": "1.0.0-rc.0",
   "description": "UI components library built with Lit",
   "type": "module",
   "main": "./dist/index.js",
@@ -48,7 +48,7 @@
     "rxjs": "^7.8.2"
   },
   "peerDependencies": {
-    "@signalwire/signalwire-js": "3.30.0"
+    "@signalwire/signalwire-js": "4.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",
