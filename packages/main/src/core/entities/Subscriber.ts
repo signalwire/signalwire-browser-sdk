@@ -2,7 +2,7 @@ import { Fetchable } from '../../behaviors/Fetchable';
 
 import type { HTTPRequestController } from '../../controllers/HTTPRequestController';
 import type { GetAddressResponse } from '../types/address.types';
-import type { GetSubscriberInfoResponse } from '@signalwire/js';
+import type { GetSubscriberInfoResponse } from '../types/subscriber.types';
 
 /** Subscriber online presence state. */
 export type SubscriberPresence = 'online' | 'offline' | 'busy';

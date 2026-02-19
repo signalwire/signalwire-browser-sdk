@@ -76,6 +76,9 @@ export class TransportManager extends Destroyable {
     });
   };
   private _webSocketConnections!: WebSocketController;
+  private _jsonRPCMessage$!: Observable<JSONRPCResponse | JSONRPCRequest>;
+  private _jsonRPCResponse$!: Observable<JSONRPCResponse>;
+  private _incomingEvent$!: Observable<JSONRPCRequest | JSONRPCResponse>;
 
   constructor(
     private readonly storage: StorageManager,
@@ -102,15 +105,8 @@ export class TransportManager extends Destroyable {
       shareReplay(1),
       takeUntil(this.destroyed$)
     );
-  }
 
-  private get jsonRPCResponse$() {
-    return this.jsonRPCMessage$.pipe(filter(isJSONRPCResponse));
-  }
-
-  // Shared parsed message stream to avoid duplicate parsing
-  private get jsonRPCMessage$() {
-    return this._webSocketConnections.incomingMessages$.pipe(
+    this._jsonRPCMessage$ = this._webSocketConnections.incomingMessages$.pipe(
       map((event: MessageEvent) => {
         try {
           return JSON.parse(event.data as string) as object;
@@ -132,19 +128,24 @@ export class TransportManager extends Destroyable {
       share(),
       takeUntil(this.destroyed$)
     );
+
+    this._jsonRPCResponse$ = this._jsonRPCMessage$.pipe(filter(isJSONRPCResponse));
+
+    this._incomingEvent$ = this._jsonRPCMessage$.pipe(
+      this.ackEvent(),
+      this.replySignalwirePing(),
+      filter((message) => !isJSONRPCResponse(message)),
+      share(),
+      takeUntil(this.destroyed$)
+    );
   }
 
   public async setProtocol(protocol: string | undefined): Promise<void> {
     this.protocol$.next(protocol);
     await this._updateProtocolInStorage(protocol);
   }
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
-  public get incomingEvent$() {
-    return this.jsonRPCMessage$.pipe(
-      this.ackEvent(),
-      this.replySignalwirePing(),
-      filter((message) => !isJSONRPCResponse(message))
-    );
+  public get incomingEvent$(): Observable<JSONRPCRequest | JSONRPCResponse> {
+    return this._incomingEvent$;
   }
 
   public get connectionStatus$(): Observable<string> {
@@ -220,7 +221,7 @@ export class TransportManager extends Destroyable {
     this.send(request as unknown as JSONSerializable);
 
     // Create and return a PendingRPC promise that will resolve when the matching response arrives
-    return new PendingRPC<T>(request, this.jsonRPCResponse$ as Observable<T>, options).promise;
+    return new PendingRPC<T>(request, this._jsonRPCResponse$ as Observable<T>, options).promise;
   }
   public send(message: unknown): void {
     const payload = JSON.stringify(message);
