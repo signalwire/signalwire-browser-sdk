@@ -8,7 +8,7 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build --workspaces",
+    "build": "npm run build:main && npm run build --workspaces",
     "build:main": "npm run build -w @signalwire/signalwire-js",
     "build:web-components": "npm run build -w @signalwire/web-components",
     "build:kitchen-sink-demo": "npm run build -w @signalwire/kitchen-sink-js",
