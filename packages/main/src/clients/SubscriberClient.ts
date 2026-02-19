@@ -253,7 +253,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
     } catch (error) {
       logger.error(
         `[SubscriberClient] Failed to fetch subscriber information: ${error instanceof Error ? error.message : 'Unknown error'}. ` +
-        `This usually means the subscriber token is invalid or expired.`
+          `This usually means the subscriber token is invalid or expired.`
       );
       throw new UnexpectedError('Error fetching subscriber information', { cause: error });
     }
