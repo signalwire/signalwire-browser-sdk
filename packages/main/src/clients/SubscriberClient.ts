@@ -223,8 +223,10 @@ class SubscriberClient extends Destroyable implements DeviceController {
       logger.error('[SubscriberClient] AttachManager not initialized');
       return;
     }
+    if (!PreferencesContainer.instance.reconnectAttachedCalls) {
+      return;
+    }
     try {
-      await this.waitAuthentication();
       await this._attachManager.reattachCalls();
     } catch (error) {
       logger.error('[SubscriberClient] Failed to reattach calls:', error);
@@ -251,7 +253,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
     } catch (error) {
       logger.error(
         `[SubscriberClient] Failed to fetch subscriber information: ${error instanceof Error ? error.message : 'Unknown error'}. ` +
-          `This usually means the subscriber token is invalid or expired.`
+        `This usually means the subscriber token is invalid or expired.`
       );
       throw new UnexpectedError('Error fetching subscriber information', { cause: error });
     }

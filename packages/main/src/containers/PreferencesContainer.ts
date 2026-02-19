@@ -13,6 +13,7 @@ import { fromMsToSec, fromSecToMs } from '../utils/time';
 import type { MediaOptions } from '../core/types/media.types';
 
 export interface Preferences {
+  reconnectAttachedCalls: boolean;
   connectionTimeout: number;
   reconnectDelayMin: number;
   reconnectDelayMax: number;
@@ -89,6 +90,7 @@ export class PreferencesContainer implements Preferences {
   ];
   userVariables = {};
   enableDeviceMonitoring = true;
+  reconnectAttachedCalls = false;
   private _inputAudioDeviceConstraints?: MediaTrackConstraints;
   private _inputVideoDeviceConstraints?: MediaTrackConstraints;
   private static _instance?: PreferencesContainer;
