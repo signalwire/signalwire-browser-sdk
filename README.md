@@ -43,10 +43,10 @@ npm run build                  # Build all packages
 ### Basic Example
 
 ```typescript
-import { SubscriberClient } from '@signalwire/signalwire-js';
+import { SignalWire } from '@signalwire/signalwire-js';
 
 // Initialize client with a Subscriber Access Token (SAT)
-const client = new SubscriberClient({ token: 'your-sat-token' });
+const client = new SignalWire({ token: 'your-sat-token' });
 
 // Subscribe to connection state
 client.isConnected$.subscribe((connected) => {
@@ -92,7 +92,7 @@ await call.hangup();
 The library follows a reactive architecture with RxJS observables:
 
 ```
-SubscriberClient
+SignalWire
 ├── TransportManager (WebSocket)
 ├── ClientSessionManager (Auth & RPC)
 │   └── VertoManager (Signaling)

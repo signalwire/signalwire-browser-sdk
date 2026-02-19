@@ -32,8 +32,8 @@ interface JWTHeader {
   ch?: string;
   typ?: string;
 }
-/** Options for constructing a {@link SubscriberClient}. */
-export interface SubscriberClientOptions {
+/** Options for constructing a {@link SignalWire}. */
+export interface SignalWireOptions {
   /** Skip automatic WebSocket connection on construction. */
   skipConnection?: boolean;
   /** Skip automatic subscriber registration on construction. */
@@ -50,7 +50,7 @@ export interface SubscriberClientOptions {
   webSocketConstructor?: WebSocketAdapter | NodeSocketAdapter;
 }
 
-/** Options for {@link SubscriberClient.dial}. Extends {@link MediaOptions} with dial-specific settings. */
+/** Options for {@link SignalWire.dial}. Extends {@link MediaOptions} with dial-specific settings. */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface DialOptions extends MediaOptions {
   // Define any options for dialing here
@@ -81,12 +81,12 @@ const buildOptionsFromDestination = (destination: string | Address): DialOptions
  *
  * @example
  * ```ts
- * const client = new SubscriberClient(credentialProvider);
+ * const client = new SignalWire(credentialProvider);
  * client.isConnected$.subscribe(connected => console.log('Connected:', connected));
  * const call = await client.dial('/public/my-room');
  * ```
  */
-class SubscriberClient extends Destroyable implements DeviceController {
+class SignalWire extends Destroyable implements DeviceController {
   /** Global SDK preferences (timeouts, ICE config, media defaults). */
   public preferences = new ClientPreferences();
   /** Authenticated subscriber profile, populated after connection. */
@@ -100,14 +100,14 @@ class SubscriberClient extends Destroyable implements DeviceController {
   private _isConnected$ = this.createBehaviorSubject<boolean>(false);
   private _isRegistered$ = this.createBehaviorSubject<boolean>(false);
   private _errors$ = this.createSubject<Error>();
-  private _options: SubscriberClientOptions = {};
+  private _options: SignalWireOptions = {};
   private _refreshTimerId?: ReturnType<typeof setTimeout>;
   private _deps = new DependencyContainer();
 
-  constructor(credentialProvider: CredentialProvider, options: SubscriberClientOptions = {}) {
+  constructor(credentialProvider: CredentialProvider, options: SignalWireOptions = {}) {
     super();
     this._options = {
-      ...PreferencesContainer.instance.defaultSubscriberClientOptions,
+      ...PreferencesContainer.instance.defaultSignalWireOptions,
       ...options
     };
 
@@ -131,14 +131,14 @@ class SubscriberClient extends Destroyable implements DeviceController {
     this.validateCredentials(credentialProvider)
       .then(() => {
         this.init().catch((error: unknown) => {
-          logger.error('[SubscriberClient] Initialization error:', error);
+          logger.error('[SignalWire] Initialization error:', error);
           this._errors$.next(
             error instanceof Error ? error : new Error(String(error), { cause: error })
           );
         });
       })
       .catch((error: unknown) => {
-        logger.error('[SubscriberClient] Initialization error:', error);
+        logger.error('[SignalWire] Initialization error:', error);
         this._errors$.next(
           error instanceof Error ? error : new Error(String(error), { cause: error })
         );
@@ -155,19 +155,19 @@ class SubscriberClient extends Destroyable implements DeviceController {
         const decodeHeader: JWTHeader = jwtDecode(_credentials.token, { header: true });
         this._deps.ch = decodeHeader.ch;
       } catch (error) {
-        logger.error('[SubscriberClient] Invalid JWT token provided in credentials:', error);
+        logger.error('[SignalWire] Invalid JWT token provided in credentials:', error);
         throw new InvalidCredentialsError('Invalid JWT token provided in credentials.', {
           cause: error
         });
       }
     }
     if (!_credentials.token && !_credentials.authorizationState) {
-      logger.error('[SubscriberClient] No valid authentication credentials provided.');
+      logger.error('[SignalWire] No valid authentication credentials provided.');
       throw new InvalidCredentialsError('No valid authentication credentials provided.');
     }
 
     if (_credentials.expiry_at && _credentials.expiry_at < Date.now()) {
-      logger.error('[SubscriberClient] Provided credentials have expired.');
+      logger.error('[SignalWire] Provided credentials have expired.');
       throw new InvalidCredentialsError('Provided credentials have expired.');
     }
 
@@ -178,16 +178,16 @@ class SubscriberClient extends Destroyable implements DeviceController {
         try {
           const newCredentials = await refreshFn();
           this._deps.credential = newCredentials;
-          logger.info('[SubscriberClient] Credentials refreshed successfully.');
+          logger.info('[SignalWire] Credentials refreshed successfully.');
           // Schedule next refresh
           this.validateCredentials(credentialProvider, newCredentials).catch((error: unknown) => {
-            logger.error('[SubscriberClient] Credential refresh error:', error);
+            logger.error('[SignalWire] Credential refresh error:', error);
             this._errors$.next(
               error instanceof Error ? error : new Error(String(error), { cause: error })
             );
           });
         } catch (error: unknown) {
-          logger.error('[SubscriberClient] Credential refresh failed:', error);
+          logger.error('[SignalWire] Credential refresh failed:', error);
           this._errors$.next(
             error instanceof Error ? error : new Error(String(error), { cause: error })
           );
@@ -222,7 +222,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
 
   private async handleAttachments() {
     if (!this._attachManager) {
-      logger.error('[SubscriberClient] AttachManager not initialized');
+      logger.error('[SignalWire] AttachManager not initialized');
       return;
     }
     if (!this._options.reconnectAttachedCalls) {
@@ -231,7 +231,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
     try {
       await this._attachManager.reattachCalls();
     } catch (error) {
-      logger.error('[SubscriberClient] Failed to reattach calls:', error);
+      logger.error('[SignalWire] Failed to reattach calls:', error);
       this._errors$.next(
         error instanceof Error ? error : new Error(String(error), { cause: error })
       );
@@ -254,7 +254,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
       this._deps.subscriber = this.subscriber;
     } catch (error) {
       logger.error(
-        `[SubscriberClient] Failed to fetch subscriber information: ${error instanceof Error ? error.message : 'Unknown error'}. ` +
+        `[SignalWire] Failed to fetch subscriber information: ${error instanceof Error ? error.message : 'Unknown error'}. ` +
           `This usually means the subscriber token is invalid or expired.`
       );
       throw new UnexpectedError('Error fetching subscriber information', { cause: error });
@@ -394,7 +394,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
       await this._transport.execute(RPCExecute({ method: 'subscriber.online', params: {} }));
       this._isRegistered$.next(true);
     } catch (error) {
-      logger.error('[SubscriberClient] Failed to register subscriber:', error);
+      logger.error('[SignalWire] Failed to register subscriber:', error);
       this._errors$.next(
         error instanceof Error ? error : new Error(String(error), { cause: error })
       );
@@ -407,7 +407,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
       await this._transport.execute(RPCExecute({ method: 'subscriber.offline', params: {} }));
       this._isRegistered$.next(false);
     } catch (error) {
-      logger.error('[SubscriberClient] Failed to unregister subscriber:', error);
+      logger.error('[SignalWire] Failed to unregister subscriber:', error);
       this._errors$.next(
         error instanceof Error ? error : new Error(String(error), { cause: error })
       );
@@ -431,7 +431,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
     // Wait for client to be ready
     await this.waitAuthentication();
 
-    logger.debug('[SubscriberClient] Dialing with options:', computed_options);
+    logger.debug('[SignalWire] Dialing with options:', computed_options);
     return this._clientSession.createOutboundCall(destination, computed_options);
   }
 
@@ -543,4 +543,4 @@ class SubscriberClient extends Destroyable implements DeviceController {
     super.destroy();
   }
 }
-export { SubscriberClient };
+export { SignalWire };

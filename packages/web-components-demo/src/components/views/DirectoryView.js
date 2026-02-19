@@ -48,8 +48,8 @@ export function renderDirectoryView(container, state) {
 
   // Connect directory to subscriber client
   const directory = container.querySelector('sw-directory');
-  if (directory && state.subscriberClient) {
-    directory.directory = state.subscriberClient.directory;
+  if (directory && state.signalWire) {
+    directory.directory = state.signalWire.directory;
 
     // Handle call initiation from directory
     // The sw-directory component dispatches 'sw-dial' when the call button is clicked
@@ -68,14 +68,14 @@ export function renderDirectoryView(container, state) {
 }
 
 async function initiateCall(state, destination, useVideo = true) {
-  if (!state.subscriberClient || !state.isRegistered) {
+  if (!state.signalWire || !state.isRegistered) {
     console.error('Cannot initiate call: not registered');
     return;
   }
 
   try {
     // dial() takes destination as first param, options as second
-    const call = await state.subscriberClient.dial(destination, {
+    const call = await state.signalWire.dial(destination, {
       audio: true,
       video: useVideo
     });

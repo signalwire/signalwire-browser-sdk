@@ -86,7 +86,7 @@ export interface CallInitialization {
  * Concrete WebRTC call implementation.
  *
  * Manages the full lifecycle of a call including signaling, media streams,
- * participants, layout, and event routing. Created via {@link SubscriberClient.dial}
+ * participants, layout, and event routing. Created via {@link SignalWire.dial}
  * or received as an inbound call.
  */
 export class WebRTCCall extends Destroyable implements CallManager {

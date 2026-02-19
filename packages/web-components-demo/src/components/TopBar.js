@@ -105,13 +105,13 @@ export function renderTopBar(container, state) {
   // Set up event handlers
   const toggle = container.querySelector('#registration-toggle');
   toggle.addEventListener('change', async () => {
-    if (!state.subscriberClient) return;
+    if (!state.signalWire) return;
 
     try {
       if (toggle.checked) {
-        await state.subscriberClient.register();
+        await state.signalWire.register();
       } else {
-        await state.subscriberClient.unregister();
+        await state.signalWire.unregister();
       }
     } catch (error) {
       console.error('Registration error:', error);

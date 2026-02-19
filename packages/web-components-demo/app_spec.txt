@@ -28,7 +28,7 @@ SignalWire WebRTC Demo Application - A professional demonstration app showcasing
       - In URL mode, user enters endpoint URL and app fetches JSON response expecting {"token": "..."}
       - Validation displays clear error messages for invalid tokens or failed URL fetches
       - On valid token, modal closes and main application interface becomes accessible
-      - SubscriberClient initializes with provided token
+      - SignalWire initializes with provided token
    </authentication>
 
    <registration_management>

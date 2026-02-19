@@ -66,7 +66,7 @@ Web components receive SDK objects directly:
 
 ```javascript
 document.querySelector('sw-call-media').call = activeCall;
-document.querySelector('sw-device-selector').deviceController = subscriberClient;
+document.querySelector('sw-device-selector').deviceController = signalWire;
 ```
 
 ### Views

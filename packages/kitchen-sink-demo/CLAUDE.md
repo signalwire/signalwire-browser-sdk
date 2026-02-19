@@ -29,7 +29,7 @@ The entire demo lives in `src/main.ts` (~1500 lines) with DOM templates in `inde
 
 ### Key Components
 
-1. **SubscriberClient Initialization** - Authenticates using SAT token injected via Vite's `define` config
+1. **SignalWire Initialization** - Authenticates using SAT token injected via Vite's `define` config
 2. **Device Management** - Subscribes to `audioInputDevices$`, `audioOutputDevices$`, `videoInputDevices$`
 3. **Directory Service** - Paginated address loading via `client.directory.addresses$` and `loadMore()`
 4. **Call Management** - `client.dial()` for outbound, `client.session.incomingCalls$` for inbound

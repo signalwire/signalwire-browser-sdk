@@ -89,8 +89,8 @@ export function renderDialpadView(container, state) {
 
   // Connect dialpad to subscriber client
   const dialpad = container.querySelector('sw-dialpad');
-  if (dialpad && state.subscriberClient) {
-    dialpad.client = state.subscriberClient;
+  if (dialpad && state.signalWire) {
+    dialpad.client = state.signalWire;
 
     // Handle call initiation from dialpad
     // The sw-dialpad component emits 'sw-dial' with { digits } in detail
@@ -116,13 +116,13 @@ export function renderDialpadView(container, state) {
 /**
  * Initiates an outbound call to the specified destination
  *
- * @param {AppState} state - Application state containing subscriberClient
+ * @param {AppState} state - Application state containing signalWire
  * @param {string} destination - The destination address or number to call
  * @param {HTMLElement} statusEl - Status element for showing feedback
  */
 async function initiateCall(state, destination, statusEl) {
   // Validate that we're registered before attempting to dial
-  if (!state.subscriberClient || !state.isRegistered) {
+  if (!state.signalWire || !state.isRegistered) {
     console.error('Cannot initiate call: not registered');
     showStatus(statusEl, 'Not registered. Please wait for registration.', 'error');
     return;
@@ -136,7 +136,7 @@ async function initiateCall(state, destination, statusEl) {
     // dial() takes destination as first param, options as second
     // See SDK: dial(destination: string | Address, options: DialOptions = {})
     // The SDK will look up the destination in the directory and create a WebRTC call
-    const call = await state.subscriberClient.dial(destination, {
+    const call = await state.signalWire.dial(destination, {
       audio: true,
       video: true
     });

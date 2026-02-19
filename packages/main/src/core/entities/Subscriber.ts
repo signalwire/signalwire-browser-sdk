@@ -10,7 +10,7 @@ export type SubscriberPresence = 'online' | 'offline' | 'busy';
 /**
  * Authenticated subscriber profile.
  *
- * Fetched automatically when a {@link SubscriberClient} connects.
+ * Fetched automatically when a {@link SignalWire} connects.
  * Contains identity, contact, and organization details.
  */
 export class Subscriber extends Fetchable<GetSubscriberInfoResponse> {

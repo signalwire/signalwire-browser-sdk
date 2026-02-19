@@ -3,7 +3,7 @@
  * Handles authentication flow with token or URL input
  */
 
-import { StaticCredentialProvider, SubscriberClient } from '@signalwire/signalwire-js';
+import { StaticCredentialProvider, SignalWire } from '@signalwire/signalwire-js';
 
 let isRendered = false;
 
@@ -266,11 +266,11 @@ function setupEventHandlers(container, state) {
         token = value;
       }
 
-      // Initialize SubscriberClient with token credential
+      // Initialize SignalWire client with token credential
       // The SDK automatically fetches subscriber info and connects to the signaling server
       // Note: constructor takes { token: string } as the credentials object
       const credentialsProvider = new StaticCredentialProvider({ token });
-      const client = new SubscriberClient(credentialsProvider);
+      const client = new SignalWire(credentialsProvider);
 
       // Wait for the client to complete its connection process
       // The SDK automatically calls connect() during initialization
@@ -323,7 +323,7 @@ function setupEventHandlers(container, state) {
       });
 
       // Store client and mark as authenticated
-      state.subscriberClient = client;
+      state.signalWire = client;
       state.isAuthenticated = true;
       state.authLoading = false;
     } catch (error) {

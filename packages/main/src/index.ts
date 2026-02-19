@@ -11,7 +11,7 @@
 // Main Entry Point
 // ============================================================================
 
-export { SubscriberClient } from './clients/SubscriberClient';
+export { SignalWire } from './clients/SignalWire';
 
 export { embeddableCall } from './utils/embeddableCall';
 
@@ -61,7 +61,7 @@ export { ClientPreferences } from './containers/PreferencesContainer';
 // ============================================================================
 
 // Client types
-export type { SubscriberClientOptions, DialOptions } from './clients/SubscriberClient';
+export type { SignalWireOptions, DialOptions } from './clients/SignalWire';
 
 // Call types
 export type {

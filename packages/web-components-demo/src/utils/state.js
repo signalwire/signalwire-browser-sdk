@@ -48,7 +48,7 @@ export class AppState {
     this._authLoading = false;          // Loading spinner state
 
     // --- SDK State ---
-    this._subscriberClient = null;      // SubscriberClient instance from @signalwire/signalwire-js
+    this._signalWire = null;             // SignalWire instance from @signalwire/signalwire-js
     this._displayName = '';             // User's display name from subscriber info
     this._channels = { audio: false, video: false, messaging: false }; // Available channels
     this._isRegistered = false;         // SIP registration status
@@ -119,9 +119,9 @@ export class AppState {
     this._notify();
   }
 
-  get subscriberClient() { return this._subscriberClient; }
-  set subscriberClient(value) {
-    this._subscriberClient = value;
+  get signalWire() { return this._signalWire; }
+  set signalWire(value) {
+    this._signalWire = value;
     this._notify();
   }
 
