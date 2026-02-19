@@ -86,7 +86,7 @@ export class NavigatorDeviceController extends Destroyable implements DeviceCont
   }
 
   public deviceInfoToConstraints(deviceInfo: MediaDeviceInfo | null): MediaTrackConstraints {
-    if (!deviceInfo) {
+    if (!deviceInfo?.deviceId || deviceInfo.deviceId.trim() === '') {
       return {};
     }
     const devices =

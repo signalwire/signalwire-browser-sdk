@@ -167,24 +167,12 @@ export class WebSocketController extends Destroyable {
   private setupWebSocketListeners(): void {
     if (!this.socket) return;
 
-    const openListener = () => this.handleOpen();
-    const closeListener = (event: CloseEvent) => this.handleClose(event);
-    const errorListener = () => this.handleError();
-    const messageListener = (event: MessageEvent) => this.handleMessage(event);
-
-    this.socket.removeEventListener('open', openListener);
+    this.socket.addEventListener('open', () => this.handleOpen());
     // @ts-expect-error -- Ignore ---
-    this.socket.addEventListener('close', closeListener);
-    this.socket.addEventListener('error', errorListener);
+    this.socket.addEventListener('close', (event: CloseEvent) => this.handleClose(event));
+    this.socket.addEventListener('error', () => this.handleError());
     // @ts-expect-error -- Ignore ---
-    this.socket.addEventListener('message', messageListener);
-
-    this.socket.addEventListener('open', openListener);
-    // @ts-expect-error -- Ignore ---
-    this.socket.addEventListener('close', closeListener);
-    this.socket.addEventListener('error', errorListener);
-    // @ts-expect-error -- Ignore ---
-    this.socket.addEventListener('message', messageListener);
+    this.socket.addEventListener('message', (event: MessageEvent) => this.handleMessage(event));
   }
 
   private handleOpen(): void {

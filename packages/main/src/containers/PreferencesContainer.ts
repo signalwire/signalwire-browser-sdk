@@ -36,6 +36,7 @@ export interface Preferences {
   defaultSubscriberClientOptions: {
     skipConnection: boolean;
     skipRegister: boolean;
+    reconnectAttachedCalls: boolean;
   };
   inviteSubscribeScreenshare: string[];
   inviteSubscribeAdditionalDevice: string[];
@@ -64,7 +65,8 @@ export class PreferencesContainer implements Preferences {
   iceGatheringTimeout = DEFAULT_ICE_GATHERING_TIMEOUT_MS;
   defaultSubscriberClientOptions = {
     skipConnection: false,
-    skipRegister: false
+    skipRegister: false,
+    reconnectAttachedCalls: false
   };
   relayHost?: string;
   receiveVideo = true;
@@ -89,6 +91,7 @@ export class PreferencesContainer implements Preferences {
   ];
   userVariables = {};
   enableDeviceMonitoring = true;
+
   private _inputAudioDeviceConstraints?: MediaTrackConstraints;
   private _inputVideoDeviceConstraints?: MediaTrackConstraints;
   private static _instance?: PreferencesContainer;
