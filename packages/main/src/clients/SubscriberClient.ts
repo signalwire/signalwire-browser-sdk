@@ -44,6 +44,8 @@ export interface SubscriberClientOptions {
   skipDeviceMonitoring?: boolean;
   /** Custom storage implementation for persistence. */
   storageImplementation?: Storage;
+  /** Whether to reconnect to previously attached calls. */
+  reconnectAttachedCalls?: boolean;
   /** Custom WebSocket constructor */
   webSocketConstructor?: WebSocketAdapter | NodeSocketAdapter;
 }
@@ -223,7 +225,7 @@ class SubscriberClient extends Destroyable implements DeviceController {
       logger.error('[SubscriberClient] AttachManager not initialized');
       return;
     }
-    if (!PreferencesContainer.instance.reconnectAttachedCalls) {
+    if (!this._options.reconnectAttachedCalls) {
       return;
     }
     try {
