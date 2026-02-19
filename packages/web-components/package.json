@@ -1,6 +1,6 @@
 {
   "name": "@signalwire/web-components",
-  "version": "1.0.0-rc.0",
+  "version": "v4.0.0",
   "description": "UI components library built with Lit",
   "type": "module",
   "main": "./dist/index.js",

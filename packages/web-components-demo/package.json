@@ -1,6 +1,6 @@
 {
   "name": "@signalwire/web-components-demo",
-  "version": "1.0.1-rc.0",
+  "version": "v4.0.0",
   "private": true,
   "type": "module",
   "description": "SignalWire WebRTC Demo Application showcasing the @signalwire/signalwire-js SDK and UI components",
