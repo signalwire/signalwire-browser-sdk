@@ -11,35 +11,35 @@ Step-by-step guide to configure both the private and public repositories to enab
 
 ### Files Created/Modified
 
-| File | Type | Purpose |
-|---|---|---|
-| `.github/workflows/release.yml` | New | RC publish + GitHub pre-release + sync trigger |
-| `.github/workflows/sync-to-public.yml` | New | Sanitize code, strip RC, create PR on public repo |
-| `.github/workflows/dev-release.yml` | New | Snapshot releases on non-release merges |
-| `.github/workflows/validate-changeset.yml` | New | Block PRs without changesets |
-| `.github/workflows/security-scan.yml` | New | Gitleaks secret detection on PRs |
-| `.github/CODEOWNERS` | New | PR review ownership rules |
-| `.gitignore-private` | New | Files to strip during public sync |
-| `.gitignore-public` | New | Replaces `.gitignore` in public repo |
-| `.gitleaks.toml` | New | Secret detection rules (SAT tokens, project keys) |
-| `.husky/pre-commit` | New | Lint + changeset reminder |
-| `.husky/pre-push` | New | Branch/remote guard + gitleaks scan |
-| `scripts/dual-repo/**` | New | `sw-repo` CLI tool (22 files, 67 tests) |
-| `docs/dual-repo-workflow.md` | New | Full workflow guide with diagrams |
-| `docs/adr/001-dual-repository-workflow.md` | New | Architecture decision record |
-| `package.json` | Modified | Added `prepare`, `sw-repo`, `test:dual-repo` scripts |
+| File                                       | Type     | Purpose                                              |
+| ------------------------------------------ | -------- | ---------------------------------------------------- |
+| `.github/workflows/release.yml`            | New      | RC publish + GitHub pre-release + sync trigger       |
+| `.github/workflows/sync-to-public.yml`     | New      | Sanitize code, strip RC, create PR on public repo    |
+| `.github/workflows/dev-release.yml`        | New      | Snapshot releases on non-release merges              |
+| `.github/workflows/validate-changeset.yml` | New      | Block PRs without changesets                         |
+| `.github/workflows/security-scan.yml`      | New      | Gitleaks secret detection on PRs                     |
+| `.github/CODEOWNERS`                       | New      | PR review ownership rules                            |
+| `.gitignore-private`                       | New      | Files to strip during public sync                    |
+| `.gitignore-public`                        | New      | Replaces `.gitignore` in public repo                 |
+| `.gitleaks.toml`                           | New      | Secret detection rules (SAT tokens, project keys)    |
+| `.husky/pre-commit`                        | New      | Lint + changeset reminder                            |
+| `.husky/pre-push`                          | New      | Branch/remote guard + gitleaks scan                  |
+| `scripts/dual-repo/**`                     | New      | `sw-repo` CLI tool (22 files, 67 tests)              |
+| `docs/dual-repo-workflow.md`               | New      | Full workflow guide with diagrams                    |
+| `docs/adr/001-dual-repository-workflow.md` | New      | Architecture decision record                         |
+| `package.json`                             | Modified | Added `prepare`, `sw-repo`, `test:dual-repo` scripts |
 
 ### Issues Found During Review
 
-| Severity | Issue | Action Needed |
-|---|---|---|
-| **CRITICAL** | `.changeset/` directory and `config.json` don't exist | Must initialize before any workflow works |
-| **CRITICAL** | `tsx` and `vitest` missing from root `devDependencies` | Must install for CLI and tests to run |
-| **HIGH** | `.gitignore-private` is incomplete - missing `scripts/dual-repo/`, private workflows, `.gitignore-public` | Must add before first sync |
-| **HIGH** | `release.yml` dispatches sync via `workflow_dispatch` but uses `PUBLIC_REPO_PAT` as `github-token` | PAT needs `actions:write` on private repo, or switch to `GITHUB_TOKEN` for dispatch |
-| **HIGH** | Public repo has no release workflow yet | Must create before Workflow 5 works |
-| **MEDIUM** | `gitleaks` UUID rule is very broad - will flag all UUIDs | Will need allowlist tuning |
-| **MEDIUM** | `lint-staged` referenced in pre-commit but not installed | Falls back to `npm run lint` (works, just noisy) |
+| Severity     | Issue                                                                                                     | Action Needed                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| **CRITICAL** | `.changeset/` directory and `config.json` don't exist                                                     | Must initialize before any workflow works                                           |
+| **CRITICAL** | `tsx` and `vitest` missing from root `devDependencies`                                                    | Must install for CLI and tests to run                                               |
+| **HIGH**     | `.gitignore-private` is incomplete - missing `scripts/dual-repo/`, private workflows, `.gitignore-public` | Must add before first sync                                                          |
+| **HIGH**     | `release.yml` dispatches sync via `workflow_dispatch` but uses `PUBLIC_REPO_PAT` as `github-token`        | PAT needs `actions:write` on private repo, or switch to `GITHUB_TOKEN` for dispatch |
+| **HIGH**     | Public repo has no release workflow yet                                                                   | Must create before Workflow 5 works                                                 |
+| **MEDIUM**   | `gitleaks` UUID rule is very broad - will flag all UUIDs                                                  | Will need allowlist tuning                                                          |
+| **MEDIUM**   | `lint-staged` referenced in pre-commit but not installed                                                  | Falls back to `npm run lint` (works, just noisy)                                    |
 
 ---
 
@@ -108,13 +108,14 @@ chmod +x .husky/pre-commit .husky/pre-push
 
 Go to **GitHub > signalwire/browser-sdk > Settings > Labels** and create:
 
-| Label | Color | Description |
-|---|---|---|
+| Label            | Color     | Description                           |
+| ---------------- | --------- | ------------------------------------- |
 | `skip-changeset` | `#e4e669` | Skip changeset validation for this PR |
 
 ### Step 6: Create the GitHub Teams (for CODEOWNERS)
 
 In your GitHub organization settings, ensure these teams exist:
+
 - `@signalwire/browser-sdk-team`
 - `@signalwire/devops-team`
 
@@ -126,9 +127,9 @@ Or edit `.github/CODEOWNERS` to use individual GitHub usernames instead.
 
 Go to **GitHub > signalwire/browser-sdk > Settings > Secrets and variables > Actions**
 
-| Secret Name | Value | Used By |
-|---|---|---|
-| `NPM_TOKEN` | npm access token with publish permission for `@signalwire` scope | `release.yml`, `dev-release.yml` |
+| Secret Name       | Value                                                               | Used By                             |
+| ----------------- | ------------------------------------------------------------------- | ----------------------------------- |
+| `NPM_TOKEN`       | npm access token with publish permission for `@signalwire` scope    | `release.yml`, `dev-release.yml`    |
 | `PUBLIC_REPO_PAT` | GitHub PAT (Fine-grained or Classic) with access to the public repo | `release.yml`, `sync-to-public.yml` |
 
 ### Creating the `NPM_TOKEN`
@@ -145,11 +146,11 @@ Go to **GitHub > signalwire/browser-sdk > Settings > Secrets and variables > Act
 3. Repository access: Select `signalwire/signalwire-browser-sdk` AND `signalwire/browser-sdk`
 4. Required permissions:
 
-| Permission | Access | Why |
-|---|---|---|
-| **Contents** | Read and write | Push sync branches to public repo |
-| **Pull requests** | Read and write | Create PRs on public repo |
-| **Actions** | Read and write | Dispatch `sync-to-public.yml` workflow on private repo |
+| Permission        | Access         | Why                                                    |
+| ----------------- | -------------- | ------------------------------------------------------ |
+| **Contents**      | Read and write | Push sync branches to public repo                      |
+| **Pull requests** | Read and write | Create PRs on public repo                              |
+| **Actions**       | Read and write | Dispatch `sync-to-public.yml` workflow on private repo |
 
 5. Copy the token and add it as `PUBLIC_REPO_PAT` secret
 
@@ -161,15 +162,15 @@ Go to **GitHub > signalwire/browser-sdk > Settings > Branches > Add branch prote
 
 **Rule for `main`:**
 
-| Setting | Value |
-|---|---|
-| Branch name pattern | `main` |
-| Require a pull request before merging | Yes |
-| Required approvals | 1 (or your team preference) |
-| Require status checks to pass | Yes |
-| Required status checks | `Require changeset`, `Secret detection` |
-| Require branches to be up to date | Yes |
-| Block force pushes | Yes |
+| Setting                                    | Value                                    |
+| ------------------------------------------ | ---------------------------------------- |
+| Branch name pattern                        | `main`                                   |
+| Require a pull request before merging      | Yes                                      |
+| Required approvals                         | 1 (or your team preference)              |
+| Require status checks to pass              | Yes                                      |
+| Required status checks                     | `Require changeset`, `Secret detection`  |
+| Require branches to be up to date          | Yes                                      |
+| Block force pushes                         | Yes                                      |
 | Restrict who can push to matching branches | Only bot accounts for release automation |
 
 ---
@@ -207,8 +208,8 @@ git remote -v
 
 Go to **GitHub > signalwire/signalwire-browser-sdk > Settings > Secrets and variables > Actions**
 
-| Secret Name | Value | Used By |
-|---|---|---|
+| Secret Name | Value                                                      | Used By                        |
+| ----------- | ---------------------------------------------------------- | ------------------------------ |
 | `NPM_TOKEN` | Same npm token (or a separate one) with publish permission | Public repo's release workflow |
 
 ### Step 4: Create the Public Release Workflow
@@ -240,7 +241,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           registry-url: https://registry.npmjs.org
 
@@ -296,12 +297,12 @@ jobs:
 
 Go to **GitHub > signalwire/signalwire-browser-sdk > Settings > Branches > Add rule**
 
-| Setting | Value |
-|---|---|
-| Branch name pattern | `main` |
-| Require a pull request before merging | Yes |
-| Required approvals | 1 |
-| Block force pushes | Yes |
+| Setting                               | Value  |
+| ------------------------------------- | ------ |
+| Branch name pattern                   | `main` |
+| Require a pull request before merging | Yes    |
+| Required approvals                    | 1      |
+| Block force pushes                    | Yes    |
 | Allow force push from specific actors | (none) |
 
 > Note: The sync workflow force-pushes to `sync/*` branches, not to `main`, so this is safe.
@@ -314,20 +315,20 @@ Go to **GitHub > signalwire/signalwire-browser-sdk > Settings > Branches > Add r
 
 Go to **GitHub > signalwire/browser-sdk > Settings > Actions > General**
 
-| Setting | Value |
-|---|---|
-| Actions permissions | Allow all actions and reusable workflows |
-| Workflow permissions | Read and write permissions |
-| Allow GitHub Actions to create and approve pull requests | Yes (needed for release PRs) |
+| Setting                                                  | Value                                    |
+| -------------------------------------------------------- | ---------------------------------------- |
+| Actions permissions                                      | Allow all actions and reusable workflows |
+| Workflow permissions                                     | Read and write permissions               |
+| Allow GitHub Actions to create and approve pull requests | Yes (needed for release PRs)             |
 
 ### Public Repository
 
 Go to **GitHub > signalwire/signalwire-browser-sdk > Settings > Actions > General**
 
-| Setting | Value |
-|---|---|
-| Actions permissions | Allow all actions and reusable workflows |
-| Workflow permissions | Read and write permissions |
+| Setting              | Value                                    |
+| -------------------- | ---------------------------------------- |
+| Actions permissions  | Allow all actions and reusable workflows |
+| Workflow permissions | Read and write permissions               |
 
 ---
 
@@ -386,14 +387,14 @@ npm run sw-repo -- publish --dry-run
 
 These are not blockers but worth addressing:
 
-| Enhancement | Priority | Description |
-|---|---|---|
-| Install `gitleaks` locally | Recommended | `brew install gitleaks` (macOS) or download from [releases](https://github.com/gitleaks/gitleaks/releases) |
-| Install `lint-staged` | Nice-to-have | `npm i -D lint-staged` + add config to `package.json` for faster pre-commit |
-| ~~Tune `.gitleaks.toml` UUID rule~~ | Done | Replaced broad UUID rule with `PT` prefix pattern for API tokens |
-| Add `scripts/dual-repo/tsconfig.json` | Nice-to-have | For IDE support in the scripts directory (CLI runs via `tsx` so not strictly required) |
-| Enable GitHub secret scanning | Recommended | On both repos: Settings > Code security and analysis > Secret scanning = Enabled |
-| Enable GitHub push protection | Recommended | On both repos: Settings > Code security and analysis > Push protection = Enabled |
+| Enhancement                           | Priority     | Description                                                                                                |
+| ------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------- |
+| Install `gitleaks` locally            | Recommended  | `brew install gitleaks` (macOS) or download from [releases](https://github.com/gitleaks/gitleaks/releases) |
+| Install `lint-staged`                 | Nice-to-have | `npm i -D lint-staged` + add config to `package.json` for faster pre-commit                                |
+| ~~Tune `.gitleaks.toml` UUID rule~~   | Done         | Replaced broad UUID rule with `PT` prefix pattern for API tokens                                           |
+| Add `scripts/dual-repo/tsconfig.json` | Nice-to-have | For IDE support in the scripts directory (CLI runs via `tsx` so not strictly required)                     |
+| Enable GitHub secret scanning         | Recommended  | On both repos: Settings > Code security and analysis > Secret scanning = Enabled                           |
+| Enable GitHub push protection         | Recommended  | On both repos: Settings > Code security and analysis > Push protection = Enabled                           |
 
 ---
 
