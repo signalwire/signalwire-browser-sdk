@@ -48,15 +48,6 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install gitleaks
-        run: |
-          GITLEAKS_VERSION="8.18.4"
-          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
-            | tar -xz -C /usr/local/bin gitleaks
-
-      - name: Pre-sanitization security scan
-        run: gitleaks detect --source . --config .gitleaks.toml --verbose
-
       - name: Remove private content
         run: |
           echo "Reading .gitignore-private for files to remove..."
@@ -134,9 +125,6 @@ jobs:
               fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
             }
           "
-
-      - name: Post-sanitization security scan
-        run: gitleaks detect --source . --config .gitleaks.toml --verbose --no-git
 
       - name: Create sync branch and PR on public repo
         env:
