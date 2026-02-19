@@ -7,6 +7,7 @@ import {
   replaceGitignore,
   stripPreReleaseSuffix,
   transformAllPackageVersions,
+  transformAllWorkspaceDependencies,
 } from '../utils/sanitize.js';
 import { PUBLIC_REMOTE } from '../constants.js';
 
@@ -44,8 +45,9 @@ export async function runPublish(options?: PublishOptions): Promise<void> {
   removePrivateFiles(tempDir, patterns);
   replaceGitignore(tempDir);
 
-  // Strip RC/pre-release suffix from all package versions (e.g. 1.2.0-rc.0 -> 1.2.0)
+  // Strip RC/pre-release suffix from all package versions and dependency references
   transformAllPackageVersions(tempDir, stripPreReleaseSuffix);
+  transformAllWorkspaceDependencies(tempDir, stripPreReleaseSuffix);
 
   const branch = getCurrentBranch();
   execSync(

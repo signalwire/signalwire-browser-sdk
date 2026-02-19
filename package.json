@@ -59,7 +59,8 @@
     "puppeteer": "^24.35.0",
     "size-limit": "^11.2.0",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.56.0"
+    "typescript-eslint": "^8.56.0",
+    "vitest": "^4.0.18"
   },
   "overrides": {
     "eslint": "$eslint",

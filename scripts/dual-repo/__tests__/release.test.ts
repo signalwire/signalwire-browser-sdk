@@ -26,6 +26,7 @@ vi.mock('../utils/git.js', () => ({
 vi.mock('../utils/sanitize.js', () => ({
   applyRcSuffix: vi.fn((v: string) => `${v}-rc.0`),
   transformAllPackageVersions: vi.fn(),
+  transformAllWorkspaceDependencies: vi.fn(),
   readPrivateIgnorePatterns: vi.fn(),
   removePrivateFiles: vi.fn(),
   replaceGitignore: vi.fn(),
@@ -81,6 +82,10 @@ describe('release command', () => {
       '.',
       expect.any(Function)
     );
+    expect(mockedSanitize.transformAllWorkspaceDependencies).toHaveBeenCalledWith(
+      '.',
+      expect.any(Function)
+    );
     expect(mockedGit.commitAll).toHaveBeenCalledWith(
       expect.stringContaining('Version Packages')
     );
@@ -103,5 +108,6 @@ describe('release command', () => {
     expect(mockedGit.commitAll).not.toHaveBeenCalled();
     expect(mockedGit.createTag).not.toHaveBeenCalled();
     expect(mockedSanitize.transformAllPackageVersions).not.toHaveBeenCalled();
+    expect(mockedSanitize.transformAllWorkspaceDependencies).not.toHaveBeenCalled();
   });
 });

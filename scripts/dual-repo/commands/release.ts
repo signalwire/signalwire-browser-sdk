@@ -1,7 +1,7 @@
 import { execSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import { getCurrentBranch, isCleanWorktree, commitAll, createTag } from '../utils/git.js';
-import { applyRcSuffix, transformAllPackageVersions } from '../utils/sanitize.js';
+import { applyRcSuffix, transformAllPackageVersions, transformAllWorkspaceDependencies } from '../utils/sanitize.js';
 import { MAIN_BRANCH, RC_SUFFIX } from '../constants.js';
 
 interface ReleaseOptions {
@@ -39,6 +39,7 @@ export async function runRelease(options?: ReleaseOptions): Promise<void> {
   // Step 3: Apply RC suffix to all package versions for private npm publish
   const rcVersion = applyRcSuffix(cleanVersion);
   transformAllPackageVersions('.', applyRcSuffix);
+  transformAllWorkspaceDependencies('.', applyRcSuffix);
 
   // Step 4: Commit and tag with RC version
   const commitMessage = `Version Packages (${rcVersion})`;

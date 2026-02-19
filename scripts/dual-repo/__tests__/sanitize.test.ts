@@ -1,15 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as path from 'node:path';
-import {
-  mkdtempSync,
-  writeFileSync,
-  mkdirSync,
-  rmSync,
-  readdirSync,
-  readFileSync,
-} from 'node:fs';
 import { tmpdir } from 'node:os';
 
+// Get the real fs for test setup/teardown (bypasses vi.mock)
+const actualFs = await vi.importActual<typeof import('node:fs')>('node:fs');
+
+// Mock node:fs so the sanitize module's internal readFileSync/writeFileSync can be controlled
 vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs')>();
   return {
@@ -19,14 +15,21 @@ vi.mock('node:fs', async (importOriginal) => {
   };
 });
 
-const mockedReadFileSync = vi.mocked(readFileSync);
-const mockedWriteFileSync = vi.mocked(writeFileSync);
+// Get a typed reference to the mocked fs for controlling mock behavior
+const fs = await import('node:fs');
+const mockedReadFileSync = vi.mocked(fs.readFileSync);
+const mockedWriteFileSync = vi.mocked(fs.writeFileSync);
 
 let sanitize: typeof import('../utils/sanitize.js');
 
 beforeEach(async () => {
   vi.resetModules();
-  vi.clearAllMocks();
+  // Explicitly reset mocks to their original implementation (vi.restoreAllMocks alone
+  // does not reliably clear mockReturnValue set by previous tests in this ESM context)
+  mockedReadFileSync.mockReset();
+  mockedReadFileSync.mockImplementation(actualFs.readFileSync as any);
+  mockedWriteFileSync.mockReset();
+  mockedWriteFileSync.mockImplementation(actualFs.writeFileSync as any);
   sanitize = await import('../utils/sanitize.js');
 });
 
@@ -63,28 +66,27 @@ describe('sanitize utilities', () => {
     let tempDir: string;
 
     beforeEach(() => {
-      vi.restoreAllMocks();
-      tempDir = mkdtempSync(path.join(tmpdir(), 'sanitize-test-'));
-      writeFileSync(path.join(tempDir, 'keep.txt'), 'keep');
-      writeFileSync(path.join(tempDir, 'remove.txt'), 'remove');
-      mkdirSync(path.join(tempDir, 'subdir'), { recursive: true });
-      writeFileSync(path.join(tempDir, 'subdir', 'nested.txt'), 'nested');
+      tempDir = actualFs.mkdtempSync(path.join(tmpdir(), 'sanitize-test-'));
+      actualFs.writeFileSync(path.join(tempDir, 'keep.txt'), 'keep');
+      actualFs.writeFileSync(path.join(tempDir, 'remove.txt'), 'remove');
+      actualFs.mkdirSync(path.join(tempDir, 'subdir'), { recursive: true });
+      actualFs.writeFileSync(path.join(tempDir, 'subdir', 'nested.txt'), 'nested');
     });
 
     afterEach(() => {
-      rmSync(tempDir, { recursive: true, force: true });
+      actualFs.rmSync(tempDir, { recursive: true, force: true });
     });
 
     it('removes files matching patterns from target directory', () => {
       sanitize.removePrivateFiles(tempDir, ['remove.txt']);
-      const remaining = readdirSync(tempDir);
+      const remaining = actualFs.readdirSync(tempDir);
       expect(remaining).toContain('keep.txt');
       expect(remaining).not.toContain('remove.txt');
     });
 
     it('removes directories matching patterns', () => {
       sanitize.removePrivateFiles(tempDir, ['subdir/']);
-      const remaining = readdirSync(tempDir);
+      const remaining = actualFs.readdirSync(tempDir);
       expect(remaining).not.toContain('subdir');
     });
 
@@ -146,22 +148,21 @@ describe('sanitize utilities', () => {
     let tempDir: string;
 
     beforeEach(() => {
-      vi.restoreAllMocks();
-      tempDir = mkdtempSync(path.join(tmpdir(), 'version-test-'));
+      tempDir = actualFs.mkdtempSync(path.join(tmpdir(), 'version-test-'));
     });
 
     afterEach(() => {
-      rmSync(tempDir, { recursive: true, force: true });
+      actualFs.rmSync(tempDir, { recursive: true, force: true });
     });
 
     it('transforms the version field in a package.json and returns original version', () => {
       const pkgPath = path.join(tempDir, 'package.json');
-      writeFileSync(pkgPath, JSON.stringify({ name: 'test', version: '1.2.0' }));
+      actualFs.writeFileSync(pkgPath, JSON.stringify({ name: 'test', version: '1.2.0' }));
 
       const original = sanitize.transformPackageVersion(pkgPath, (v) => `${v}-rc.0`);
 
       expect(original).toBe('1.2.0');
-      const updated = JSON.parse(readFileSync(pkgPath, 'utf-8'));
+      const updated = JSON.parse(actualFs.readFileSync(pkgPath, 'utf-8'));
       expect(updated.version).toBe('1.2.0-rc.0');
     });
   });
@@ -170,40 +171,36 @@ describe('sanitize utilities', () => {
     let tempDir: string;
 
     beforeEach(() => {
-      vi.restoreAllMocks();
-      tempDir = mkdtempSync(path.join(tmpdir(), 'versions-test-'));
+      tempDir = actualFs.mkdtempSync(path.join(tmpdir(), 'versions-test-'));
     });
 
     afterEach(() => {
-      rmSync(tempDir, { recursive: true, force: true });
+      actualFs.rmSync(tempDir, { recursive: true, force: true });
     });
 
     it('transforms versions in all workspace package.json files', () => {
-      // Create root package.json
-      writeFileSync(
+      actualFs.writeFileSync(
         path.join(tempDir, 'package.json'),
         JSON.stringify({ name: 'root', version: '1.0.0' })
       );
 
-      // Create packages/main/package.json
-      mkdirSync(path.join(tempDir, 'packages', 'main'), { recursive: true });
-      writeFileSync(
+      actualFs.mkdirSync(path.join(tempDir, 'packages', 'main'), { recursive: true });
+      actualFs.writeFileSync(
         path.join(tempDir, 'packages', 'main', 'package.json'),
         JSON.stringify({ name: '@signalwire/signalwire-js', version: '1.2.0' })
       );
 
-      // Create packages/web-components/package.json
-      mkdirSync(path.join(tempDir, 'packages', 'web-components'), { recursive: true });
-      writeFileSync(
+      actualFs.mkdirSync(path.join(tempDir, 'packages', 'web-components'), { recursive: true });
+      actualFs.writeFileSync(
         path.join(tempDir, 'packages', 'web-components', 'package.json'),
         JSON.stringify({ name: '@signalwire/web-components', version: '0.5.0' })
       );
 
       sanitize.transformAllPackageVersions(tempDir, (v) => `${v}-rc.0`);
 
-      const root = JSON.parse(readFileSync(path.join(tempDir, 'package.json'), 'utf-8'));
-      const main = JSON.parse(readFileSync(path.join(tempDir, 'packages', 'main', 'package.json'), 'utf-8'));
-      const wc = JSON.parse(readFileSync(path.join(tempDir, 'packages', 'web-components', 'package.json'), 'utf-8'));
+      const root = JSON.parse(actualFs.readFileSync(path.join(tempDir, 'package.json'), 'utf-8'));
+      const main = JSON.parse(actualFs.readFileSync(path.join(tempDir, 'packages', 'main', 'package.json'), 'utf-8'));
+      const wc = JSON.parse(actualFs.readFileSync(path.join(tempDir, 'packages', 'web-components', 'package.json'), 'utf-8'));
 
       expect(root.version).toBe('1.0.0-rc.0');
       expect(main.version).toBe('1.2.0-rc.0');
@@ -211,7 +208,7 @@ describe('sanitize utilities', () => {
     });
 
     it('handles missing packages directory gracefully', () => {
-      writeFileSync(
+      actualFs.writeFileSync(
         path.join(tempDir, 'package.json'),
         JSON.stringify({ name: 'root', version: '1.0.0' })
       );
@@ -220,8 +217,128 @@ describe('sanitize utilities', () => {
         sanitize.transformAllPackageVersions(tempDir, (v) => `${v}-rc.0`)
       ).not.toThrow();
 
-      const root = JSON.parse(readFileSync(path.join(tempDir, 'package.json'), 'utf-8'));
+      const root = JSON.parse(actualFs.readFileSync(path.join(tempDir, 'package.json'), 'utf-8'));
       expect(root.version).toBe('1.0.0-rc.0');
+    });
+  });
+
+  describe('transformAllWorkspaceDependencies', () => {
+    let tempDir: string;
+
+    beforeEach(() => {
+      tempDir = actualFs.mkdtempSync(path.join(tmpdir(), 'deps-test-'));
+    });
+
+    afterEach(() => {
+      actualFs.rmSync(tempDir, { recursive: true, force: true });
+    });
+
+    it('transforms workspace dependency references in all package.json files', () => {
+      actualFs.writeFileSync(
+        path.join(tempDir, 'package.json'),
+        JSON.stringify({ name: 'root', version: '1.0.0' })
+      );
+
+      actualFs.mkdirSync(path.join(tempDir, 'packages', 'main'), { recursive: true });
+      actualFs.writeFileSync(
+        path.join(tempDir, 'packages', 'main', 'package.json'),
+        JSON.stringify({ name: '@signalwire/signalwire-js', version: '4.0.0' })
+      );
+
+      actualFs.mkdirSync(path.join(tempDir, 'packages', 'web-components'), { recursive: true });
+      actualFs.writeFileSync(
+        path.join(tempDir, 'packages', 'web-components', 'package.json'),
+        JSON.stringify({
+          name: '@signalwire/web-components',
+          version: '1.0.0',
+          peerDependencies: { '@signalwire/signalwire-js': '4.0.0' },
+        })
+      );
+
+      actualFs.mkdirSync(path.join(tempDir, 'packages', 'demo'), { recursive: true });
+      actualFs.writeFileSync(
+        path.join(tempDir, 'packages', 'demo', 'package.json'),
+        JSON.stringify({
+          name: '@signalwire/demo',
+          version: '0.1.0',
+          dependencies: {
+            '@signalwire/signalwire-js': '4.0.0',
+            '@signalwire/web-components': '1.0.0',
+            'rxjs': '^7.8.2',
+          },
+        })
+      );
+
+      sanitize.transformAllWorkspaceDependencies(tempDir, (v) => `${v}-rc.0`);
+
+      const wc = JSON.parse(actualFs.readFileSync(path.join(tempDir, 'packages', 'web-components', 'package.json'), 'utf-8'));
+      expect(wc.peerDependencies['@signalwire/signalwire-js']).toBe('4.0.0-rc.0');
+
+      const demo = JSON.parse(actualFs.readFileSync(path.join(tempDir, 'packages', 'demo', 'package.json'), 'utf-8'));
+      expect(demo.dependencies['@signalwire/signalwire-js']).toBe('4.0.0-rc.0');
+      expect(demo.dependencies['@signalwire/web-components']).toBe('1.0.0-rc.0');
+    });
+
+    it('does not modify non-workspace dependencies', () => {
+      actualFs.writeFileSync(
+        path.join(tempDir, 'package.json'),
+        JSON.stringify({ name: 'root', version: '1.0.0' })
+      );
+
+      actualFs.mkdirSync(path.join(tempDir, 'packages', 'main'), { recursive: true });
+      actualFs.writeFileSync(
+        path.join(tempDir, 'packages', 'main', 'package.json'),
+        JSON.stringify({
+          name: '@signalwire/signalwire-js',
+          version: '4.0.0',
+          dependencies: { 'rxjs': '^7.8.2', 'uuid': '^13.0.0' },
+        })
+      );
+
+      sanitize.transformAllWorkspaceDependencies(tempDir, (v) => `${v}-rc.0`);
+
+      const main = JSON.parse(actualFs.readFileSync(path.join(tempDir, 'packages', 'main', 'package.json'), 'utf-8'));
+      expect(main.dependencies['rxjs']).toBe('^7.8.2');
+      expect(main.dependencies['uuid']).toBe('^13.0.0');
+    });
+
+    it('handles devDependencies referencing workspace packages', () => {
+      actualFs.writeFileSync(
+        path.join(tempDir, 'package.json'),
+        JSON.stringify({ name: 'root', version: '1.0.0' })
+      );
+
+      actualFs.mkdirSync(path.join(tempDir, 'packages', 'main'), { recursive: true });
+      actualFs.writeFileSync(
+        path.join(tempDir, 'packages', 'main', 'package.json'),
+        JSON.stringify({ name: '@signalwire/signalwire-js', version: '4.0.0' })
+      );
+
+      actualFs.mkdirSync(path.join(tempDir, 'packages', 'test-utils'), { recursive: true });
+      actualFs.writeFileSync(
+        path.join(tempDir, 'packages', 'test-utils', 'package.json'),
+        JSON.stringify({
+          name: '@signalwire/test-utils',
+          version: '1.0.0',
+          devDependencies: { '@signalwire/signalwire-js': '4.0.0' },
+        })
+      );
+
+      sanitize.transformAllWorkspaceDependencies(tempDir, (v) => `${v}-rc.0`);
+
+      const testUtils = JSON.parse(actualFs.readFileSync(path.join(tempDir, 'packages', 'test-utils', 'package.json'), 'utf-8'));
+      expect(testUtils.devDependencies['@signalwire/signalwire-js']).toBe('4.0.0-rc.0');
+    });
+
+    it('handles missing packages directory gracefully', () => {
+      actualFs.writeFileSync(
+        path.join(tempDir, 'package.json'),
+        JSON.stringify({ name: 'root', version: '1.0.0' })
+      );
+
+      expect(() =>
+        sanitize.transformAllWorkspaceDependencies(tempDir, (v) => `${v}-rc.0`)
+      ).not.toThrow();
     });
   });
 });

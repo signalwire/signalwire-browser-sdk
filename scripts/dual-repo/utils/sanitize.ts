@@ -95,3 +95,63 @@ export function transformAllPackageVersions(
     transformPackageVersion(rootPkgJson, transform);
   }
 }
+
+const DEP_FIELDS = ['dependencies', 'peerDependencies', 'devDependencies'] as const;
+
+/**
+ * Transforms version references to workspace packages in all package.json files.
+ * Scans dependencies, peerDependencies, and devDependencies for references to
+ * other workspace packages and applies the transform function to their versions.
+ */
+export function transformAllWorkspaceDependencies(
+  targetDir: string,
+  transform: (version: string) => string
+): void {
+  const packagesDir = path.join(targetDir, 'packages');
+  const workspaceNames = new Set<string>();
+
+  if (existsSync(packagesDir)) {
+    const entries = readdirSync(packagesDir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      const pkgJson = path.join(packagesDir, entry.name, 'package.json');
+      if (existsSync(pkgJson)) {
+        const pkg = JSON.parse(readFileSync(pkgJson, 'utf-8'));
+        if (pkg.name) workspaceNames.add(pkg.name);
+      }
+    }
+  }
+
+  if (workspaceNames.size === 0) return;
+
+  const allPkgJsonPaths = [path.join(targetDir, 'package.json')];
+  if (existsSync(packagesDir)) {
+    const entries = readdirSync(packagesDir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      const pkgJson = path.join(packagesDir, entry.name, 'package.json');
+      if (existsSync(pkgJson)) allPkgJsonPaths.push(pkgJson);
+    }
+  }
+
+  for (const pkgJsonPath of allPkgJsonPaths) {
+    if (!existsSync(pkgJsonPath)) continue;
+    const content = readFileSync(pkgJsonPath, 'utf-8');
+    const pkg = JSON.parse(content);
+    let modified = false;
+
+    for (const field of DEP_FIELDS) {
+      if (!pkg[field]) continue;
+      for (const depName of Object.keys(pkg[field])) {
+        if (workspaceNames.has(depName)) {
+          pkg[field] = { ...pkg[field], [depName]: transform(pkg[field][depName]) };
+          modified = true;
+        }
+      }
+    }
+
+    if (modified) {
+      writeFileSync(pkgJsonPath, JSON.stringify(pkg, null, 2) + '\n', 'utf-8');
+    }
+  }
+}

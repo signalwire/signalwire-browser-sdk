@@ -24,6 +24,7 @@ vi.mock('../utils/sanitize.js', () => ({
   replaceGitignore: vi.fn(),
   stripPreReleaseSuffix: vi.fn((v: string) => v.replace(/-(?:rc|dev|alpha|beta)\.\d+$/, '')),
   transformAllPackageVersions: vi.fn(),
+  transformAllWorkspaceDependencies: vi.fn(),
 }));
 
 const mockedExecSync = vi.mocked(execSync);
@@ -72,6 +73,7 @@ describe('publish command', () => {
     expect(mockedSanitize.removePrivateFiles).toHaveBeenCalled();
     expect(mockedSanitize.replaceGitignore).toHaveBeenCalled();
     expect(mockedSanitize.transformAllPackageVersions).toHaveBeenCalled();
+    expect(mockedSanitize.transformAllWorkspaceDependencies).toHaveBeenCalled();
     expect(mockedExecSync).toHaveBeenCalledWith(
       expect.stringContaining('gh pr create'),
       expect.any(Object)
