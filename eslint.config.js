@@ -1,4 +1,5 @@
 import eslint from '@eslint/js';
+import { fixupPluginRules } from '@eslint/compat';
 import tseslint from 'typescript-eslint';
 import prettierConfig from 'eslint-config-prettier';
 import importPlugin from 'eslint-plugin-import';
@@ -43,9 +44,9 @@ export default tseslint.config(
       }
     },
     plugins: {
-      import: importPlugin,
+      import: fixupPluginRules(importPlugin),
       prettier: prettierPlugin,
-      'sort-class-members': sortClassMembers,
+      'sort-class-members': fixupPluginRules(sortClassMembers),
       'unused-imports': unusedImportsPlugin
     },
     rules: {
