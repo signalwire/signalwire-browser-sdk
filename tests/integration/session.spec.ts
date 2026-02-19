@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll } from 'vitest';
-import { SubscriberClient } from '../../src/clients/SubscriberClient';
+import { SignalWire } from '../../src/clients/SignalWire';
 import { firstValueFrom, filter, take, timeout } from 'rxjs';
 import { InMemoryStorage } from '../mocks/InMemoryStorage';
 import { WebSocket } from 'ws';
@@ -39,7 +39,7 @@ describe('Session E2E Test', () => {
   });
 
   it('should complete full subscriber session lifecycle', async () => {
-    let client: SubscriberClient | null = null;
+    let client: SignalWire | null = null;
 
     try {
       // Step 1: Create or retrieve subscriber token
@@ -51,9 +51,9 @@ describe('Session E2E Test', () => {
 
       // Step 2: Create and initialize client
       console.log('\n=== Step 2: Client Initialization ===');
-      client = createSubscriberClient(subscriberToken);
+      client = createSignalWire(subscriberToken);
       expect(client).toBeDefined();
-      expect(client).toBeInstanceOf(SubscriberClient);
+      expect(client).toBeInstanceOf(SignalWire);
 
       // Step 3: Verify subscriber initialization
       console.log('\n=== Step 3: Subscriber Initialization ===');
@@ -150,12 +150,12 @@ async function createOrRetrieveSubscriberToken(): Promise<string> {
 }
 
 /**
- * Creates a new SubscriberClient instance
+ * Creates a new SignalWire instance
  */
-function createSubscriberClient(token: string): SubscriberClient {
-  console.log('Creating SubscriberClient...');
+function createSignalWire(token: string): SignalWire {
+  console.log('Creating SignalWire...');
 
-  const client = new SubscriberClient(
+  const client = new SignalWire(
     { token },
     {
       skipConnection: false,
@@ -164,14 +164,14 @@ function createSubscriberClient(token: string): SubscriberClient {
     }
   );
 
-  console.log('SubscriberClient created');
+  console.log('SignalWire created');
   return client;
 }
 
 /**
  * Verifies that the subscriber is properly initialized
  */
-async function verifySubscriberInitialized(client: SubscriberClient): Promise<void> {
+async function verifySubscriberInitialized(client: SignalWire): Promise<void> {
   expect(client.subscriber).toBeDefined();
 
   console.log('Waiting for subscriber to be fetched...');
@@ -195,7 +195,7 @@ async function verifySubscriberInitialized(client: SubscriberClient): Promise<vo
 /**
  * Verifies that the transport is connected
  */
-async function verifyTransportConnected(client: SubscriberClient): Promise<void> {
+async function verifyTransportConnected(client: SignalWire): Promise<void> {
   const transport = (client as any)._transport;
   expect(transport).toBeDefined();
 
@@ -217,7 +217,7 @@ async function verifyTransportConnected(client: SubscriberClient): Promise<void>
 /**
  * Verifies that the session is authenticated
  */
-async function verifySessionAuthenticated(client: SubscriberClient): Promise<void> {
+async function verifySessionAuthenticated(client: SignalWire): Promise<void> {
   const session = (client as any)._session;
   expect(session).toBeDefined();
 
@@ -248,7 +248,7 @@ async function verifySessionAuthenticated(client: SubscriberClient): Promise<voi
 /**
  * Verifies that the auth state is saved
  */
-async function verifyAuthStateSaved(client: SubscriberClient): Promise<void> {
+async function verifyAuthStateSaved(client: SignalWire): Promise<void> {
   const session = (client as any)._session;
 
   console.log('Checking auth state persistence...');
@@ -272,7 +272,7 @@ async function verifyAuthStateSaved(client: SubscriberClient): Promise<void> {
 /**
  * Verifies that the protocol is saved
  */
-async function verifyProtocolSaved(client: SubscriberClient): Promise<void> {
+async function verifyProtocolSaved(client: SignalWire): Promise<void> {
   const transport = (client as any)._transport;
 
   console.log('Checking protocol persistence...');
@@ -296,7 +296,7 @@ async function verifyProtocolSaved(client: SubscriberClient): Promise<void> {
 /**
  * Verifies ping message reception and performs graceful disconnect
  */
-async function verifyPingAndDisconnect(client: SubscriberClient): Promise<void> {
+async function verifyPingAndDisconnect(client: SignalWire): Promise<void> {
   const transport = (client as any)._transport;
 
   console.log('Waiting for ping message (timeout: 30s)...');
@@ -350,7 +350,7 @@ async function waitForPingMessage(transport: any): Promise<boolean> {
 /**
  * Cleans up client resources
  */
-async function cleanupClient(client: SubscriberClient): Promise<void> {
+async function cleanupClient(client: SignalWire): Promise<void> {
   try {
     console.log('\nCleaning up client resources...');
     await client.disconnect();

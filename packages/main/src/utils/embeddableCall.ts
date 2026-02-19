@@ -1,4 +1,4 @@
-import { SubscriberClient } from '../clients/SubscriberClient';
+import { SignalWire } from '../clients/SignalWire';
 import { DependencyError } from '../core/errors';
 import { EmbedTokenCredentialProvider } from '../dependencies/EmbedTokenCredentialProvider';
 
@@ -45,7 +45,7 @@ export async function embeddableCall(options: EmbeddableCallOptions): Promise<Ca
   }
 
   const credentialProvider = new EmbedTokenCredentialProvider(host, embedToken);
-  const client = new SubscriberClient(credentialProvider);
+  const client = new SignalWire(credentialProvider);
 
   const call = await client.dial(to);
 

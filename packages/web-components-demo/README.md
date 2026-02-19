@@ -66,10 +66,10 @@ This demo showcases all 11 UI components from `@signalwire/web-components`:
 ### 1. Authentication & SDK Initialization
 
 ```javascript
-import { SubscriberClient } from '@signalwire/signalwire-js';
+import { SignalWire } from '@signalwire/signalwire-js';
 
 // Create client with SAT token
-const client = new SubscriberClient({ token: satToken });
+const client = new SignalWire({ token: satToken });
 
 // Wait for connection
 await new Promise((resolve, reject) => {
@@ -92,7 +92,7 @@ client.isRegistered$.subscribe(isRegistered => {
 ```javascript
 // Connect device selector to SDK
 const deviceSelector = document.querySelector('sw-device-selector');
-deviceSelector.deviceController = subscriberClient;
+deviceSelector.deviceController = signalWire;
 ```
 
 ### 3. Directory Integration
@@ -100,7 +100,7 @@ deviceSelector.deviceController = subscriberClient;
 ```javascript
 // Connect directory to SDK (automatically populates)
 const directory = document.querySelector('sw-directory');
-directory.directory = subscriberClient.directory;
+directory.directory = signalWire.directory;
 
 // Listen for call events
 directory.addEventListener('sw-directory-call', (event) => {
@@ -128,7 +128,7 @@ audioLevel.maxSize = 100;
 ```javascript
 // Configure click-to-call widget
 const widget = document.querySelector('sw-click-to-call');
-widget.client = subscriberClient;
+widget.client = signalWire;
 widget.destination = 'support@example.com';
 widget.label = 'Call Support';
 widget.audioOnly = false;
@@ -147,7 +147,7 @@ widget.addEventListener('sw-hangup', () => {
 
 ```javascript
 // Connect all call-related components
-const call = subscriberClient.dial({ address: targetAddress });
+const call = signalWire.dial({ address: targetAddress });
 
 const callMedia = document.querySelector('sw-call-media');
 const callStatus = document.querySelector('sw-call-status');

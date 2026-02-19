@@ -21,7 +21,7 @@ const CLICK_TO_CALL_DEFAULTS = {
 /**
  * Renders the Click-to-Call View
  * @param {HTMLElement} container - The container element to render into
- * @param {Object} state - Application state containing subscriberClient
+ * @param {Object} state - Application state containing signalWire
  */
 export function renderClickToCallView(container, state) {
   const template = document.createElement('template');
@@ -394,8 +394,8 @@ function setupClickToCallWidget(container, state) {
   const statusText = container.querySelector('.status-text');
 
   // Connect widget to subscriber client
-  if (widget && state.subscriberClient) {
-    widget.client = state.subscriberClient;
+  if (widget && state.signalWire) {
+    widget.client = state.signalWire;
   }
 
   /**

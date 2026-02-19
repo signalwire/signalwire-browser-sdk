@@ -30,7 +30,7 @@ npx vitest src/controllers/WebSocketController.test.ts
 ```
 src/
 ├── behaviors/           # Base classes (Destroyable, Fetchable)
-├── clients/             # SubscriberClient - main entry point
+├── clients/             # SignalWire - main entry point
 ├── containers/          # DependencyContainer (singleton), PreferencesContainer
 ├── controllers/         # Low-level controllers (WebSocket, RTC, ICE, etc.)
 ├── core/
@@ -49,7 +49,7 @@ src/
 
 The package exports a minimal public API. Internal modules must **never** import from `index.ts` - they must import directly from source files to avoid circular dependencies.
 
-**Exported:** `SubscriberClient`, domain models (`Call`, `Participant`, `Address`), types
+**Exported:** `SignalWire`, domain models (`Call`, `Participant`, `Address`), types
 **Not Exported:** Controllers, Managers, Containers, behaviors, RPC internals
 
 ### Destroyable Pattern

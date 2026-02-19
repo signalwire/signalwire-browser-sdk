@@ -60,7 +60,7 @@ npm run type-check             # TypeScript type checking
 The library follows a **reactive architecture** with RxJS observables throughout:
 
 ```
-SubscriberClient (entry point)
+SignalWire (entry point)
     ├── TransportManager (WebSocket connection)
     │       └── WebSocketController (connection handling, reconnection)
     ├── ClientSessionManager (authentication, RPC execution)
@@ -81,7 +81,7 @@ SubscriberClient (entry point)
 
 ### Call Flow
 
-1. `SubscriberClient` authenticates and connects via `TransportManager`
+1. `SignalWire` authenticates and connects via `TransportManager`
 2. `ClientSessionManager` handles session lifecycle and creates calls
 3. `WebRTCCallSession` manages individual call state
 4. `WebRTCVertoManager` handles Verto signaling (invite, answer, bye, modify)

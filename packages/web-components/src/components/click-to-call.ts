@@ -8,7 +8,7 @@
  * ```html
  * <sw-click-to-call
  *   destination="sip:support@example.com"
- *   .client=${subscriberClient}
+ *   .client=${signalWire}
  *   label="Call Support"
  * ></sw-click-to-call>
  * ```
@@ -265,7 +265,7 @@ export class ClickToCallComponent extends LitElement {
   `;
 
   /**
-   * Client for initiating calls (SubscriberClient)
+   * Client for initiating calls (SignalWire)
    */
   @property({ attribute: false })
   client: ClickToCallClient | null = null;

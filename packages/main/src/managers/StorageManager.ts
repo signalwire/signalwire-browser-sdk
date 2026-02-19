@@ -63,7 +63,7 @@ export class StorageManager {
     key: string,
     scope: StorageScope = 'session'
   ): Promise<T | null> {
-    let item: string | null = null;
+    let item: string | null;
 
     try {
       item = await this.storageImpl.getItem(key, scope);

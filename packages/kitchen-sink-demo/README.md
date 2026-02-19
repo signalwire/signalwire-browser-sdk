@@ -1,6 +1,6 @@
 # SignalWire Outbound Calling Demo
 
-A simple demo web application built with TypeScript and Vite that demonstrates how to use the `signalwire-typescript` package with the SubscriberClient.
+A simple demo web application built with TypeScript and Vite that demonstrates how to use the `signalwire-typescript` package with the SignalWire client.
 
 ## Setup
 
@@ -42,7 +42,7 @@ npm run preview
 ## How It Works
 
 The demo app:
-1. Initializes a `SubscriberClient` with a hard-coded Subscriber Access Token (SAT)
+1. Initializes a `SignalWire` client with a hard-coded Subscriber Access Token (SAT)
 2. Automatically connects to SignalWire on startup
 3. Displays the connection status
 4. Shows subscriber information (ID and email) once connected
@@ -63,7 +63,7 @@ To get a Subscriber Access Token:
 
 ## Next Steps
 
-This is a basic demo showing SubscriberClient initialization. You can extend it to:
+This is a basic demo showing SignalWire client initialization. You can extend it to:
 - Make outbound calls
 - Handle incoming calls
 - Manage call controls (mute, hold, transfer, etc.)

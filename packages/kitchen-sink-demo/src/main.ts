@@ -3,7 +3,7 @@ import './style.css';
 // You need to create this local-sat.ts file exporting a valid Subscriber Access Token (SAT)
 import {
   StaticCredentialProvider,
-  SubscriberClient,
+  SignalWire,
   type Call,
   type CallParticipant,
   type CallAddress,
@@ -99,10 +99,10 @@ const DOM = {
   dialpadErrorText: document.querySelector<HTMLParagraphElement>('#dialpadErrorText')!
 } as const;
 
-// Initialize SubscriberClient with injected parameters
+// Initialize SignalWire client with injected parameters
 //@ts-expect-error SAT_TOKEN is injected by vite config
 const credentialProvider = new StaticCredentialProvider({ token: SAT_TOKEN });
-const client = new SubscriberClient(credentialProvider);
+const client = new SignalWire(credentialProvider);
 //@ts-expect-error
 window.client = client;
 
@@ -1430,4 +1430,4 @@ client.subscriber.fetched$.subscribe({
 });
 
 // Log the client instance for debugging
-console.log('SubscriberClient instance:', client);
+console.log('SignalWire instance:', client);

@@ -9,7 +9,7 @@ import type { SDKCredential } from '../core/types/common.types';
  * @example
  * ```ts
  * const provider = new StaticCredentialProvider({ token: 'my-sat-token' });
- * const client = new SubscriberClient(provider);
+ * const client = new SignalWire(provider);
  * ```
  */
 export class StaticCredentialProvider implements CredentialProvider {

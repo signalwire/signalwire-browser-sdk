@@ -757,9 +757,9 @@ interface Address {
 
   <script type="module">
     import '@signalwire/web-components';
-    import { SubscriberClient } from '@signalwire/signalwire-js';
+    import { SignalWire } from '@signalwire/signalwire-js';
 
-    const client = new SubscriberClient({
+    const client = new SignalWire({
       host: 'your-signalwire-space.signalwire.com',
       token: 'your-token'
     });

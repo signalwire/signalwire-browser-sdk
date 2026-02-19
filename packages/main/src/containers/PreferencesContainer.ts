@@ -33,7 +33,7 @@ export interface Preferences {
   devicePollingInterval: number;
   iceServers?: RTCIceServer[];
   enableDeviceMonitoring: boolean;
-  defaultSubscriberClientOptions: {
+  defaultSignalWireOptions: {
     skipConnection: boolean;
     skipRegister: boolean;
     reconnectAttachedCalls: boolean;
@@ -63,7 +63,7 @@ export class PreferencesContainer implements Preferences {
   relayOnly = false;
   iceCandidateTimeout = DEFAULT_ICE_CANDIDATE_TIMEOUT_MS;
   iceGatheringTimeout = DEFAULT_ICE_GATHERING_TIMEOUT_MS;
-  defaultSubscriberClientOptions = {
+  defaultSignalWireOptions = {
     skipConnection: false,
     skipRegister: false,
     reconnectAttachedCalls: false
@@ -129,7 +129,7 @@ export class PreferencesContainer implements Preferences {
 /**
  * Public preferences API for configuring SDK behavior.
  *
- * Exposed as {@link SubscriberClient.preferences}. All timeout values
+ * Exposed as {@link SignalWire.preferences}. All timeout values
  * are in seconds when accessed through this class.
  */
 export class ClientPreferences {

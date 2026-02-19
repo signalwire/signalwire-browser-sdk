@@ -17,7 +17,7 @@ const AUDIO_LEVEL_DEFAULTS = {
 /**
  * Renders the Devices View with device selector and audio level demo
  * @param {HTMLElement} container - The container element to render into
- * @param {Object} state - Application state containing subscriberClient
+ * @param {Object} state - Application state containing signalWire
  */
 export function renderDevicesView(container, state) {
   const template = document.createElement('template');
@@ -361,8 +361,8 @@ export function renderDevicesView(container, state) {
 
   // Connect device selector to subscriber client
   const deviceSelector = container.querySelector('sw-device-selector');
-  if (deviceSelector && state.subscriberClient) {
-    deviceSelector.deviceController = state.subscriberClient;
+  if (deviceSelector && state.signalWire) {
+    deviceSelector.deviceController = state.signalWire;
   }
 
   // Setup Audio Level Demo functionality

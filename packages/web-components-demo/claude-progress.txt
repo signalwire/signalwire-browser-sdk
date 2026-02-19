@@ -243,7 +243,7 @@ The Welcome Demo application is complete and showcases all 11 required UI compon
 - The dialpad and call button implementation is complete and functional
 - Console logs clearly show the SDK is being invoked correctly:
   - `[DialpadView] Initiating call to: 123`
-  - `[SubscriberClient] Dialing with options: {receiveVideo: true, receiveAudio: true...}`
+  - `[SignalWire] Dialing with options: {receiveVideo: true, receiveAudio: true...}`
   - SDK looks up address via HTTP: `GET https://fabric.signalwire.com/api/fabric/addresses?name=123`
 - Error handling provides user-friendly messages
 - The only reason calls don't complete is the test account has no directory entries
@@ -354,8 +354,8 @@ The following 20 tests require valid directory entries and/or actual media devic
    - Clicking another menu item now closes the directory panel
 
 2. **Dial API Call Fix** - Fixed incorrect dial() function call signature
-   - Was calling: `subscriberClient.dial({ destination, audio: true, video: true })`
-   - Should be: `subscriberClient.dial(destination, { audio: true, video: true })`
+   - Was calling: `signalWire.dial({ destination, audio: true, video: true })`
+   - Should be: `signalWire.dial(destination, { audio: true, video: true })`
    - SDK signature: `dial(destination: string | Address, options: DialOptions = {})`
    - Fixed in both `DialpadView.js` and `Sidebar.js`
 
@@ -479,12 +479,12 @@ The following 20 tests require valid directory entries and/or actual media devic
 **Fixed critical authentication bug in WelcomeModal.js:**
 
 The previous implementation was using incorrect SDK API:
-- `subscriberInfo$` - doesn't exist on SubscriberClient
-- `inboundCall$` - doesn't exist on SubscriberClient
+- `subscriberInfo$` - doesn't exist on SignalWire
+- `inboundCall$` - doesn't exist on SignalWire
 - `client.connect()` was being called manually but SDK already calls it automatically
 
 **Corrected SDK usage:**
-1. SubscriberClient constructor takes `{ token: string }` as credentials
+1. SignalWire constructor takes `{ token: string }` as credentials
 2. SDK automatically calls `connect()` during initialization
 3. Used Promise with `isConnected$` observable to wait for connection
 4. Subscriber info accessed via `client.subscriber` object after connection
@@ -720,7 +720,7 @@ New tests verified and marked passing:
 - **Audio Only Checkbox** - Toggle audio-only mode (checked by default)
 
 **Widget Demo Section:**
-- `sw-click-to-call` component connected to SubscriberClient
+- `sw-click-to-call` component connected to SignalWire
 - Status display showing current widget state (idle/connecting/connected)
 - Widget disables when no destination is configured
 

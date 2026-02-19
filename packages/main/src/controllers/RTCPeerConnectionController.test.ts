@@ -1129,7 +1129,7 @@ describe('RTCPeerConnectionController', () => {
   });
 
   // Device monitoring tests removed: RTCPeerConnectionController no longer owns
-  // the DeviceController — it receives it via constructor injection from SubscriberClient.
+  // the DeviceController — it receives it via constructor injection from SignalWire.
 
   describe('Track Management', () => {
     it('should request user media with constraints', async () => {

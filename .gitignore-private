@@ -1,0 +1,36 @@
+# Private repository only files
+# These files are removed during sync to public repo
+
+# Internal tooling
+scripts/issue-sat.js
+scripts/dual-repo/
+
+# Internal documentation
+repos_setup.md
+specs/
+claude-notes/
+docs/dual-repo-workflow.md
+docs/dual-repo-setup-guide.md
+docs/adr/
+
+# Claude Code configuration (internal)
+.claude/
+CLAUDE.md
+
+# Private repo gitignore config
+.gitignore-private
+
+# Local development artifacts
+*.local/
+local-sat.ts
+
+# Internal CI/CD (private-specific workflows)
+# Note: The public repo will have its own CI workflows
+.github/workflows/release.yml
+.github/workflows/sync-to-public.yml
+.github/workflows/dev-release.yml
+.github/workflows/validate-changeset.yml
+.github/workflows/security-scan.yml
+.github/CODEOWNERS
+.gitignore-public
+.gitleaks.toml

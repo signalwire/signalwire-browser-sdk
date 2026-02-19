@@ -149,7 +149,7 @@ export class ClientSessionManager extends Destroyable implements ClientSession {
 
   /**
    * Set the directory instance
-   * Called by SubscriberClient after directory is created
+   * Called by SignalWire after directory is created
    * @internal
    */
   public setDirectory(directory: Directory): void {

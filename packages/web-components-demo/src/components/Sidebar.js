@@ -330,14 +330,14 @@ export function renderSidebar(container, state) {
 
   // Connect directory component to subscriber client
   const directory = container.querySelector('#sidebar-directory');
-  if (directory && state.subscriberClient) {
-    directory.directory = state.subscriberClient.directory;
+  if (directory && state.signalWire) {
+    directory.directory = state.signalWire.directory;
 
     // Handle call initiation from directory panel
     // The sw-directory component dispatches 'sw-dial' when the call button is clicked
     directory.addEventListener('sw-dial', async (event) => {
       const { address } = event.detail;
-      if (!state.subscriberClient || !state.isRegistered) {
+      if (!state.signalWire || !state.isRegistered) {
         console.error('Cannot initiate call: not registered');
         return;
       }
@@ -358,7 +358,7 @@ export function renderSidebar(container, state) {
 
         // dial() takes destination as first param, options as second
         // Use video for room-type addresses, audio-only for others
-        const call = await state.subscriberClient.dial(channel, {
+        const call = await state.signalWire.dial(channel, {
           audio: true,
           video: address.type === 'room'
         });

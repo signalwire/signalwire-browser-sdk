@@ -57,7 +57,7 @@ if (document.readyState === 'loading') {
 // Important: Always disconnect the client to properly close WebSocket connections
 // and clean up resources on the server side
 window.addEventListener('beforeunload', () => {
-  if (appState.subscriberClient) {
-    appState.subscriberClient.disconnect();
+  if (appState.signalWire) {
+    appState.signalWire.disconnect();
   }
 });
