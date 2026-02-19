@@ -40,18 +40,18 @@ const selectDevice = (
 ): MediaDeviceInfo | null => {
   const available = selected
     ? Boolean(
-      devices.find(
-        // if the selected device was a default device(changed), a new default device will be selected automatically
-        (device) => device.deviceId === selected.deviceId || device.label === selected.label
+        devices.find(
+          // if the selected device was a default device(changed), a new default device will be selected automatically
+          (device) => device.deviceId === selected.deviceId || device.label === selected.label
+        )
       )
-    )
     : true;
 
   if ((!selected || !available) && devices.length > 0) {
     const preferredDevice = preferred
       ? devices.find(
-        (device) => device.deviceId === preferred.deviceId || device.label === preferred.label
-      )
+          (device) => device.deviceId === preferred.deviceId || device.label === preferred.label
+        )
       : undefined;
     return preferredDevice ?? devices[0];
   }
